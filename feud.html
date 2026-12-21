@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Christmas Family Feud — Smith Family Game Night</title>
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-ui.js" defer></script>
+  <script src="shared-room.js" defer></script>
+  <style>
+    .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
+    .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
+    @media (max-width: 720px) { .feud-board { grid-template-columns: 1fr; } }
+    .feud-slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 74px; border-radius: 16px; border: 2.5px solid var(--gold); background: linear-gradient(160deg, var(--tile-top), var(--tile-bot)); color: var(--cream); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui); box-shadow: 0 8px 20px rgba(0,0,0,0.38); transition: transform 0.2s ease, background 0.2s ease; }
+    .feud-slot.revealed { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff6d6; }
+    .feud-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.32); color: var(--gold-bright); font-weight: 900; font-size: 1.15rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .feud-slot.revealed .feud-num { background: var(--crimson); color: #fff; }
+    .feud-ans { font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.35rem); text-align: left; flex: 1; }
+    .feud-pts { font-family: var(--font-display); font-weight: 900; font-size: 1.45rem; min-width: 44px; text-align: right; }
+    .feud-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 14px; }
+    .strike-bar { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
+    .strike-pill { width: 48px; height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.28); font-size: 1.9rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.18); }
+    .strike-pill.hit { background: rgba(217,67,78,0.28); border-color: #ff5b66; color: #ff5b66; box-shadow: 0 0 18px rgba(255,91,102,0.55); }
+    .strike-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(45vw, 340px); font-weight: 900; color: #ff3b47; text-shadow: 0 0 40px rgba(255,59,71,0.85), 0 12px 30px rgba(0,0,0,0.8); animation: xPop 0.75s ease forwards; }
+    @keyframes xPop { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.2); } }
+    .bank-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.4); border: 2px solid var(--gold-bright); border-radius: 999px; padding: 6px 20px; font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; color: var(--gold-bright); }
+    .buzzer-btn { width: min(74vw, 270px); height: min(74vw, 270px); border-radius: 50%; border: 6px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, #e03a4b, var(--crimson) 62%, var(--crimson-dark) 100%); color: var(--cream); font-family: var(--font-display); font-size: 2rem; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 18px 40px rgba(0,0,0,0.55); margin: 14px auto; }
+    .buzzer-btn.locked { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
+    .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
+    .buzz-banner { text-align: center; background: rgba(46,168,107,0.28); border: 2px solid #3ce68d; border-radius: 16px; padding: 10px 18px; font-weight: 900; font-size: 1.15rem; margin: 0 auto 10px; max-width: 560px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="tv-header">
+      <div class="tv-brand"><div class="sf-crest-svg sm" data-sf-crest="compact"></div><div><h1>Christmas Family Feud</h1><div class="sub">12 Holiday Surveys • Fast Face-Off Buzzers</div></div></div>
+      <div class="tv-controls">
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+      </div>
+    </header>
+    <main id="host-view" style="flex:1; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px;"><span id="round-badge" class="sf-ribbon" style="font-size:0.84rem; padding:4px 14px;">Round 1 of 12</span><span class="bank-pill">Round Bank: <span id="bank-val">0</span></span></div>
+      <div id="feud-question" class="feud-prompt">Loading survey...</div>
+      <div id="buzz-banner" class="buzz-banner hidden"></div>
+      <div class="strike-bar"><span id="sx1" class="strike-pill">X</span><span id="sx2" class="strike-pill">X</span><span id="sx3" class="strike-pill">X</span></div>
+      <div id="feud-board" class="feud-board"></div>
+      <div class="feud-controls">
+        <button id="btn-strike" class="btn btn-crimson" type="button">✗ Strike (X)</button>
+        <button id="btn-steal" class="btn btn-outline" type="button">Steal Mode: Off</button>
+        <button id="btn-reveal-all" class="btn btn-outline" type="button">Reveal All</button>
+        <button id="btn-open-buzz" class="btn btn-green" type="button">🔔 Reset Face-Off Buzzer</button>
+        <button id="btn-award-1" class="btn btn-gold" type="button">Award Team 1</button>
+        <button id="btn-award-2" class="btn btn-gold" type="button">Award Team 2</button>
+        <button id="btn-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
+        <button id="btn-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
+      </div>
+      <div id="feud-scoreboard" class="scoreboard" style="margin-top:auto;"></div>
+    </main>
+    <main id="phone-view" class="phone-wrap hidden">
+      <div id="p-join" class="panel-card">
+        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Family Feud</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
+          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
+          <div id="p-avatars"></div>
+          <div id="p-status" style="color:var(--gold-bright); text-align:center; font-size:0.9rem; min-height:18px;"></div>
+          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Face-Off 🔔</button>
+        </div>
+      </div>
+      <div id="p-play" class="panel-card hidden" style="text-align:center;">
+        <div style="font-size:1.25rem; font-weight:800;"><span id="p-hud-av"></span> <span id="p-hud-name"></span></div>
+        <div id="p-buzz-msg" style="color:var(--gold-bright); margin:10px 0; font-weight:700;">Tap BUZZ when the Face-Off starts!</div>
+        <button id="btn-p-buzz" class="buzzer-btn" type="button"><span id="p-buzz-ico" style="font-size:2.4rem;">🔔</span><span id="p-buzz-lbl">BUZZ IN!</span></button>
+      </div>
+    </main>
+  </div>
+  <div id="lobby-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Family Feud Phone Buzzers</h2><div id="lobby-code" class="qr-room-code">SNOW</div><div id="qr-box" class="qr-box"></div><div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div><div id="lobby-chips" class="connected-chips"></div><button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Back to Board</button></div></div>
+  <script>
+    const ROUNDS = [
+      { q: "Top things kids leave out for Santa on Christmas Eve", a: [["Cookies", 42], ["Milk", 31], ["Carrots for Reindeer", 16], ["Thank-you Note", 6], ["Candy Cane", 3], ["Water", 2]] },
+      { q: "Best snacks to eat while watching a holiday movie", a: [["Popcorn", 34], ["Hot Cocoa", 26], ["Christmas Cookies", 18], ["Candy Canes", 10], ["Pretzels / Snack Mix", 7], ["Peppermint Bark", 5]] },
+      { q: "Things that can go wrong on Christmas morning", a: [["Forgot Batteries", 32], ["Kids Wake Up Too Early", 24], ["Pet Wrecks Tree/Gifts", 16], ["Toy Breaks / Missing Part", 12], ["Burnt Breakfast", 9], ["Out of Wrapping Tape", 7]] },
+      { q: "Most popular Christmas songs everyone knows", a: [["Jingle Bells", 29], ["All I Want for Christmas Is You", 23], ["Rudolph the Red-Nosed Reindeer", 18], ["Frosty the Snowman", 13], ["Silent Night", 10], ["Deck the Halls", 7]] },
+      { q: "Things you're almost guaranteed to find in a stocking", a: [["Candy / Chocolate", 36], ["Socks", 22], ["Oranges / Fruit", 14], ["Small Toys / Card Games", 13], ["Gift Cards", 9], ["Toothbrush / Lip Balm", 6]] },
+      { q: "Reasons Christmas in Texas is different", a: [["It's Warm / Shorts Weather", 34], ["Christmas Tamales", 25], ["No Snow on the Ground", 19], ["River Walk / Light Trails", 10], ["Cowboy Boots & Hats", 7], ["Football on TV", 5]] },
+      { q: "Favorite classic Christmas movies to rewatch", a: [["Home Alone", 31], ["Elf", 26], ["How the Grinch Stole Christmas", 17], ["A Christmas Story", 12], ["The Polar Express", 8], ["Rudolph (1964)", 6]] },
+      { q: "Things you decorate a Christmas tree with", a: [["Ornaments", 35], ["Twinkle Lights", 28], ["Star or Angel Topper", 16], ["Garland / Tinsel", 11], ["Popcorn / Ribbon", 6], ["Candy Canes", 4]] },
+      { q: "Classic holiday dinner side dishes", a: [["Mashed Potatoes", 30], ["Dinner Rolls", 22], ["Mac & Cheese", 17], ["Green Bean Casserole", 13], ["Cranberry Sauce", 10], ["Sweet Potatoes", 8]] },
+      { q: "Words that come to mind when you hear 'North Pole'", a: [["Santa Claus", 38], ["Elves", 21], ["Snow & Ice", 18], ["Reindeer", 12], ["Toy Workshop", 7], ["Cold!", 4]] },
+      { q: "Winter activities families love doing together", a: [["Looking at Christmas Lights", 33], ["Baking Cookies", 23], ["Building a Snowman", 16], ["Board Games / Trivia", 12], ["Drinking Hot Cocoa", 9], ["Holiday Movie Marathon", 7]] },
+      { q: "Things you might accidentally run out of while wrapping gifts", a: [["Tape", 44], ["Wrapping Paper", 28], ["Scissors (Lost!)", 12], ["Gift Tags", 8], ["Ribbon / Bows", 5], ["Patience", 3]] }
+    ];
+    let idx = 0, revealed = new Set(), strikes = 0, stealMode = false, buzzWinner = null;
+    let teams = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0 }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }];
+    let host = null;
+    function roundBank() { let s = 0; ROUNDS[idx].a.forEach((row, i) => { if (revealed.has(i)) s += row[1]; }); return s; }
+    function renderRound() {
+      const r = ROUNDS[idx];
+      document.getElementById("round-badge").textContent = `Round ${idx + 1} of ${ROUNDS.length}`;
+      document.getElementById("feud-question").textContent = r.q;
+      document.getElementById("bank-val").textContent = roundBank();
+      [1, 2, 3].forEach((n) => document.getElementById(`sx${n}`).classList.toggle("hit", strikes >= n));
+      document.getElementById("btn-steal").textContent = `Steal Mode: ${stealMode ? "ON" : "Off"}`;
+      document.getElementById("btn-steal").classList.toggle("active", stealMode);
+      const b = document.getElementById("feud-board");
+      b.innerHTML = r.a.map(([ans, pts], i) => { const open = revealed.has(i); return `<button class="feud-slot ${open ? "revealed" : ""}" type="button" data-slot="${i}"><span class="feud-num">${i + 1}</span><span class="feud-ans">${open ? SF.escapeHtml(ans) : "Click / OK to Reveal"}</span><span class="feud-pts">${open ? pts : "—"}</span></button>`; }).join("");
+      b.querySelectorAll("[data-slot]").forEach((btn) => btn.addEventListener("click", () => { SF.Sound.unlock(); const s = Number(btn.dataset.slot); if (!revealed.has(s)) { revealed.add(s); SF.Sound.correct(); renderRound(); } }));
+      const bb = document.getElementById("buzz-banner");
+      if (buzzWinner) { bb.textContent = `🔔 ${buzzWinner.avatar} ${buzzWinner.name} buzzed first!`; bb.classList.remove("hidden"); } else bb.classList.add("hidden");
+      renderScores();
+    }
+    function renderScores() {
+      const wrap = document.getElementById("feud-scoreboard"), maxS = Math.max(...teams.map((t) => t.score), 1);
+      wrap.innerHTML = teams.map((t, i) => `<div class="score-card ${t.score === maxS && t.score > 0 ? "leading" : ""}"><div class="score-left"><span style="font-size:1.85rem;">${t.avatar}</span><input class="score-name" value="${SF.escapeHtml(t.name)}" data-ren="${i}" /></div><div style="display:flex; align-items:center; gap:8px;"><span class="score-value">${t.score}</span><button class="mini-btn" type="button" data-adj="-10" data-i="${i}">−</button><button class="mini-btn" type="button" data-adj="10" data-i="${i}">+</button></div></div>`).join("");
+      wrap.querySelectorAll("[data-ren]").forEach((inp) => inp.addEventListener("change", () => { teams[inp.dataset.ren].name = inp.value.trim() || "Team"; }));
+      wrap.querySelectorAll("[data-adj]").forEach((b) => b.addEventListener("click", () => { teams[b.dataset.i].score += Number(b.dataset.adj); renderScores(); }));
+      document.getElementById("btn-award-1").textContent = `Award ${teams[0].name}`;
+      document.getElementById("btn-award-2").textContent = `Award ${teams[1].name}`;
+    }
+    function showBigX() { const el = document.createElement("div"); el.className = "strike-overlay"; el.textContent = "X"; document.body.appendChild(el); setTimeout(() => el.remove(), 780); }
+    window.addEventListener("DOMContentLoaded", () => {
+      SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden"); document.getElementById("p-room").value = roomParam.toUpperCase();
+        let myAv = "🎅"; SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        const client = SFRoom.createClient("feud", {
+          onConnecting: (c) => document.getElementById("p-status").textContent = `Connecting to ${c}...`,
+          onError: (e) => document.getElementById("p-status").textContent = e,
+          onOpen: () => { document.getElementById("p-join").classList.add("hidden"); document.getElementById("p-play").classList.remove("hidden"); document.getElementById("p-hud-av").textContent = myAv; document.getElementById("p-hud-name").textContent = document.getElementById("p-name").value.trim(); },
+          onMessage: (m) => {
+            const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-buzz-msg");
+            if (m && m.type === "BUZZ_OPEN") { btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!"; }
+            if (m && m.type === "BUZZ_LOCK") { btn.disabled = true; btn.className = "buzzer-btn " + (m.you ? "first" : "locked"); document.getElementById("p-buzz-ico").textContent = m.you ? "🎉" : "🔒"; document.getElementById("p-buzz-lbl").textContent = m.you ? "FIRST!" : "LOCKED"; msg.textContent = m.you ? "YOU BUZZED FIRST!" : `${m.who} buzzed first!`; }
+          }
+        });
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
+        return;
+      }
+      host = SFRoom.createHost("feud", {
+        onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
+        onPlayers(list) { document.getElementById("player-count").textContent = list.length; document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join(""); },
+        onMessage(id, msg, player) { if (msg && msg.type === "BUZZ" && !buzzWinner && player) { buzzWinner = player; SF.Sound.buzz(); host.broadcast({ type: "BUZZ_LOCK", who: player.name, you: false }); host.send(id, { type: "BUZZ_LOCK", who: player.name, you: true }); renderRound(); } }
+      });
+      host.start(); document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => { document.getElementById("lobby-modal").classList.remove("hidden"); SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl()); setTimeout(() => SF.setFocus(document.getElementById("btn-close-lobby")), 40); });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
+      document.getElementById("btn-strike").addEventListener("click", () => { SF.Sound.unlock(); SF.Sound.wrong(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound(); });
+      document.getElementById("btn-steal").addEventListener("click", () => { stealMode = !stealMode; renderRound(); });
+      document.getElementById("btn-reveal-all").addEventListener("click", () => { ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound(); });
+      document.getElementById("btn-open-buzz").addEventListener("click", () => { buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); SF.toast("Face-Off buzzers open!"); });
+      const award = (ti) => { const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!"); teams[ti].score += pts; SF.Sound.win(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`); revealed = new Set(); strikes = 0; stealMode = false; renderScores(); };
+      document.getElementById("btn-award-1").addEventListener("click", () => award(0));
+      document.getElementById("btn-award-2").addEventListener("click", () => award(1));
+      document.getElementById("btn-prev").addEventListener("click", () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; renderRound(); });
+      document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); renderRound(); });
+      renderRound(); setTimeout(() => SF.setFocus(document.querySelector(".feud-slot")), 80);
+    });
+  </script>
+</body>
+</html>

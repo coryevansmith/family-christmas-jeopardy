@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Holiday Wheel of Fortune — Smith Family Game Night</title>
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-ui.js" defer></script>
+  <script src="shared-room.js" defer></script>
+  <style>
+    .wheel-layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 960px) { .wheel-layout { grid-template-columns: 1fr; justify-items: center; } }
+    .wheel-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .wheel-pointer { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 28px solid var(--gold-bright); filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65)); z-index: 5; }
+    #wheel-canvas { width: 320px; height: 320px; border-radius: 50%; box-shadow: 0 12px 32px rgba(0,0,0,0.55), 0 0 24px rgba(223,192,117,0.35); }
+    .wedge-readout { font-family: var(--font-display); font-size: 1.35rem; font-weight: 900; color: var(--gold-bright); background: rgba(0,0,0,0.35); border: 2px solid var(--gold); border-radius: 999px; padding: 6px 20px; min-width: 220px; text-align: center; }
+    .phrase-board { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; padding: 20px 16px; background: rgba(0,0,0,0.35); border: 3px solid var(--gold); border-radius: 22px; min-height: 150px; align-items: center; box-shadow: var(--shadow-lg); }
+    .word-group { display: inline-flex; gap: 5px; }
+    .letter-tile { width: clamp(32px, 3.6vw, 48px); height: clamp(44px, 4.8vw, 62px); border-radius: 8px; border: 2px solid var(--gold); background: rgba(255,255,255,0.06); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 900; font-size: clamp(1.2rem, 2.3vw, 2rem); color: transparent; transition: all 0.25s ease; }
+    .letter-tile.lit { background: linear-gradient(160deg, #fffaf0, #f5e6c2); color: #12261e; border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.55); transform: scale(1.04); }
+    .letter-tile.punct { background: transparent; border-color: transparent; color: var(--gold-bright); width: auto; min-width: 14px; }
+    .alpha-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+    @media (max-width: 680px) { .alpha-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+    .alpha-btn { padding: 10px 0; border-radius: 10px; border: 1.5px solid rgba(223,192,117,0.45); background: rgba(255,255,255,0.09); color: var(--cream); font-weight: 900; font-size: 1rem; cursor: pointer; }
+    .alpha-btn.used { opacity: 0.28; cursor: default; text-decoration: line-through; }
+    .alpha-btn.hit { background: rgba(46,168,107,0.35); border-color: #3ce68d; color: #fff; opacity: 0.72; }
+    .alpha-btn.vowel { border-color: #ffcf5c; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="tv-header">
+      <div class="tv-brand"><div class="sf-crest-svg sm" data-sf-crest="compact"></div><div><h1>Holiday Wheel of Fortune</h1><div class="sub">15 Festive Phrases • Spinning Canvas Wheel</div></div></div>
+      <div class="tv-controls">
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+      </div>
+    </header>
+    <main id="host-view" style="flex:1; display:flex; flex-direction:column; gap:14px;">
+      <div class="wheel-layout">
+        <div class="wheel-stage panel-card"><div class="wheel-pointer"></div><canvas id="wheel-canvas" width="320" height="320"></canvas><div id="wedge-readout" class="wedge-readout">Tap SPIN!</div><button id="btn-spin" class="btn btn-gold btn-lg" type="button" style="width:100%;">🎡 SPIN THE WHEEL</button></div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><span id="cat-badge" class="sf-ribbon">Category</span><span id="turn-badge" style="color:var(--gold-bright); font-weight:800; font-size:1rem;">Turn: Team Smith Elves</span></div>
+          <div id="phrase-board" class="phrase-board"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;"><button id="btn-solve" class="btn btn-green" type="button">✓ Solve / Reveal Phrase</button><button id="btn-switch-turn" class="btn btn-outline" type="button">⇄ Next Player Turn</button><button id="btn-next-phrase" class="btn btn-crimson" type="button">Next Puzzle →</button></div>
+          <div id="alpha-grid" class="alpha-grid"></div>
+        </div>
+      </div>
+      <div id="wheel-scoreboard" class="scoreboard" style="margin-top:auto;"></div>
+    </main>
+    <main id="phone-view" class="phone-wrap hidden">
+      <div id="p-join" class="panel-card"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Wheel of Fortune</h2><div style="display:flex; flex-direction:column; gap:12px;"><input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" /><input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" /><div id="p-avatars"></div><div id="p-status" style="color:var(--gold-bright); text-align:center; min-height:18px;"></div><button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Wheel 🎡</button></div></div>
+      <div id="p-play" class="panel-card hidden" style="text-align:center;"><div id="p-info" style="font-weight:800; color:var(--gold-bright); margin-bottom:10px;"></div><button id="btn-p-spin" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-bottom:12px;">🎡 SPIN WHEEL ON TV</button><div id="p-alpha" class="alpha-grid" style="grid-template-columns:repeat(6, 1fr);"></div></div>
+    </main>
+  </div>
+  <div id="lobby-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Wheel Phone Controller</h2><div id="lobby-code" class="qr-room-code">SNOW</div><div id="qr-box" class="qr-box"></div><div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div><div id="lobby-chips" class="connected-chips"></div><button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Done</button></div></div>
+  <script>
+    const PUZZLES = [
+      { cat: "Holiday Song", text: "JINGLE BELL ROCK" }, { cat: "Christmas Movie", text: "HOME ALONE" }, { cat: "Christmas Treat", text: "PEPPERMINT HOT COCOA" },
+      { cat: "Winter Fun", text: "BUILDING A SNOWMAN" }, { cat: "North Pole", text: "SANTAS WORKSHOP" }, { cat: "Texas Christmas", text: "SAN ANTONIO RIVER WALK" },
+      { cat: "Holiday Classic", text: "HOW THE GRINCH STOLE CHRISTMAS" }, { cat: "Holiday Song", text: "DECK THE HALLS" }, { cat: "Christmas Treat", text: "GINGERBREAD HOUSE" },
+      { cat: "Disney Favorite", text: "DO YOU WANT TO BUILD A SNOWMAN" }, { cat: "Movie Quote", text: "YOU PUT YOUR EYE OUT" }, { cat: "Texas Christmas", text: "CHRISTMAS TAMALES" },
+      { cat: "Holiday Tradition", text: "HANGING STOCKINGS BY THE FIRE" }, { cat: "Winter Fun", text: "SLEIGH RIDE IN THE SNOW" }, { cat: "Holiday Song", text: "RUDOLPH THE RED NOSED REINDEER" }
+    ];
+    const WEDGES = [
+      { label: "$200", val: 200, color: "#1d6b47" }, { label: "$300", val: 300, color: "#b82534" }, { label: "$500", val: 500, color: "#c9972c" }, { label: "BANKRUPT", val: "BANKRUPT", color: "#1a1a1a" },
+      { label: "$400", val: 400, color: "#2b5b8c" }, { label: "$600", val: 600, color: "#7a2956" }, { label: "$250", val: 250, color: "#1d6b47" }, { label: "LOSE TURN", val: "LOSE", color: "#4d4d4d" },
+      { label: "$700", val: 700, color: "#b82534" }, { label: "$1000", val: 1000, color: "#dfc075" }, { label: "FREE SPIN", val: "FREE", color: "#2ea86b" }, { label: "$350", val: 350, color: "#8c4a1d" }
+    ];
+    const VOWELS = new Set(["A", "E", "I", "O", "U"]);
+    let pIdx = 0, guessed = new Set(), angle = 0, spinning = false, currentWedge = null, turn = 0;
+    let teams = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, free: 0 }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, free: 0 }];
+    let host = null;
+    function drawWheel() {
+      const c = document.getElementById("wheel-canvas"), ctx = c.getContext("2d"), cx = 160, cy = 160, r = 152, step = (Math.PI * 2) / WEDGES.length;
+      ctx.clearRect(0, 0, 320, 320);
+      WEDGES.forEach((w, i) => {
+        const a0 = angle + i * step, a1 = a0 + step;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+        ctx.fillStyle = w.color; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#f8e1a2"; ctx.stroke();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + step / 2); ctx.fillStyle = w.val === 1000 ? "#111" : "#fff"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "right"; ctx.fillText(w.label, r - 14, 5); ctx.restore();
+      });
+      ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fillStyle = "#dfc075"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+    }
+    function spinWheel() {
+      if (spinning) return; SF.Sound.unlock(); spinning = true;
+      const totalRot = Math.PI * 6 + Math.random() * Math.PI * 4, startAngle = angle, startTime = performance.now(), dur = 2800; let lastPeg = -1;
+      function frame(now) {
+        const t = Math.min(1, (now - startTime) / dur), ease = 1 - Math.pow(1 - t, 3);
+        angle = startAngle + totalRot * ease; drawWheel();
+        const peg = Math.floor(((angle % (Math.PI * 2)) / (Math.PI * 2)) * WEDGES.length); if (peg !== lastPeg) { lastPeg = peg; SF.Sound.peg(); }
+        if (t < 1) requestAnimationFrame(frame); else {
+          spinning = false; const step = (Math.PI * 2) / WEDGES.length, norm = ((Math.PI * 1.5 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+          currentWedge = WEDGES[Math.floor(norm / step) % WEDGES.length]; document.getElementById("wedge-readout").textContent = currentWedge.label;
+          if (currentWedge.val === "BANKRUPT") { SF.Sound.wrong(); teams[turn].score = 0; SF.toast(`${teams[turn].name} hit BANKRUPT!`); turn = (turn + 1) % teams.length; }
+          else if (currentWedge.val === "LOSE") { SF.Sound.wrong(); SF.toast(`${teams[turn].name} loses a turn!`); turn = (turn + 1) % teams.length; }
+          else if (currentWedge.val === "FREE") { SF.Sound.correct(); teams[turn].free += 1; SF.toast(`${teams[turn].name} won a Free Spin!`); }
+          else { SF.Sound.chime(); SF.toast(`Pick a consonant for ${currentWedge.label}!`); }
+          renderAll();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    function guessLetter(ch) {
+      ch = ch.toUpperCase(); if (guessed.has(ch)) return; SF.Sound.unlock();
+      const phrase = PUZZLES[pIdx].text;
+      if (VOWELS.has(ch)) { if (teams[turn].score < 250) { SF.toast("Vowels cost $250!"); SF.Sound.wrong(); return; } teams[turn].score -= 250; }
+      guessed.add(ch); const count = phrase.split("").filter((x) => x === ch).length;
+      if (count > 0) { SF.Sound.correct(); const mult = (currentWedge && typeof currentWedge.val === "number") ? currentWedge.val : 200; if (!VOWELS.has(ch)) teams[turn].score += count * mult; SF.toast(`${count} ${ch}'s found!`); }
+      else { SF.Sound.wrong(); SF.toast(`No ${ch}'s! Next player.`); turn = (turn + 1) % teams.length; }
+      renderAll(); if (host) host.broadcast({ type: "USED", used: Array.from(guessed) });
+    }
+    function renderAll() {
+      const p = PUZZLES[pIdx];
+      document.getElementById("cat-badge").textContent = p.cat; document.getElementById("turn-badge").textContent = `Turn: ${teams[turn].avatar} ${teams[turn].name}`;
+      document.getElementById("phrase-board").innerHTML = p.text.split(" ").map((w) => `<span class="word-group">${w.split("").map((ch) => !/[A-Z]/.test(ch) ? `<span class="letter-tile punct">${ch}</span>` : `<span class="letter-tile ${guessed.has(ch) ? "lit" : ""}">${guessed.has(ch) ? ch : ""}</span>`).join("")}</span>`).join("");
+      const ag = document.getElementById("alpha-grid");
+      ag.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) => { const used = guessed.has(ch), hit = used && p.text.includes(ch); return `<button class="alpha-btn ${used ? "used" : ""} ${hit ? "hit" : ""} ${VOWELS.has(ch) ? "vowel" : ""}" type="button" data-ch="${ch}" ${used ? "disabled" : ""}>${ch}</button>`; }).join("");
+      ag.querySelectorAll("[data-ch]").forEach((b) => b.addEventListener("click", () => guessLetter(b.dataset.ch)));
+      document.getElementById("wheel-scoreboard").innerHTML = teams.map((t, i) => `<div class="score-card ${i === turn ? "leading" : ""}"><div class="score-left"><span style="font-size:1.85rem;">${t.avatar}</span><div><div style="font-weight:800;">${SF.escapeHtml(t.name)}</div><div style="font-size:0.75rem; color:var(--gold);">${i === turn ? "● Active Turn" : ""}${t.free ? ` • ${t.free} Free Spin` : ""}</div></div></div><div class="score-value">$${t.score}</div></div>`).join("");
+    }
+    window.addEventListener("DOMContentLoaded", () => {
+      SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden"); document.getElementById("p-room").value = roomParam.toUpperCase();
+        let myAv = "🎅"; SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        const client = SFRoom.createClient("wheel", {
+          onError: (e) => document.getElementById("p-status").textContent = e,
+          onOpen: () => {
+            document.getElementById("p-join").classList.add("hidden"); document.getElementById("p-play").classList.remove("hidden");
+            document.getElementById("p-info").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
+            const pa = document.getElementById("p-alpha"); pa.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) => `<button class="alpha-btn" type="button" data-pch="${ch}">${ch}</button>`).join("");
+            pa.querySelectorAll("[data-pch]").forEach((b) => b.addEventListener("click", () => { SFRoom.vibrate(25); client.send({ type: "LETTER", ch: b.dataset.pch }); }));
+          },
+          onMessage: (m) => { if (m && m.type === "USED") document.querySelectorAll("[data-pch]").forEach((b) => b.classList.toggle("used", m.used.includes(b.dataset.pch))); }
+        });
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-spin").addEventListener("click", () => { SFRoom.vibrate([40, 20, 40]); client.send({ type: "SPIN" }); });
+        return;
+      }
+      host = SFRoom.createHost("wheel", {
+        onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
+        onPlayers(list) { document.getElementById("player-count").textContent = list.length; document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join(""); },
+        onMessage(id, msg) { if (msg && msg.type === "SPIN") spinWheel(); if (msg && msg.type === "LETTER" && msg.ch) guessLetter(msg.ch); }
+      });
+      host.start(); document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => { document.getElementById("lobby-modal").classList.remove("hidden"); SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl()); });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
+      document.getElementById("btn-spin").addEventListener("click", spinWheel);
+      document.getElementById("btn-solve").addEventListener("click", () => { PUZZLES[pIdx].text.split("").forEach((c) => { if (/[A-Z]/.test(c)) guessed.add(c); }); teams[turn].score += 500; SF.Sound.win(); SF.launchConfetti(180, true); SF.toast(`${teams[turn].name} solved it (+$500)!`); renderAll(); });
+      document.getElementById("btn-switch-turn").addEventListener("click", () => { turn = (turn + 1) % teams.length; renderAll(); });
+      document.getElementById("btn-next-phrase").addEventListener("click", () => { pIdx = (pIdx + 1) % PUZZLES.length; guessed = new Set(); currentWedge = null; document.getElementById("wedge-readout").textContent = "Tap SPIN!"; if (host) host.broadcast({ type: "USED", used: [] }); renderAll(); });
+      drawWheel(); renderAll(); setTimeout(() => SF.setFocus(document.getElementById("btn-spin")), 80);
+    });
+  </script>
+</body>
+</html>
