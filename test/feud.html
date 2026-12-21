@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Test Family Feud — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css?v=20261221c" />
+  <link rel="stylesheet" href="shared.css?v=20261221e" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js?v=20261221c" defer></script>
-  <script src="shared-room.js?v=20261221c" defer></script>
+  <script src="shared-ui.js?v=20261221e" defer></script>
+  <script src="shared-room.js?v=20261221e" defer></script>
   <style>
     .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
     .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
@@ -73,6 +73,14 @@
       .feud-controls .btn { padding: clamp(5px, 0.9vh, 8px) clamp(8px, 1vw, 13px); font-size: clamp(0.68rem, 1.45vh, 0.85rem); border-radius: 9px; }
       .buzz-banner { padding: 5px 14px; font-size: clamp(0.8rem, 1.8vh, 1rem); margin-bottom: 0; }
     }
+
+    .read-lock-wrap { max-width: 620px; margin: 4px auto 10px; padding: 9px 14px; border-radius: 14px; background: rgba(0,0,0,0.42); border: 1.5px solid rgba(223,192,117,0.55); text-align: center; cursor: pointer; }
+    .read-lock-wrap.open { background: rgba(46,168,107,0.22); border-color: #3ce68d; cursor: default; }
+    .read-lock-label { font-weight: 800; font-size: 0.94rem; color: var(--gold-bright); margin-bottom: 5px; }
+    .read-lock-wrap.open .read-lock-label { color: #8df0b8; }
+    .read-lock-track { height: 9px; width: 100%; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    .read-lock-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.1s linear; }
+    .read-lock-wrap.open .read-lock-fill { background: #3ce68d; width: 100% !important; }
   </style>
 </head>
 <body>
@@ -85,6 +93,7 @@
       <div class="tv-controls">
         <span id="host-phone-badge" class="host-active-badge hidden">🎙️ Host Phone</span>
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button id="btn-read-sec" class="btn btn-outline btn-sm" type="button" title="Read-first countdown before Face-Off buzzing">⏳ Read: 4s</button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
@@ -98,6 +107,7 @@
         <span class="bank-pill">Round Bank: <span id="bank-val">0</span></span>
       </div>
       <div id="feud-question" class="feud-prompt">Loading survey...</div>
+      <div id="feud-read-wrap" class="read-lock-wrap hidden" title="Click to open buzzers early"><div id="feud-read-lbl" class="read-lock-label">Read the survey question…</div><div class="read-lock-track"><div id="feud-read-fill" class="read-lock-fill"></div></div></div>
       <div id="buzz-banner" class="buzz-banner hidden"></div>
       <div class="strike-bar">
         <span id="sx1" class="strike-pill">X</span>
@@ -108,6 +118,7 @@
       <div class="feud-controls">
         <button id="btn-strike" class="btn btn-crimson" type="button">✗ Strike (X)</button>
         <button id="btn-steal" class="btn btn-outline" type="button">Steal Mode: Off</button>
+        <button id="btn-pass-ctrl" class="btn btn-outline" type="button" title="Pass board control to the other team">⇄ Pass Control</button>
         <button id="btn-reveal-all" class="btn btn-outline" type="button">Reveal All</button>
         <button id="btn-open-buzz" class="btn btn-green" type="button">🔔 Reset Face-Off Buzzer</button>
         <button id="btn-award-1" class="btn btn-gold" type="button">Award Team 1</button>
@@ -144,6 +155,7 @@
         <div id="p-player-panel" style="text-align:center;">
           <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
           <div id="p-buzz-msg" style="color:var(--gold-bright); margin:10px 0; font-weight:700;">Tap BUZZ when the Face-Off starts!</div>
+          <div id="p-read-wrap" class="read-lock-wrap hidden"><div id="p-read-lbl" class="read-lock-label">Read the question…</div><div class="read-lock-track"><div id="p-read-fill" class="read-lock-fill"></div></div></div>
           <button id="btn-p-buzz" class="buzzer-btn" type="button"><span id="p-buzz-ico" style="font-size:2.4rem;">🔔</span><span id="p-buzz-lbl">BUZZ IN!</span></button>
         </div>
 
@@ -206,6 +218,74 @@
 
     let idx = 0, revealed = new Set(), strikes = 0, stealMode = false, buzzWinner = null;
     let hostPhoneId = null, hostPhoneName = "";
+    const READ_KEY = "test_sf_feud_read_sec_v1";
+    const READ_SEC_OPTIONS = [4, 5, 0, 3];
+    let readSec = 4, buzzOpensAt = 0, readTotalMs = 0, readTimerId = null, readFlashTimer = null;
+    try { const rs = Number(localStorage.getItem(READ_KEY)); if (!Number.isNaN(rs) && READ_SEC_OPTIONS.includes(rs)) readSec = rs; } catch (_) {}
+    function saveReadSec() { try { localStorage.setItem(READ_KEY, String(readSec)); } catch (_) {} }
+    function syncReadSecBtn() { const b = document.getElementById("btn-read-sec"); if (b) { b.textContent = `⏳ Read: ${readSec === 0 ? "Off" : readSec + "s"}`; b.classList.toggle("active", readSec > 0); } }
+    function isFeudReadLocked() { return !!(buzzOpensAt && Date.now() < buzzOpensAt && !buzzWinner && !stealMode); }
+    function clearFeudReadTimer() { if (readTimerId) { clearInterval(readTimerId); readTimerId = null; } if (readFlashTimer) { clearTimeout(readFlashTimer); readFlashTimer = null; } }
+    function updateFeudReadBar() {
+      const wrap = document.getElementById("feud-read-wrap");
+      const lbl = document.getElementById("feud-read-lbl");
+      const fill = document.getElementById("feud-read-fill");
+      if (!wrap || !lbl || !fill) return;
+      if (isFeudReadLocked()) {
+        const rem = Math.max(0, buzzOpensAt - Date.now());
+        wrap.className = "read-lock-wrap";
+        lbl.textContent = `📖 Read the question… Buzz opens in ${Math.ceil(rem / 1000)}s (tap to skip)`;
+        fill.style.width = `${Math.max(0, Math.min(100, (rem / (readTotalMs || 4000)) * 100))}%`;
+      } else {
+        wrap.classList.add("hidden");
+      }
+    }
+    function flashFeudBuzzNow() {
+      const wrap = document.getElementById("feud-read-wrap");
+      const lbl = document.getElementById("feud-read-lbl");
+      const fill = document.getElementById("feud-read-fill");
+      if (!wrap || !lbl || !fill || buzzWinner || stealMode) return;
+      wrap.className = "read-lock-wrap open";
+      lbl.textContent = "🔔 BUZZ NOW!";
+      fill.style.width = "100%";
+      if (readFlashTimer) clearTimeout(readFlashTimer);
+      readFlashTimer = setTimeout(() => { if (!isFeudReadLocked()) wrap.classList.add("hidden"); }, 1200);
+    }
+    function startFeudReadLock(broadcastNow = true) {
+      clearFeudReadTimer();
+      if (readSec <= 0 || stealMode || buzzWinner) {
+        buzzOpensAt = 0; readTotalMs = 0;
+        updateFeudReadBar();
+        if (broadcastNow && host) host.broadcast({ type: "BUZZ_OPEN" });
+        return;
+      }
+      readTotalMs = readSec * 1000;
+      buzzOpensAt = Date.now() + readTotalMs;
+      updateFeudReadBar();
+      if (broadcastNow && host) host.broadcast({ type: "BUZZ_READING", buzzOpensAt, readTotalMs, turnPhase: "reading" });
+      readTimerId = setInterval(() => {
+        if (buzzWinner || stealMode) { clearFeudReadTimer(); buzzOpensAt = 0; updateFeudReadBar(); return; }
+        if (Date.now() >= buzzOpensAt) {
+          clearFeudReadTimer();
+          buzzOpensAt = 0;
+          SF.Sound.chime();
+          flashFeudBuzzNow();
+          if (host) host.broadcast({ type: "BUZZ_OPEN" });
+          broadcastFeudTurnState();
+        } else {
+          updateFeudReadBar();
+        }
+      }, 100);
+    }
+    function openFeudBuzzEarly() {
+      if (!isFeudReadLocked()) return;
+      clearFeudReadTimer();
+      buzzOpensAt = 0;
+      SF.Sound.chime();
+      flashFeudBuzzNow();
+      if (host) host.broadcast({ type: "BUZZ_OPEN" });
+      broadcastFeudTurnState();
+    }
     let teams = [
       { id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0 },
       { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }
@@ -247,7 +327,7 @@
     }
 
     function feudTurnPayload() {
-      let turnPhase = "faceoff";
+      let turnPhase = isFeudReadLocked() ? "reading" : "faceoff";
       let teamObj = null;
       let activePlayerId = null;
       let activePlayerName = "";
@@ -402,6 +482,30 @@
         const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
         let myAv = (autoProf && autoProf.avatar) || "🎅";
         let myPeerId = null;
+        let pReadTimer = null, pReadFlash = null;
+        function stopPhoneReadTimer() { if (pReadTimer) { clearInterval(pReadTimer); pReadTimer = null; } if (pReadFlash) { clearTimeout(pReadFlash); pReadFlash = null; } }
+        function startPhoneReadTimer(opensAt, totalMs) {
+          stopPhoneReadTimer();
+          const wrap = document.getElementById("p-read-wrap");
+          const lbl = document.getElementById("p-read-lbl");
+          const fill = document.getElementById("p-read-fill");
+          const tick = () => {
+            const rem = Math.max(0, opensAt - Date.now());
+            if (rem <= 0) {
+              stopPhoneReadTimer();
+              wrap.className = "read-lock-wrap open";
+              lbl.textContent = "🔔 BUZZ NOW!";
+              fill.style.width = "100%";
+              pReadFlash = setTimeout(() => wrap.classList.add("hidden"), 1100);
+              return;
+            }
+            wrap.className = "read-lock-wrap";
+            lbl.textContent = `📖 Read the question… Buzz opens in ${Math.ceil(rem / 1000)}s`;
+            fill.style.width = `${Math.max(0, Math.min(100, (rem / (totalMs || 4000)) * 100))}%`;
+          };
+          tick();
+          pReadTimer = setInterval(tick, 100);
+        }
         let isHost = false;
         let currentHostId = null;
         let currentHostName = "";
@@ -415,6 +519,11 @@
           const msg = document.getElementById("p-buzz-msg");
           if (isHost) { SFRoom.setTurnBanner(banner, true); return; }
           const phase = lastTurnState.turnPhase || "faceoff";
+          if (phase === "reading") {
+            SFRoom.setTurnBanner(banner, false, "Read the question first!", "Buzzers unlock when the timer ends.");
+            btn.disabled = true; btn.className = "buzzer-btn locked";
+            return;
+          }
           if (phase === "faceoff") {
             SFRoom.setTurnBanner(banner, true);
             return;
@@ -520,12 +629,22 @@
               return;
             }
             const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-buzz-msg");
+            if (m.type === "BUZZ_READING") {
+              lastTurnState = { turnPhase: "reading", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
+              btn.disabled = true; btn.className = "buzzer-btn locked"; document.getElementById("p-buzz-ico").textContent = "📖"; document.getElementById("p-buzz-lbl").textContent = "READ..."; msg.textContent = "Read carefully — get ready to buzz!";
+              if (m.buzzOpensAt) startPhoneReadTimer(m.buzzOpensAt, m.readTotalMs || 4000);
+              applyFeudTurnLock();
+            }
             if (m.type === "BUZZ_OPEN") {
+              stopPhoneReadTimer();
+              const rw = document.getElementById("p-read-wrap"); if (rw) rw.classList.add("hidden");
               lastTurnState = { turnPhase: "faceoff", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
               btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!";
               applyFeudTurnLock();
             }
             if (m.type === "BUZZ_LOCK") {
+              stopPhoneReadTimer();
+              const rw = document.getElementById("p-read-wrap"); if (rw) rw.classList.add("hidden");
               btn.disabled = true; btn.className = "buzzer-btn " + (m.you ? "first" : "locked"); document.getElementById("p-buzz-ico").textContent = m.you ? "🎉" : "🔒"; document.getElementById("p-buzz-lbl").textContent = m.you ? "FIRST!" : "LOCKED"; msg.textContent = m.you ? "YOU BUZZED FIRST!" : `${m.who} buzzed first!`;
               if (m.turnPhase) {
                 lastTurnState = {
@@ -580,10 +699,10 @@
         if (!teams[ti]) return;
         const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!");
         teams[ti].score += pts; SF.Sound.feudWin(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`);
-        revealed = new Set(); strikes = 0; stealMode = false; renderRound();
+        revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; clearFeudReadTimer(); buzzOpensAt = 0; renderRound();
       };
-      const prevSurvey = () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; renderRound(); };
-      const nextSurvey = () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); renderRound(); };
+      const prevSurvey = () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; startFeudReadLock(true); renderRound(); };
+      const nextSurvey = () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; startFeudReadLock(true); renderRound(); };
 
       host = SFRoom.createHost("feud", {
         onStatus(s, msg, code) {
@@ -595,6 +714,7 @@
         onConnect(id) {
           host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
           if (buzzWinner) host.send(id, { type: "BUZZ_LOCK", who: buzzWinner.name, you: false });
+          else if (isFeudReadLocked()) host.send(id, { type: "BUZZ_READING", buzzOpensAt, readTotalMs, turnPhase: "reading" });
           else host.send(id, { type: "BUZZ_OPEN" });
         },
         onPlayers(list) {
@@ -647,20 +767,22 @@
               SF.Sound.unlock(); ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound(); return;
             }
             if (msg.type === "HOST_STRIKE") {
-              SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound(); return;
+              SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX();
+              if (strikes >= 3 && !stealMode) { stealMode = true; SF.toast("⚡ 3 Strikes! Steal Mode ON — other team's chance!"); }
+              renderRound(); return;
             }
             if (msg.type === "HOST_RESET_STRIKES") { strikes = 0; renderRound(); return; }
             if (msg.type === "HOST_STEAL") { stealMode = !stealMode; renderRound(); return; }
-            if (msg.type === "HOST_RESET_BUZZ") { buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); return; }
+            if (msg.type === "HOST_RESET_BUZZ") { buzzWinner = null; if (isFeudReadLocked()) openFeudBuzzEarly(); else { startFeudReadLock(true); SF.Sound.chime(); renderRound(); } return; }
             if (msg.type === "HOST_AWARD") { award(Number(msg.teamIdx)); return; }
             if (msg.type === "HOST_PREV") { prevSurvey(); return; }
             if (msg.type === "HOST_NEXT") { nextSurvey(); return; }
           }
-          if (msg.type === "BUZZ" && !buzzWinner && !stealMode && player) {
+          if (msg.type === "BUZZ" && !buzzWinner && !stealMode && !isFeudReadLocked() && player) {
             if (id === hostPhoneId) return;
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { entry: player, displayLabel: player.name, avatar: player.avatar };
             buzzWinner = { id: tgt.entry ? tgt.entry.id : id, name: tgt.displayLabel, avatar: tgt.avatar || player.avatar, rawId: id };
-            SF.Sound.buzz();
+            clearFeudReadTimer(); buzzOpensAt = 0; SF.Sound.buzz();
             const tp = feudTurnPayload();
             host.broadcast(Object.assign({ type: "BUZZ_LOCK", who: buzzWinner.name, you: false }, tp));
             host.send(id, Object.assign({ type: "BUZZ_LOCK", who: buzzWinner.name, you: true }, tp));
@@ -677,20 +799,42 @@
       });
       document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
       document.getElementById("btn-strike").addEventListener("click", () => {
-        SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound();
+        SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX();
+        if (strikes >= 3 && !stealMode) { stealMode = true; SF.toast("⚡ 3 Strikes! Steal Mode ON — other team's chance!"); }
+        renderRound();
+      });
+      document.getElementById("btn-pass-ctrl").addEventListener("click", () => {
+        if (!teams.length) return;
+        const curIdx = buzzWinner ? teams.findIndex((t) => t.id === buzzWinner.id) : 0;
+        const nextTeam = teams[(curIdx + 1) % teams.length];
+        buzzWinner = { id: nextTeam.id, name: nextTeam.name, avatar: nextTeam.avatar, rawId: null };
+        stealMode = false;
+        SF.Sound.chime();
+        SF.toast(`Control passed to ${nextTeam.name}!`);
+        renderRound();
       });
       document.getElementById("btn-steal").addEventListener("click", () => { stealMode = !stealMode; renderRound(); });
       document.getElementById("btn-reveal-all").addEventListener("click", () => {
         ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound();
       });
       document.getElementById("btn-open-buzz").addEventListener("click", () => {
-        buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); SF.toast("Face-Off buzzers open!");
+        buzzWinner = null;
+        if (isFeudReadLocked()) { openFeudBuzzEarly(); SF.toast("Face-Off buzzers opened early!"); return; }
+        startFeudReadLock(true); SF.Sound.chime(); renderRound();
+        SF.toast(readSec > 0 ? `Read timer started (${readSec}s)!` : "Face-Off buzzers open!");
+      });
+      document.getElementById("feud-read-wrap").addEventListener("click", openFeudBuzzEarly);
+      document.getElementById("btn-read-sec").addEventListener("click", () => {
+        const nextIdx = (READ_SEC_OPTIONS.indexOf(readSec) + 1) % READ_SEC_OPTIONS.length;
+        readSec = READ_SEC_OPTIONS[nextIdx];
+        saveReadSec(); syncReadSecBtn();
+        SF.toast(readSec === 0 ? "Read-first timer disabled" : `Read-first timer set to ${readSec}s`);
       });
       document.getElementById("btn-award-1").addEventListener("click", () => award(0));
       document.getElementById("btn-award-2").addEventListener("click", () => award(1));
       document.getElementById("btn-prev").addEventListener("click", prevSurvey);
       document.getElementById("btn-next").addEventListener("click", nextSurvey);
-      renderRound();
+      syncReadSecBtn(); startFeudReadLock(true); renderRound();
       setTimeout(() => SF.setFocus(document.querySelector(".feud-slot")), 80);
     });
   </script>
