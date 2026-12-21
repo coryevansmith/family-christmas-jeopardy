@@ -25,17 +25,23 @@
     #fire-iframe {
       position: absolute; inset: 0; width: 100%; height: 100%;
       border: 0; background: #0d0604;
+      pointer-events: none;
     }
     #fire-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      display: block;
+      display: block; pointer-events: none;
+    }
+    /* Invisible shield above the iframe so D-pad focus, clicks, and remote arrows never enter YouTube */
+    #fire-shield {
+      position: fixed; inset: 0; z-index: 2;
+      background: transparent; pointer-events: auto;
     }
     .hidden { display: none !important; }
 
     /* Minimal translucent corner crest pill (NO countdown timer) */
     .corner-crest {
       position: fixed; top: clamp(12px, 2.2vh, 22px); left: clamp(14px, 2.2vw, 26px);
-      z-index: 20;
+      z-index: 10;
       display: inline-flex; align-items: center; gap: 10px;
       background: rgba(16, 8, 5, 0.56);
       border: 1.5px solid rgba(223, 192, 117, 0.45);
@@ -60,7 +66,7 @@
     .fire-controls {
       position: fixed; bottom: clamp(12px, 2.4vh, 24px); left: 50%;
       transform: translateX(-50%);
-      z-index: 20;
+      z-index: 10;
       display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
       max-width: min(94vw, 980px);
       padding: 8px 12px;
@@ -82,7 +88,7 @@
 
     /* Subtle floating hint to restore controls when hidden */
     .restore-pill {
-      position: fixed; bottom: 14px; right: 16px; z-index: 21;
+      position: fixed; bottom: 14px; right: 16px; z-index: 11;
       opacity: 0; pointer-events: none;
       background: rgba(16, 8, 5, 0.45);
       border: 1px solid rgba(223, 192, 117, 0.32);
@@ -109,18 +115,22 @@
 </head>
 <body>
   <div class="fire-stage">
-    <!-- Real 16:9 Privacy-Enhanced YouTube Fireplace Embed -->
+    <!-- Real 16:9 Privacy-Enhanced YouTube Fireplace Embed (non-interactive) -->
     <iframe
       id="fire-iframe"
-      src="https://www.youtube-nocookie.com/embed/5uY3OMRulVo?autoplay=1&loop=1&playlist=5uY3OMRulVo&rel=0&modestbranding=1&controls=1"
+      tabindex="-1"
+      aria-hidden="true"
+      src="https://www.youtube-nocookie.com/embed/5uY3OMRulVo?autoplay=1&loop=1&playlist=5uY3OMRulVo&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1"
       title="Cozy Crackling Fireplace"
-      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-      allowfullscreen>
+      allow="autoplay; encrypted-media">
     </iframe>
 
     <!-- Built-In Animated Canvas 2D Fallback Fire -->
     <canvas id="fire-canvas" class="hidden"></canvas>
   </div>
+
+  <!-- Invisible shield blocks D-pad focus, clicks, and remote arrows from entering YouTube -->
+  <div id="fire-shield" aria-hidden="true"></div>
 
   <!-- Minimal Corner Monogram Crest (No Countdown Timer) -->
   <div class="corner-crest" aria-label="Smith Family Christmas 2026">
@@ -161,12 +171,12 @@
       warm: {
         id: "5uY3OMRulVo",
         label: "Warm Cozy Fireplace (10h • No Ads)",
-        url: "https://www.youtube-nocookie.com/embed/5uY3OMRulVo?autoplay=1&loop=1&playlist=5uY3OMRulVo&rel=0&modestbranding=1&controls=1"
+        url: "https://www.youtube-nocookie.com/embed/5uY3OMRulVo?autoplay=1&loop=1&playlist=5uY3OMRulVo&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1"
       },
       fobos: {
         id: "B8If3PmUHLI",
         label: "4K Crackling Fireplace (12h)",
-        url: "https://www.youtube-nocookie.com/embed/B8If3PmUHLI?autoplay=1&loop=1&playlist=B8If3PmUHLI&rel=0&modestbranding=1&controls=1"
+        url: "https://www.youtube-nocookie.com/embed/B8If3PmUHLI?autoplay=1&loop=1&playlist=B8If3PmUHLI&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1"
       }
     };
 
@@ -442,6 +452,13 @@
       document.getElementById("btn-hide-ui").addEventListener("click", () => toggleControls(false));
       document.getElementById("btn-restore-ui").addEventListener("click", () => toggleControls(true));
 
+      // Clicking anywhere on the invisible shield while controls are hidden restores the overlay bar
+      document.getElementById("fire-shield").addEventListener("click", () => {
+        if (document.body.classList.contains("pure-fire")) {
+          toggleControls(true);
+        }
+      });
+
       document.getElementById("btn-qr").addEventListener("click", () => {
         const m = document.getElementById("qr-modal");
         m.classList.remove("hidden");
@@ -451,8 +468,16 @@
       });
       document.getElementById("btn-qr-close").addEventListener("click", () => SF.closeModal(document.getElementById("qr-modal")));
 
-      // Space toggles controls cleanly for pure uninterrupted TV fireplace
+      // Enter/OK or Space brings overlay controls back when hidden (Space also toggles anytime outside buttons/links)
       document.addEventListener("keydown", (e) => {
+        const qrOpen = !document.getElementById("qr-modal").classList.contains("hidden");
+        if (qrOpen) return;
+        const hidden = document.body.classList.contains("pure-fire");
+        if (hidden && (e.key === "Enter" || e.key === "OK" || e.key === " ")) {
+          e.preventDefault();
+          toggleControls(true);
+          return;
+        }
         if (e.key === " " && document.activeElement.tagName !== "BUTTON" && document.activeElement.tagName !== "A") {
           e.preventDefault();
           toggleControls();
