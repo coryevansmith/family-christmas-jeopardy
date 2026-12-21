@@ -2,79 +2,168 @@
 (function () {
   const ROOM_KEY = "smith_xmas_room_code_v1";
   const FESTIVE_CODES = ["SNOW", "YULE", "STAR", "PINE", "BELL", "GIFT", "NOEL", "MINT", "COZY", "HOLLY"];
-  function randomCode() { if (Math.random() < 0.7) return FESTIVE_CODES[Math.floor(Math.random() * FESTIVE_CODES.length)]; const c = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let out = ""; for (let i = 0; i < 4; i++) out += c[Math.floor(Math.random() * c.length)]; return out; }
+
+  function randomCode() {
+    if (Math.random() < 0.7) return FESTIVE_CODES[Math.floor(Math.random() * FESTIVE_CODES.length)];
+    const c = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let out = "";
+    for (let i = 0; i < 4; i++) out += c[Math.floor(Math.random() * c.length)];
+    return out;
+  }
+
   function getOrCreateRoomCode() {
     try {
       const p = new URLSearchParams(window.location.search).get("room");
-      if (p && p.trim().length >= 3) { const clean = p.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); localStorage.setItem(ROOM_KEY, clean); return clean; }
-      const saved = localStorage.getItem(ROOM_KEY); if (saved && saved.length >= 3) return saved;
+      if (p && p.trim().length >= 3) {
+        const clean = p.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        localStorage.setItem(ROOM_KEY, clean);
+        return clean;
+      }
+      const saved = localStorage.getItem(ROOM_KEY);
+      if (saved && saved.length >= 3) return saved;
     } catch (_) {}
-    const code = randomCode(); try { localStorage.setItem(ROOM_KEY, code); } catch (_) {} return code;
+    const code = randomCode();
+    try { localStorage.setItem(ROOM_KEY, code); } catch (_) {}
+    return code;
   }
-  function setRoomCode(code) { const clean = String(code || randomCode()).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || randomCode(); try { localStorage.setItem(ROOM_KEY, clean); } catch (_) {} return clean; }
-  function peerId(channel, code) { return `sf-xmas-${channel}-${code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`; }
-  function joinUrlForCurrentPage(code) { return window.location.href.split("?")[0] + "?room=" + encodeURIComponent(code); }
+
+  function setRoomCode(code) {
+    const clean = String(code || randomCode()).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || randomCode();
+    try { localStorage.setItem(ROOM_KEY, clean); } catch (_) {}
+    return clean;
+  }
+
+  function peerId(channel, code) {
+    return `sf-xmas-${channel}-${code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
+  }
+
+  function joinUrlForCurrentPage(code) {
+    return window.location.href.split("?")[0] + "?room=" + encodeURIComponent(code);
+  }
+
   function renderQR(containerEl, url) {
-    if (!containerEl) return; containerEl.innerHTML = "";
-    if (typeof window.QRCode === "function") { try { new window.QRCode(containerEl, { text: url, width: 176, height: 176, colorDark: "#0b261b", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); return; } catch (_) {} }
+    if (!containerEl) return;
+    containerEl.innerHTML = "";
+    if (typeof window.QRCode === "function") {
+      try {
+        new window.QRCode(containerEl, { text: url, width: 176, height: 176, colorDark: "#0b261b", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M });
+        return;
+      } catch (_) {}
+    }
     containerEl.innerHTML = `<div style="color:#0b261b; font-weight:800; padding:12px; text-align:center; font-size:0.86rem; word-break:break-all;">Scan unavailable offline.<br><br>Visit:<br>${window.SF.escapeHtml(url)}</div>`;
   }
+
   function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+
+  /* Reusable Host Room Controller */
   function createHost(channel, opts = {}) {
-    let code = getOrCreateRoomCode(), peer = null, status = "idle", conns = {}, players = {};
-    const onPlayers = opts.onPlayers || (() => {}), onMessage = opts.onMessage || (() => {}), onStatus = opts.onStatus || (() => {});
+    let code = getOrCreateRoomCode();
+    let peer = null, status = "idle", conns = {}, players = {};
+    const onPlayers = opts.onPlayers || (() => {});
+    const onMessage = opts.onMessage || (() => {});
+    const onStatus = opts.onStatus || (() => {});
+
     function emitStatus(s, msg = "") { status = s; onStatus(s, msg, code); }
     function emitPlayers() { onPlayers(Object.values(players)); }
+
     function start() {
       if (typeof window.Peer !== "function") { emitStatus("offline", "Couch Mode active — PeerJS unavailable."); return; }
       try {
-        if (peer) { peer.destroy(); peer = null; } emitStatus("connecting", "Connecting room...");
+        if (peer) { peer.destroy(); peer = null; }
+        emitStatus("connecting", "Connecting room...");
         peer = new window.Peer(peerId(channel, code), { debug: 0 });
         peer.on("open", () => emitStatus("online", "Phones can scan QR to join!"));
         peer.on("connection", (conn) => {
-          conn.on("open", () => { conns[conn.peer] = conn; if (opts.onConnect) opts.onConnect(conn.peer, conn); });
+          conn.on("open", () => {
+            conns[conn.peer] = conn;
+            if (opts.onConnect) opts.onConnect(conn.peer, conn);
+          });
           conn.on("data", (msg) => {
-            if (msg && msg.type === "JOIN") { players[conn.peer] = { id: conn.peer, name: String(msg.name || "Player").slice(0, 16), avatar: msg.avatar || "🎅", score: 0 }; emitPlayers(); }
+            if (msg && msg.type === "JOIN") {
+              players[conn.peer] = { id: conn.peer, name: String(msg.name || "Player").slice(0, 16), avatar: msg.avatar || "🎅", teamId: msg.teamId || null, score: 0 };
+              emitPlayers();
+            }
             onMessage(conn.peer, msg, players[conn.peer], conn);
           });
-          conn.on("close", () => { delete conns[conn.peer]; delete players[conn.peer]; emitPlayers(); });
-          conn.on("error", () => { delete conns[conn.peer]; delete players[conn.peer]; emitPlayers(); });
+          conn.on("close", () => {
+            delete conns[conn.peer];
+            delete players[conn.peer];
+            emitPlayers();
+          });
+          conn.on("error", () => {
+            delete conns[conn.peer];
+            delete players[conn.peer];
+            emitPlayers();
+          });
         });
-        peer.on("error", (err) => { if (err && err.type === "unavailable-id") { code = setRoomCode(randomCode()); setTimeout(start, 250); } else { emitStatus("offline", "Offline / Couch Mode active."); } });
-      } catch (_) { emitStatus("offline", "Offline / Couch Mode active."); }
+        peer.on("error", (err) => {
+          if (err && err.type === "unavailable-id") {
+            code = setRoomCode(randomCode());
+            setTimeout(start, 250);
+          } else {
+            emitStatus("offline", "Offline / Couch Mode active.");
+          }
+        });
+      } catch (_) {
+        emitStatus("offline", "Offline / Couch Mode active.");
+      }
     }
+
     function send(id, data) { const c = conns[id]; if (c && c.open) c.send(data); }
     function broadcast(data) { Object.values(conns).forEach((c) => { if (c && c.open) c.send(data); }); }
     function newCode() { code = setRoomCode(randomCode()); start(); return code; }
-    return { start, send, broadcast, newCode, getCode: () => code, getPlayers: () => Object.values(players), getStatus: () => status, getJoinUrl: () => joinUrlForCurrentPage(code) };
+    function getCode() { return code; }
+    function getPlayers() { return Object.values(players); }
+    function getStatus() { return status; }
+
+    return { start, send, broadcast, newCode, getCode, getPlayers, getStatus, getJoinUrl: () => joinUrlForCurrentPage(code) };
   }
+
+  /* Reusable Phone Client Controller */
   function createClient(channel, opts = {}) {
     let peer = null, conn = null;
-    function connect(roomCode, name, avatar) {
+    function connect(roomCode, name, avatar, extra) {
       const code = String(roomCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!code || code.length < 3) { opts.onError && opts.onError("Enter the 4-letter room code shown on the TV."); return; }
       if (!name || !name.trim()) { opts.onError && opts.onError("Enter your name first!"); return; }
       if (typeof window.Peer !== "function") { opts.onError && opts.onError("Phone link unavailable offline."); return; }
       opts.onConnecting && opts.onConnecting(code);
       try {
-        if (peer) peer.destroy(); peer = new window.Peer({ debug: 0 });
+        if (peer) peer.destroy();
+        peer = new window.Peer({ debug: 0 });
         const timer = setTimeout(() => { if (!conn || !conn.open) opts.onError && opts.onError(`Could not reach room ${code}. Double-check the code.`); }, 7000);
         peer.on("open", (myId) => {
           conn = peer.connect(peerId(channel, code), { reliable: true });
-          conn.on("open", () => { clearTimeout(timer); conn.send({ type: "JOIN", name: name.trim().slice(0, 16), avatar: avatar || "🎅" }); vibrate([30, 30, 60]); opts.onOpen && opts.onOpen(myId, code); });
+          conn.on("open", () => {
+            clearTimeout(timer);
+            conn.send(Object.assign({ type: "JOIN", name: name.trim().slice(0, 16), avatar: avatar || "🎅" }, extra || {}));
+            vibrate([30, 30, 60]);
+            opts.onOpen && opts.onOpen(myId, code);
+          });
           conn.on("data", (msg) => opts.onMessage && opts.onMessage(msg));
           conn.on("close", () => opts.onClose && opts.onClose());
           conn.on("error", () => { clearTimeout(timer); opts.onError && opts.onError("Connection lost."); });
         });
         peer.on("error", () => { clearTimeout(timer); opts.onError && opts.onError("Connection error — check Wi-Fi."); });
-      } catch (_) { opts.onError && opts.onError("Unable to connect from this browser."); }
+      } catch (_) {
+        opts.onError && opts.onError("Unable to connect from this browser.");
+      }
     }
-    return { connect, send: (m) => { if (conn && conn.open) conn.send(m); }, disconnect: () => { if (peer) { peer.destroy(); peer = null; } conn = null; } };
+    function send(msg) { if (conn && conn.open) conn.send(msg); }
+    function disconnect() { if (peer) { peer.destroy(); peer = null; } conn = null; }
+    return { connect, send, disconnect };
   }
+
+  /* Helper: Render Named Festive Avatar Picker */
   function renderAvatarPicker(container, selectedEmoji, onPick) {
-    if (!container) return; container.className = "avatar-picker-named";
-    container.innerHTML = window.SF.AVATARS.map((a) => `<button class="avatar-tile ${a.emoji === selectedEmoji ? "selected" : ""}" type="button" data-av="${a.emoji}" aria-label="${a.label}"><span class="emo">${a.emoji}</span><span class="lbl">${a.label}</span></button>`).join("");
-    container.querySelectorAll("[data-av]").forEach((b) => b.addEventListener("click", () => { container.querySelectorAll("[data-av]").forEach((x) => x.classList.toggle("selected", x === b)); onPick(b.dataset.av); }));
+    if (!container) return;
+    const list = window.SF.AVATARS;
+    container.className = "avatar-picker-named";
+    container.innerHTML = list.map((a) => `<button class="avatar-tile ${a.emoji === selectedEmoji ? "selected" : ""}" type="button" data-av="${a.emoji}" aria-label="${a.label}"><span class="emo">${a.emoji}</span><span class="lbl">${a.label}</span></button>`).join("");
+    container.querySelectorAll("[data-av]").forEach((b) => b.addEventListener("click", () => {
+      container.querySelectorAll("[data-av]").forEach((x) => x.classList.toggle("selected", x === b));
+      onPick(b.dataset.av);
+    }));
   }
+
   window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker };
 })();
