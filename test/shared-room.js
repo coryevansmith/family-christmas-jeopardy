@@ -223,6 +223,34 @@
     }));
   }
 
-  window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker, PhoneProfile };
+  
+  /* Turn-based lockout helper shared across all games */
+  function canActOnTurn(opts = {}) {
+    if (opts.isHost) return true;
+    const phase = String(opts.turnPhase || "").toLowerCase();
+    if (phase === "open" || phase === "faceoff" || phase === "final" || phase === "bidding" || phase === "simultaneous") return true;
+    if (phase === "locked" || phase === "waiting" || phase === "board" || phase === "spinning" || phase === "reveal" || phase === "gameover") return false;
+    if (opts.activeTurnPlayerId && opts.myPlayerId && opts.activeTurnPlayerId === opts.myPlayerId) return true;
+    if (opts.activeTurnTeamId && opts.myTeamId && opts.activeTurnTeamId === opts.myTeamId) return true;
+    const aName = String(opts.activeTurnPlayerName || "").trim().toLowerCase();
+    const mName = String(opts.myName || "").trim().toLowerCase();
+    if (aName && mName && !opts.activeTurnTeamId && aName === mName) return true;
+    return false;
+  }
+
+  function setTurnBanner(el, allowed, message, subText = "") {
+    if (!el) return;
+    if (allowed) {
+      el.classList.add("hidden");
+      el.innerHTML = "";
+      return;
+    }
+    const esc = (s) => (window.SF && window.SF.escapeHtml ? window.SF.escapeHtml(s) : String(s || ""));
+    el.classList.remove("hidden");
+    el.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;"><span>🔒</span><span>${esc(message)}</span></div>`
+      + (subText ? `<div style="font-size:0.78rem;font-weight:600;opacity:0.9;margin-top:3px;">${esc(subText)}</div>` : "");
+  }
+
+  window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker, PhoneProfile, canActOnTurn, setTurnBanner };
   if (window.SF) window.SF.PhoneProfile = PhoneProfile;
 })();
