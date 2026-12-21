@@ -40,6 +40,18 @@
     .buzzer-btn { width: min(74vw, 270px); height: min(74vw, 270px); border-radius: 50%; border: 6px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, #e03a4b, var(--crimson) 62%, var(--crimson-dark) 100%); color: var(--cream); font-family: var(--font-display); font-size: 2rem; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin: 14px auto; }
     .buzzer-btn.waiting, .buzzer-btn:disabled { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
     .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
+      @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; gap: clamp(4px, 0.85vh, 8px); }
+      .board-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+      .board-grid {
+        flex: 1; min-height: 0;
+        grid-template-rows: minmax(38px, 0.85fr) repeat(5, minmax(0, 1fr));
+        gap: clamp(4px, 0.9vh, 8px);
+      }
+      .cat-cell { min-height: 0; padding: clamp(4px, 0.7vh, 8px) 5px; font-size: clamp(0.64rem, 1.6vh, 1.02rem); border-radius: 10px; }
+      .tile-cell { min-height: 0; font-size: clamp(1rem, 3.6vh, 2.1rem); border-radius: 10px; }
+      .score-avatar-btn { width: clamp(32px, 5.5vh, 42px); height: clamp(32px, 5.5vh, 42px); font-size: clamp(1.2rem, 2.8vh, 1.6rem); }
+    }
   </style>
 </head>
 <body>
@@ -200,7 +212,8 @@
     let players = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, fjWager: 0, fjAns: "" }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, fjWager: 0, fjAns: "" }];
 
     function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ used, mcOn, players: players.filter((p) => !p.isPhone) })); } catch (_) {} }
-    function load() { try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) { if (s.used) used = s.used; if (typeof s.mcOn === "boolean") mcOn = s.mcOn; if (Array.isArray(s.players) && s.players.length) players = s.players; } } catch (_) {} }
+    function seedFromRoster() { if (window.SF && SF.Roster) { players = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0, fjWager: 0, fjAns: "" })); } }
+    function load() { seedFromRoster(); try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) { if (s.used) used = s.used; if (typeof s.mcOn === "boolean") mcOn = s.mcOn; } } catch (_) {} }
     function trophySvg() { return `<svg viewBox="0 0 180 128" width="150" height="106" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="trG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff5cf"/><stop offset="50%" stop-color="#f0c869"/><stop offset="100%" stop-color="#9e711a"/></linearGradient></defs><path d="M68,26 L72,10 L82,19 L90,6 L98,19 L108,10 L112,26 Z" fill="url(#trG)" stroke="#fff7db" stroke-width="1.5"/><path d="M56,42 C32,42 32,76 62,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M124,42 C148,42 148,76 118,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M56,34 L124,34 L118,74 C116,90 104,96 90,96 C76,96 64,90 62,74 Z" fill="url(#trG)" stroke="#fff4cc" stroke-width="2"/><polygon points="90,48 94,58 105,58 96,65 99,75 90,68 81,75 84,65 75,58 86,58" fill="#7c131d" opacity="0.82"/><rect x="82" y="96" width="16" height="14" rx="2" fill="url(#trG)"/><rect x="64" y="109" width="52" height="10" rx="4" fill="#6b111a" stroke="url(#trG)" stroke-width="2"/><rect x="54" y="118" width="72" height="7" rx="3" fill="url(#trG)"/></svg>`; }
     function broadcast() {
       if (!host) return;
