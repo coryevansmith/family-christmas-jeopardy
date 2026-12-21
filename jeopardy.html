@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smith Family Christmas Jeopardy</title>
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-ui.js" defer></script>
+  <script src="shared-room.js" defer></script>
+  <style>
+    .board-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; width: 100%; }
+    @media (max-width: 680px) { .board-scroll { overflow-x: auto; padding-bottom: 6px; } .board-grid { min-width: 680px; } }
+    .cat-cell { background: linear-gradient(180deg, var(--crimson) 0%, var(--crimson-dark) 100%); border: 2px solid rgba(223,192,117,0.7); border-radius: 14px; padding: 14px 8px; min-height: 78px; display: flex; align-items: center; justify-content: center; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: clamp(0.84rem, 1.35vw, 1.16rem); line-height: 1.18; color: var(--cream); text-transform: uppercase; letter-spacing: 0.03em; box-shadow: 0 8px 20px rgba(0,0,0,0.42); }
+    .tile-cell { background: linear-gradient(160deg, var(--tile-top) 0%, var(--tile-bot) 100%); border: 2px solid rgba(223,192,117,0.42); border-radius: 14px; min-height: clamp(68px, 10.5vh, 108px); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold-bright); font-family: var(--font-display); font-weight: 900; font-size: clamp(1.35rem, 2.7vw, 2.5rem); text-shadow: 0 4px 12px rgba(0,0,0,0.65); box-shadow: 0 6px 16px rgba(0,0,0,0.38); }
+    .tile-cell.tv-focus { background: linear-gradient(160deg, var(--tile-focus-top), var(--tile-focus-bot)) !important; color: #fff !important; }
+    .tile-cell.used { background: rgba(0,0,0,0.32); border-color: rgba(223,192,117,0.14); color: rgba(223,192,117,0.22); cursor: default; box-shadow: none; text-shadow: none; }
+    .score-avatar-btn { width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(223,192,117,0.55); background: rgba(255,255,255,0.08); cursor: pointer; font-size: 1.7rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0; }
+    .clue-top-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .clue-cat-tag { background: var(--crimson); border: 1.5px solid var(--gold); color: var(--cream); padding: 6px 16px; border-radius: 999px; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; }
+    .clue-val-tag { font-family: var(--font-display); font-weight: 900; font-size: clamp(1.3rem, 2.4vw, 2rem); color: var(--gold-bright); }
+    .clue-text { font-family: var(--font-display); font-size: clamp(1.45rem, 3vw, 2.55rem); line-height: 1.28; text-align: center; color: var(--cream); margin: 20px auto; max-width: 820px; }
+    .clue-answer-box { margin: 16px auto 8px; max-width: 780px; padding: 14px 20px; background: rgba(46,168,107,0.22); border: 2px solid #3ce68d; border-radius: 16px; text-align: center; }
+    .clue-answer-text { font-family: var(--font-display); font-size: clamp(1.2rem, 2.3vw, 1.85rem); color: var(--gold-bright); font-weight: 900; }
+    .mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .mc-opt { background: rgba(251,245,230,0.08); border: 2px solid rgba(223,192,117,0.45); border-radius: 14px; padding: 11px 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .mc-opt.correct { background: rgba(46,168,107,0.34); border-color: #3ce68d; }
+    .mc-opt .ltr { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--text-dark); font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .buzz-banner { display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(46,168,107,0.28); border: 2px solid #3ce68d; border-radius: 16px; padding: 12px 18px; margin: 12px 0; font-weight: 900; font-size: 1.2rem; }
+    .clue-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+    .couch-award-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(223,192,117,0.35); }
+    .timer-ring { display: inline-flex; align-items: center; justify-content: center; width: 66px; height: 66px; border-radius: 50%; border: 4px solid var(--gold); font-family: var(--font-display); font-size: 1.6rem; font-weight: 900; color: var(--gold-bright); }
+    .podium { display: flex; align-items: flex-end; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+    .podium-slot { width: 200px; border-radius: 20px 20px 10px 10px; padding: 16px 12px; text-align: center; border: 2px solid var(--gold); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .podium-slot.first { background: linear-gradient(180deg, rgba(223,192,117,0.42), rgba(140,100,20,0.58)); min-height: 220px; border-color: var(--gold-bright); }
+    .podium-slot.second { background: linear-gradient(180deg, rgba(215,224,232,0.24), rgba(75,92,102,0.42)); min-height: 180px; }
+    .podium-slot.third { background: linear-gradient(180deg, rgba(205,133,63,0.28), rgba(92,52,22,0.45)); min-height: 155px; }
+    .trophy-ribbon { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #b88a24, #f8e1a2 50%, #b88a24); color: #1f1404; font-family: var(--font-display); font-weight: 900; font-size: clamp(0.95rem, 2.2vw, 1.3rem); letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 22px; border-radius: 999px; border: 2px solid #fff7db; box-shadow: 0 8px 26px rgba(248,225,162,0.45); }
+    .buzzer-btn { width: min(74vw, 270px); height: min(74vw, 270px); border-radius: 50%; border: 6px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, #e03a4b, var(--crimson) 62%, var(--crimson-dark) 100%); color: var(--cream); font-family: var(--font-display); font-size: 2rem; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; margin: 14px auto; }
+    .buzzer-btn.waiting, .buzzer-btn:disabled { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
+    .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="tv-header">
+      <div class="tv-brand"><div class="sf-crest-svg sm" data-sf-crest="compact"></div><div><h1>Smith Family Christmas Jeopardy</h1><div class="sub">6 Categories • 30 Clues • 2 Daily Doubles • Final Jeopardy</div></div></div>
+      <div class="tv-controls">
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button id="btn-mc" class="btn btn-outline btn-sm" type="button">MC: Off</button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <button id="btn-fj" class="btn btn-crimson btn-sm" type="button">⭐ Final Jeopardy</button>
+        <button id="btn-new" class="btn btn-outline btn-sm" type="button">New Game</button>
+        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+      </div>
+    </header>
+
+    <main id="host-view" style="flex:1; display:flex; flex-direction:column; gap:12px;">
+      <div class="board-scroll"><div id="board" class="board-grid"></div></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:0.84rem; color:var(--cream-muted); font-weight:700;">SCOREBOARD (Click any team avatar to swap icon!)</span>
+        <div style="display:flex; gap:8px; align-items:center;"><span id="left-lbl" style="font-size:0.84rem; color:var(--gold); font-weight:700;">30 clues left</span><button id="btn-add-team" class="btn btn-outline btn-sm" type="button">+ Add Team</button></div>
+      </div>
+      <div id="scoreboard" class="scoreboard"></div>
+    </main>
+
+    <main id="phone-view" class="phone-wrap hidden">
+      <div id="p-join" class="panel-card">
+        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Jeopardy</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
+          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
+          <div id="p-avatars"></div>
+          <div id="p-status" style="color:var(--gold-bright); text-align:center; min-height:18px;"></div>
+          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Game 🎉</button>
+        </div>
+      </div>
+      <div id="p-play" class="panel-card hidden" style="text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><span id="p-hud" style="font-weight:800;"></span><span id="p-score" style="font-family:var(--font-display); font-size:1.4rem; font-weight:900; color:var(--gold-bright);">$0</span></div>
+        <div id="p-msg" style="margin:10px 0; font-weight:800; color:var(--gold-bright);">Waiting for host to open a clue...</div>
+        <button id="btn-p-buzz" class="buzzer-btn waiting" type="button" disabled><span id="p-b-ico" style="font-size:2.4rem;">⏳</span><span id="p-b-lbl">WAIT</span></button>
+        <div id="p-mc" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="p-fj" class="hidden" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <input id="p-fj-wager" class="wager-input" type="number" min="0" placeholder="Wager ($)" />
+          <input id="p-fj-ans" class="text-input" placeholder="Final Answer..." />
+          <button id="btn-p-fj-send" class="btn btn-gold" type="button">Lock In Final Answer</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Clue Modal -->
+  <div id="clue-modal" class="modal-backdrop hidden"><div class="modal-card" id="clue-card">
+    <div id="dd-phase" class="hidden" style="text-align:center;">
+      <div style="font-size:2.6rem;">⭐🎄⭐</div><h2 style="font-family:var(--font-display); font-size:2.6rem; color:var(--gold-bright); margin:6px 0;">DAILY DOUBLE!</h2>
+      <p style="margin:6px 0 14px;">Wager up to <strong id="dd-max" style="color:var(--gold-bright);">$1,000</strong>:</p>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;"><input id="dd-wager" class="wager-input" type="number" min="0" value="500" style="width:170px;" /><select id="dd-player" class="text-input" style="width:auto; min-width:180px;"></select></div>
+      <button id="btn-dd-go" class="btn btn-gold btn-lg" type="button">Lock Wager &amp; Reveal Clue</button>
+    </div>
+    <div id="clue-phase">
+      <div class="clue-top-meta"><span id="c-cat" class="clue-cat-tag"></span><span id="c-val" class="clue-val-tag"></span></div>
+      <div id="c-text" class="clue-text"></div>
+      <div id="c-mc" class="mc-grid hidden"></div>
+      <div id="c-buzz" class="buzz-banner hidden"></div>
+      <div id="c-ans-box" class="clue-answer-box hidden"><div style="font-size:0.78rem; color:#8df0b8; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;">Correct Answer</div><div id="c-ans" class="clue-answer-text"></div></div>
+      <div class="clue-actions">
+        <button id="btn-c-reveal" class="btn btn-gold" type="button">Reveal Answer</button>
+        <button id="btn-c-right" class="btn btn-green hidden" type="button">✓ Correct</button>
+        <button id="btn-c-wrong" class="btn btn-crimson hidden" type="button">✗ Wrong (Re-open)</button>
+        <button id="btn-c-reset" class="btn btn-outline" type="button">🔄 Reset Buzzer</button>
+        <button id="btn-c-mc" class="btn btn-outline" type="button">MC: Off</button>
+        <button id="btn-c-close" class="btn btn-outline" type="button">Done</button>
+      </div>
+      <div id="c-award" class="couch-award-row"></div>
+    </div>
+  </div></div>
+
+  <!-- Final Jeopardy & Trophy Podium Modal -->
+  <div id="fj-modal" class="modal-backdrop hidden"><div class="modal-card" style="text-align:center;">
+    <div id="fj-wager-view">
+      <div class="clue-cat-tag" style="display:inline-block; margin-bottom:10px;">⭐ Final Jeopardy • Holiday Traditions Around the World</div>
+      <p style="color:var(--cream-muted);">Set everyone's wagers before revealing the final clue!</p>
+      <div id="fj-wagers" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:14px 0;"></div>
+      <button id="btn-fj-go" class="btn btn-gold btn-lg" type="button">Reveal Final Clue</button>
+      <button id="btn-fj-cancel" class="btn btn-outline" type="button">Back to Board</button>
+    </div>
+    <div id="fj-clue-view" class="hidden">
+      <div style="display:flex; justify-content:center; align-items:center; gap:12px;"><span id="fj-timer" class="timer-ring">30</span><button id="btn-fj-timer" class="btn btn-outline btn-sm" type="button">⏱️ Start 30s Timer</button></div>
+      <div id="fj-text" class="clue-text"></div>
+      <div id="fj-ans-box" class="clue-answer-box hidden"><div id="fj-ans" class="clue-answer-text"></div></div>
+      <div id="fj-score-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin:14px 0;"></div>
+      <button id="btn-fj-ans" class="btn btn-gold" type="button">Reveal Final Answer</button>
+      <button id="btn-fj-podium" class="btn btn-green btn-lg" type="button">🏆 Show Winner Podium</button>
+    </div>
+    <div id="fj-podium-view" class="hidden">
+      <div id="trophy-svg" style="margin:0 auto 6px;"></div>
+      <div class="trophy-ribbon">👑 2026 Smith Family Christmas Champion 👑</div>
+      <div id="podium" class="podium"></div>
+      <button id="btn-pod-conf" class="btn btn-gold" type="button">🎊 More Gold Confetti!</button>
+      <button id="btn-pod-close" class="btn btn-outline" type="button">Back to Board</button>
+    </div>
+  </div></div>
+
+  <!-- Room Modal & Team Avatar Modal -->
+  <div id="lobby-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><div class="sf-crest-svg md" data-sf-crest="full" style="margin:0 auto 6px;"></div><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Join with Phone</h2><div id="lobby-code" class="qr-room-code">SNOW</div><div id="qr-box" class="qr-box"></div><div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem;"></div><div id="lobby-chips" class="connected-chips"></div><button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Done</button></div></div>
+  <div id="avatar-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 8px;">Pick Team Avatar</h2><div id="team-av-grid"></div><button id="btn-close-av" class="btn btn-gold" type="button" style="margin-top:12px;">Done</button></div></div>
+
+  <script>
+    const CATEGORIES = [
+      { id: "movies", title: "Christmas Movies", clues: [
+        { value: 100, q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?", a: "Kevin (McCallister)", correctChoice: "Kevin", choices: ["Kevin", "Buddy", "Ralphie", "Charlie"] },
+        { value: 200, q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?", a: "Candy, candy canes, candy corns, and syrup", correctChoice: "Candy, candy canes, candy corns, and syrup", choices: ["Cookies, cocoa, frosting, and sugar", "Candy, candy canes, candy corns, and syrup", "Peppermint, waffles, fudge, and milk", "Gingerbread, gumdrops, pie, and honey"] },
+        { value: 300, q: "In 'How the Grinch Stole Christmas,' what is the name of the Grinch's loyal dog?", a: "Max", correctChoice: "Max", choices: ["Zero", "Snoopy", "Max", "Buddy"] },
+        { value: 400, q: "In 'The Polar Express,' what is the 'first gift of Christmas' chosen by the boy?", a: "A silver sleigh bell", correctChoice: "A silver sleigh bell", choices: ["A golden ticket", "A silver sleigh bell", "A wooden train", "A snow globe"] },
+        { value: 500, q: "In the 1983 classic 'A Christmas Story,' what famous brand of BB gun does Ralphie desperately want for Christmas?", a: "Red Ryder (Carbine-Action 200-Shot Range Model Air Rifle)", correctChoice: "Red Ryder", choices: ["Daisy Buckhorn", "Red Ryder", "Winchester Scout", "Crossman Ranger"] }
+      ]},
+      { id: "myths", title: "True or False: Holiday Myths", clues: [
+        { value: 100, q: "True or False: Rudolph was one of the original reindeer listed in the 1823 poem 'Twas the Night Before Christmas.'", a: "False! Rudolph was created in 1939 by Robert L. May for Montgomery Ward.", correctChoice: "False", choices: ["True", "False"] },
+        { value: 200, q: "True or False: The classic song 'Jingle Bells' was originally written for Thanksgiving, not Christmas.", a: "True! Written in 1857 by James Lord Pierpont as 'The One Horse Open Sleigh' for a Thanksgiving program.", correctChoice: "True", choices: ["True", "False"] },
+        { value: 300, dailyDouble: true, q: "True or False: The bright red part of a poinsettia plant is actually its flower petals.", a: "False! Those colorful red parts are modified leaves called bracts.", correctChoice: "False", choices: ["True", "False"] },
+        { value: 400, q: "True or False: Poinsettias are native to Mexico and named after Joel Roberts Poinsett, the first U.S. minister to Mexico.", a: "True! In Mexico, it is called Flor de Nochebuena ('Christmas Eve flower').", correctChoice: "True", choices: ["True", "False"] },
+        { value: 500, q: "True or False: Unlike most other deer species, both male AND female reindeer grow antlers.", a: "True! Males shed theirs in late fall while females keep them through winter.", correctChoice: "True", choices: ["True", "False"] }
+      ]},
+      { id: "disney", title: "Disney & Animated Favorites", clues: [
+        { value: 100, q: "In Disney's 'Frozen,' what is the name of the friendly snowman who loves warm hugs?", a: "Olaf", correctChoice: "Olaf", choices: ["Sven", "Olaf", "Kristoff", "Marshmallow"] },
+        { value: 200, q: "In Pixar's 'Toy Story,' what famous space-ranger catchphrase does Buzz Lightyear shout?", a: "\"To infinity... and beyond!\"", correctChoice: "\"To infinity... and beyond!\"", choices: ["\"May the Force be with you!\"", "\"To infinity... and beyond!\"", "\"There's a snake in my boot!\"", "\"Just keep swimming!\""] },
+        { value: 300, q: "In 'A Charlie Brown Christmas,' what kind of tree does Charlie Brown bring back for the Christmas play?", a: "A tiny, scraggly real pine tree", correctChoice: "A tiny, scraggly real pine tree", choices: ["A giant silver aluminum tree", "A pink plastic tree", "A tiny, scraggly real pine tree", "A potted palm tree"] },
+        { value: 400, q: "In Disney's 'The Lion King,' what Swahili phrase do Timon and Pumbaa sing that means 'no worries'?", a: "Hakuna Matata", correctChoice: "Hakuna Matata", choices: ["Asante Sana", "Hakuna Matata", "Jambo Rafiki", "Simba Mufasa"] },
+        { value: 500, q: "In Pixar's 'Inside Out,' which group correctly lists all FIVE original emotions inside Riley's head?", a: "Joy, Sadness, Anger, Fear, and Disgust", correctChoice: "Joy, Sadness, Anger, Fear, and Disgust", choices: ["Joy, Worry, Anger, Surprise, and Pride", "Joy, Sadness, Anger, Fear, and Disgust", "Happiness, Gloom, Rage, Courage, and Envy", "Joy, Sadness, Anxiety, Envy, and Fear"] }
+      ]},
+      { id: "songs", title: "Holiday Songs & Lyrics", clues: [
+        { value: 100, q: "Finish this famous lyric: 'Dasher and Dancer and Prancer and Vixen, Comet and Cupid and Donner and...'", a: "Blitzen", correctChoice: "Blitzen", choices: ["Rudolph", "Blitzen", "Olive", "Dash"] },
+        { value: 200, q: "In 'The Twelve Days of Christmas,' what shiny gift is given on the 5th day?", a: "Five golden rings", correctChoice: "Five golden rings", choices: ["Five turtle doves", "Five French hens", "Five golden rings", "Five leaping lords"] },
+        { value: 300, q: "Finish the lyric from 'Frosty the Snowman': 'With a corncob pipe and a button nose, and two eyes made out of...'", a: "Coal", correctChoice: "Coal", choices: ["Buttons", "Coal", "Stones", "Beads"] },
+        { value: 400, q: "Which superstar singer released the modern holiday smash 'All I Want for Christmas Is You' in 1994?", a: "Mariah Carey", correctChoice: "Mariah Carey", choices: ["Whitney Houston", "Celine Dion", "Mariah Carey", "Taylor Swift"] },
+        { value: 500, q: "In Brenda Lee's 'Rockin' Around the Christmas Tree,' what seasonal pie will everyone have some of later?", a: "Pumpkin pie", correctChoice: "Pumpkin pie", choices: ["Apple pie", "Pecan pie", "Cherry pie", "Pumpkin pie"] }
+      ]},
+      { id: "toys", title: "Classic Toys & Games", clues: [
+        { value: 100, q: "In this blocky hit video game, you mine diamonds, craft pickaxes, and watch out for hissing green Creepers.", a: "Minecraft", correctChoice: "Minecraft", choices: ["Roblox", "Minecraft", "Terraria", "Fortnite"] },
+        { value: 200, q: "In classic 'Monopoly,' how much money do you collect every time you pass or land on 'GO'?", a: "$200", correctChoice: "$200", choices: ["$100", "$200", "$500", "$50"] },
+        { value: 300, q: "In Nintendo's 'Super Mario' games, what is the name of Mario's taller, green-capped brother?", a: "Luigi", correctChoice: "Luigi", choices: ["Wario", "Toad", "Luigi", "Yoshi"] },
+        { value: 400, q: "The world-famous toy brand LEGO got its name by combining two Danish words—'leg godt'—meaning what?", a: "\"Play well\"", correctChoice: "\"Play well\"", choices: ["\"Build tall\"", "\"Play well\"", "\"Snap tight\"", "\"Little brick\""] },
+        { value: 500, q: "Invented in 1974 by Ernő Rubik, this colorful 3D twisty puzzle has sold over 500 million units worldwide.", a: "The Rubik's Cube", correctChoice: "The Rubik's Cube", choices: ["Simon", "The Rubik's Cube", "Etch A Sketch", "Slinky"] }
+      ]},
+      { id: "texas", title: "Texas Winter & Holidays", clues: [
+        { value: 100, q: "What bright blue wildflower is the official state flower of Texas (even though it blooms in spring, not winter)?", a: "The bluebonnet", correctChoice: "The bluebonnet", choices: ["The sunflower", "The bluebonnet", "The rose", "The marigold"] },
+        { value: 200, q: "Every December, more than 100,000 twinkling holiday lights drape the cypress trees along the famous River Walk in which Texas city?", a: "San Antonio", correctChoice: "San Antonio", choices: ["Houston", "Austin", "San Antonio", "El Paso"] },
+        { value: 300, q: "What delicious corn-masa dish wrapped in corn husks is a beloved Christmas Eve tradition across Texas?", a: "Tamales", correctChoice: "Tamales", choices: ["Empanadas", "Tamales", "Hush puppies", "Biscuits"] },
+        { value: 400, dailyDouble: true, q: "Which Dallas–Fort Worth city was officially designated the 'Christmas Capital of Texas' by the Texas State Senate in 2009?", a: "Grapevine", correctChoice: "Grapevine", choices: ["Frisco", "Grapevine", "Round Rock", "Denton"] },
+        { value: 500, q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?", a: "The pecan tree", correctChoice: "The pecan tree", choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"] }
+      ]}
+    ];
+    const FJ = { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" };
+    const STORE_KEY = "smith_family_jeopardy_hub_v1";
+    const money = (n) => (n < 0 ? `-$${Math.abs(Math.round(n))}` : `$${Math.round(n)}`);
+    let used = {}, mcOn = false, activeClue = null, fjActive = false, fjTimerId = null, host = null;
+    let players = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, fjWager: 0, fjAns: "" }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, fjWager: 0, fjAns: "" }];
+
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ used, mcOn, players: players.filter((p) => !p.isPhone) })); } catch (_) {} }
+    function load() { try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) { if (s.used) used = s.used; if (typeof s.mcOn === "boolean") mcOn = s.mcOn; if (Array.isArray(s.players) && s.players.length) players = s.players; } } catch (_) {} }
+    function trophySvg() { return `<svg viewBox="0 0 180 128" width="150" height="106" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="trG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff5cf"/><stop offset="50%" stop-color="#f0c869"/><stop offset="100%" stop-color="#9e711a"/></linearGradient></defs><path d="M68,26 L72,10 L82,19 L90,6 L98,19 L108,10 L112,26 Z" fill="url(#trG)" stroke="#fff7db" stroke-width="1.5"/><path d="M56,42 C32,42 32,76 62,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M124,42 C148,42 148,76 118,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M56,34 L124,34 L118,74 C116,90 104,96 90,96 C76,96 64,90 62,74 Z" fill="url(#trG)" stroke="#fff4cc" stroke-width="2"/><polygon points="90,48 94,58 105,58 96,65 99,75 90,68 81,75 84,65 75,58 86,58" fill="#7c131d" opacity="0.82"/><rect x="82" y="96" width="16" height="14" rx="2" fill="url(#trG)"/><rect x="64" y="109" width="52" height="10" rx="4" fill="#6b111a" stroke="url(#trG)" stroke-width="2"/><rect x="54" y="118" width="72" height="7" rx="3" fill="url(#trG)"/></svg>`; }
+    function broadcast() {
+      if (!host) return;
+      players.forEach((p) => {
+        if (!p.isPhone) return;
+        let bs = "WAIT", other = "";
+        if (activeClue && !activeClue.ddWait) {
+          if (activeClue.buzzId === p.id) bs = "FIRST";
+          else if (activeClue.buzzId) { bs = "OTHER"; const b = players.find((x) => x.id === activeClue.buzzId); other = b ? b.name : ""; }
+          else if (activeClue.locked.includes(p.id)) bs = "LOCKED";
+          else bs = "OPEN";
+        }
+        host.send(p.id, { type: "SYNC", score: p.score, bs, other, choices: (bs === "OPEN" && mcOn && activeClue && activeClue.clue.choices) || [], fj: fjActive });
+      });
+    }
+    function renderBoard() {
+      let h = CATEGORIES.map((c) => `<div class="cat-cell">${SF.escapeHtml(c.title)}</div>`).join("");
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) {
+        const k = `${c}-${r}`, u = !!used[k];
+        h += `<button class="tile-cell ${u ? "used" : ""}" type="button" data-c="${c}" data-r="${r}" ${u ? "disabled" : ""}>${u ? "★" : "$" + CATEGORIES[c].clues[r].value}</button>`;
+      }
+      const b = document.getElementById("board"); b.innerHTML = h;
+      b.querySelectorAll(".tile-cell:not(.used)").forEach((btn) => btn.addEventListener("click", () => { SF.Sound.unlock(); openClue(Number(btn.dataset.c), Number(btn.dataset.r)); }));
+      const left = 30 - Object.keys(used).length;
+      document.getElementById("left-lbl").textContent = left === 0 ? "All clues played — Final Jeopardy!" : `${left} clues left`;
+      document.getElementById("btn-mc").textContent = `MC: ${mcOn ? "On" : "Off"}`; document.getElementById("btn-mc").classList.toggle("active", mcOn);
+      document.getElementById("btn-c-mc").textContent = `MC: ${mcOn ? "On" : "Off"}`;
+    }
+    function renderScores() {
+      const w = document.getElementById("scoreboard"), mx = Math.max(...players.map((p) => p.score), 1);
+      w.innerHTML = players.map((p) => `<div class="score-card ${p.score === mx && p.score > 0 ? "leading" : ""} ${activeClue && activeClue.buzzId === p.id ? "buzzed" : ""}">
+        <div class="score-left">${p.isPhone ? `<span style="font-size:1.75rem;">${p.avatar}</span>` : `<button class="score-avatar-btn" type="button" data-av-edit="${p.id}" title="Change avatar">${p.avatar}</button>`}
+        <div><input class="score-name" value="${SF.escapeHtml(p.name)}" data-ren="${p.id}" /><div style="font-size:0.72rem; color:var(--gold); padding-left:4px;">${p.isPhone ? "📱 Phone" : "🛋️ Couch"}</div></div></div>
+        <div style="display:flex; align-items:center; gap:6px;"><span class="score-value">${money(p.score)}</span><button class="mini-btn" type="button" data-adj="-100" data-pid="${p.id}">−</button><button class="mini-btn" type="button" data-adj="100" data-pid="${p.id}">+</button></div></div>`).join("");
+      w.querySelectorAll("[data-ren]").forEach((i) => i.addEventListener("change", () => { const p = players.find((x) => x.id === i.dataset.ren); if (p) { p.name = i.value.trim() || "Team"; save(); } }));
+      w.querySelectorAll("[data-adj]").forEach((b) => b.addEventListener("click", () => { const p = players.find((x) => x.id === b.dataset.pid); if (p) { p.score += Number(b.dataset.adj); save(); renderScores(); broadcast(); } }));
+      w.querySelectorAll("[data-av-edit]").forEach((b) => b.addEventListener("click", () => {
+        const p = players.find((x) => x.id === b.dataset.avEdit); if (!p) return;
+        document.getElementById("avatar-modal").classList.remove("hidden");
+        SFRoom.renderAvatarPicker(document.getElementById("team-av-grid"), p.avatar, (av) => { p.avatar = av; save(); renderScores(); SF.closeModal(document.getElementById("avatar-modal")); });
+      }));
+    }
+    function openClue(col, row) {
+      used[`${col}-${row}`] = true; save(); renderBoard();
+      const cat = CATEGORIES[col], clue = cat.clues[row];
+      activeClue = { cat: cat.title, clue, wager: clue.value, dd: !!clue.dailyDouble, ddWait: !!clue.dailyDouble, ddPid: players[0].id, buzzId: null, locked: [], rev: false };
+      document.getElementById("clue-modal").classList.remove("hidden");
+      if (clue.dailyDouble) {
+        SF.Sound.win(); SF.launchConfetti(60, true);
+        document.getElementById("dd-phase").classList.remove("hidden"); document.getElementById("clue-phase").classList.add("hidden");
+        document.getElementById("dd-player").innerHTML = players.map((p) => `<option value="${p.id}">${p.avatar} ${SF.escapeHtml(p.name)}</option>`).join("");
+        setTimeout(() => SF.setFocus(document.getElementById("btn-dd-go")), 40);
+      } else {
+        SF.Sound.chime();
+        document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden");
+        renderClue(); setTimeout(() => SF.setFocus(document.getElementById("btn-c-reveal")), 40);
+      }
+      broadcast();
+    }
+    function renderClue() {
+      const ac = activeClue; if (!ac) return;
+      document.getElementById("c-cat").textContent = ac.cat; document.getElementById("c-val").textContent = money(ac.wager);
+      document.getElementById("c-text").textContent = ac.clue.q; document.getElementById("c-ans").textContent = ac.clue.a;
+      document.getElementById("c-ans-box").classList.toggle("hidden", !ac.rev);
+      const mc = document.getElementById("c-mc");
+      if (mcOn && ac.clue.choices) { const L = ["A","B","C","D"]; mc.classList.remove("hidden"); mc.innerHTML = ac.clue.choices.map((c, i) => `<div class="mc-opt ${ac.rev && c === ac.clue.correctChoice ? "correct" : ""}"><span class="ltr">${L[i]}</span><span>${SF.escapeHtml(c)}</span></div>`).join(""); }
+      else mc.classList.add("hidden");
+      const bp = players.find((x) => x.id === ac.buzzId);
+      const bb = document.getElementById("c-buzz");
+      if (bp) { bb.classList.remove("hidden"); bb.textContent = `🔔 ${bp.avatar} ${bp.name} buzzed first!`; } else bb.classList.add("hidden");
+      const showRuling = !!bp || ac.dd;
+      document.getElementById("btn-c-right").classList.toggle("hidden", !showRuling);
+      document.getElementById("btn-c-wrong").classList.toggle("hidden", !showRuling);
+      document.getElementById("c-award").innerHTML = players.map((p) => `<span class="player-chip">${p.avatar} ${SF.escapeHtml(p.name)} <button class="mini-btn" type="button" data-aw="1" data-pid="${p.id}">+</button><button class="mini-btn" type="button" data-aw="-1" data-pid="${p.id}">−</button></span>`).join("");
+      document.getElementById("c-award").querySelectorAll("[data-aw]").forEach((b) => b.addEventListener("click", () => {
+        const p = players.find((x) => x.id === b.dataset.pid); if (!p) return;
+        const s = Number(b.dataset.aw); p.score += s * ac.wager;
+        if (s > 0) { SF.Sound.correct(); ac.rev = true; if (ac.wager >= 400 || ac.dd) SF.launchConfetti(80); } else SF.Sound.wrong();
+        save(); renderScores(); renderClue(); broadcast();
+      }));
+    }
+    window.addEventListener("DOMContentLoaded", () => {
+      SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden"); document.getElementById("p-room").value = roomParam.toUpperCase();
+        let myAv = "🎅"; SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        const client = SFRoom.createClient("jeopardy", {
+          onError: (e) => document.getElementById("p-status").textContent = e,
+          onOpen: () => { document.getElementById("p-join").classList.add("hidden"); document.getElementById("p-play").classList.remove("hidden"); document.getElementById("p-hud").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`; },
+          onMessage: (m) => {
+            if (!m || m.type !== "SYNC") return;
+            document.getElementById("p-score").textContent = money(m.score || 0);
+            const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-msg"), fj = document.getElementById("p-fj"), mc = document.getElementById("p-mc");
+            fj.classList.toggle("hidden", !m.fj); btn.classList.toggle("hidden", !!m.fj);
+            if (m.fj) { msg.textContent = "Final Jeopardy is live!"; mc.innerHTML = ""; return; }
+            btn.className = "buzzer-btn " + (m.bs === "OPEN" ? "" : m.bs === "FIRST" ? "first" : "waiting");
+            btn.disabled = m.bs !== "OPEN";
+            document.getElementById("p-b-ico").textContent = m.bs === "OPEN" ? "🔔" : m.bs === "FIRST" ? "🎉" : "⏳";
+            document.getElementById("p-b-lbl").textContent = m.bs === "OPEN" ? "BUZZ IN!" : m.bs === "FIRST" ? "FIRST!" : m.bs === "OTHER" ? "LOCKED" : "WAIT";
+            msg.textContent = m.bs === "OPEN" ? "TAP TO BUZZ!" : m.bs === "FIRST" ? "YOU BUZZED FIRST!" : m.bs === "OTHER" ? `${m.other} buzzed first!` : "Waiting for next clue...";
+            if (m.bs === "OPEN" && m.choices && m.choices.length) {
+              mc.innerHTML = m.choices.map((c) => `<button class="btn btn-outline" type="button" data-c="${SF.escapeHtml(c)}">${SF.escapeHtml(c)}</button>`).join("");
+              mc.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => { SFRoom.vibrate(30); client.send({ type: "BUZZ", pick: b.dataset.c }); }));
+            } else mc.innerHTML = "";
+          }
+        });
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
+        document.getElementById("btn-p-fj-send").addEventListener("click", () => { client.send({ type: "FJ", wager: Number(document.getElementById("p-fj-wager").value) || 0, ans: document.getElementById("p-fj-ans").value.trim() }); SF.toast("Final answer sent!"); });
+        return;
+      }
+      load(); renderBoard(); renderScores();
+      host = SFRoom.createHost("jeopardy", {
+        onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
+        onPlayers(list) {
+          list.forEach((lp) => { if (!players.some((p) => p.id === lp.id)) players.push({ ...lp, isPhone: true, score: 0, fjWager: 0, fjAns: "" }); });
+          players = players.filter((p) => !p.isPhone || list.some((lp) => lp.id === p.id));
+          document.getElementById("player-count").textContent = list.length;
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${p.avatar} ${SF.escapeHtml(p.name)}</span>`).join("");
+          renderScores(); broadcast();
+        },
+        onMessage(id, msg) {
+          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.buzzId && !activeClue.locked.includes(id)) { activeClue.buzzId = id; SF.Sound.buzz(); renderClue(); renderScores(); broadcast(); }
+          if (msg && msg.type === "FJ") { const p = players.find((x) => x.id === id); if (p) { p.fjWager = msg.wager; p.fjAns = msg.ans; } }
+        }
+      });
+      host.start(); document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => { document.getElementById("lobby-modal").classList.remove("hidden"); SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl()); });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
+      document.getElementById("btn-close-av").addEventListener("click", () => SF.closeModal(document.getElementById("avatar-modal")));
+      const togMC = () => { mcOn = !mcOn; save(); renderBoard(); if (activeClue) renderClue(); broadcast(); };
+      document.getElementById("btn-mc").addEventListener("click", togMC); document.getElementById("btn-c-mc").addEventListener("click", togMC);
+      document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue) return; activeClue.wager = Math.max(0, Number(document.getElementById("dd-wager").value) || 0); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
+      document.getElementById("btn-c-reveal").addEventListener("click", () => { if (activeClue) { activeClue.rev = true; renderClue(); } });
+      document.getElementById("btn-c-right").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score += activeClue.wager; SF.Sound.correct(); SF.launchConfetti(80); } activeClue.rev = true; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-wrong").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); } activeClue.buzzId = null; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue) { activeClue.buzzId = null; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
+      document.getElementById("btn-c-close").addEventListener("click", () => { SF.closeModal(document.getElementById("clue-modal")); activeClue = null; renderScores(); broadcast(); });
+      document.getElementById("btn-add-team").addEventListener("click", () => { const defs = [{ name: "Team Smith Snowmen", avatar: "⛄" }, { name: "Team Smith Penguins", avatar: "🐧" }, { name: "Team Smith Gingerbread", avatar: "🍪" }, { name: "Team Smith Turtles", avatar: "🐢" }]; const d = defs[players.length % defs.length]; players.push({ id: `t${Date.now()}`, name: d.name, avatar: d.avatar, score: 0, fjWager: 0, fjAns: "" }); save(); renderScores(); });
+      document.getElementById("btn-new").addEventListener("click", () => { used = {}; players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; }); save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!"); });
+      document.getElementById("btn-fj").addEventListener("click", () => { fjActive = true; document.getElementById("fj-modal").classList.remove("hidden"); document.getElementById("fj-wager-view").classList.remove("hidden"); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.add("hidden"); document.getElementById("fj-wagers").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)} (${money(p.score)})</div><input class="wager-input" type="number" min="0" value="${p.fjWager || 0}" data-fw="${p.id}" style="margin-top:6px;" /></div>`).join(""); document.querySelectorAll("[data-fw]").forEach((i) => i.addEventListener("change", () => { const p = players.find((x) => x.id === i.dataset.fw); if (p) p.fjWager = Number(i.value) || 0; })); broadcast(); });
+      document.getElementById("btn-fj-cancel").addEventListener("click", () => { fjActive = false; clearInterval(fjTimerId); SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
+      document.getElementById("btn-fj-go").addEventListener("click", () => { document.getElementById("fj-wager-view").classList.add("hidden"); document.getElementById("fj-clue-view").classList.remove("hidden"); document.getElementById("fj-text").textContent = FJ.clue; document.getElementById("fj-ans").textContent = FJ.answer; document.getElementById("fj-ans-box").classList.add("hidden"); document.getElementById("fj-score-grid").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)}</div><div style="font-size:0.85rem; color:var(--gold);">Wager: ${money(p.fjWager || 0)}</div><div style="display:flex; gap:6px; justify-content:center; margin-top:6px;"><button class="btn btn-green btn-sm" data-fg="1" data-pid="${p.id}">✓ Right</button><button class="btn btn-crimson btn-sm" data-fg="-1" data-pid="${p.id}">✗ Wrong</button></div></div>`).join(""); document.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => { const p = players.find((x) => x.id === b.dataset.pid); if (p) { p.score += Number(b.dataset.fg) * (p.fjWager || 0); SF.Sound[Number(b.dataset.fg) > 0 ? "correct" : "wrong"](); save(); renderScores(); } })); });
+      document.getElementById("btn-fj-timer").addEventListener("click", () => { clearInterval(fjTimerId); let t = 30; document.getElementById("fj-timer").textContent = t; fjTimerId = setInterval(() => { t -= 1; document.getElementById("fj-timer").textContent = Math.max(0, t); if (t <= 10 && t > 0) SF.Sound.tick(); if (t <= 0) { clearInterval(fjTimerId); SF.Sound.buzz(); } }, 1000); });
+      document.getElementById("btn-fj-ans").addEventListener("click", () => { document.getElementById("fj-ans-box").classList.remove("hidden"); SF.Sound.chime(); });
+      document.getElementById("btn-fj-podium").addEventListener("click", () => { clearInterval(fjTimerId); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.remove("hidden"); document.getElementById("trophy-svg").innerHTML = trophySvg(); const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3); const order = []; if (top[1]) order.push({ p: top[1], cls: "second", m: "🥈 2nd" }); if (top[0]) order.push({ p: top[0], cls: "first", m: "🥇 Champion!" }); if (top[2]) order.push({ p: top[2], cls: "third", m: "🥉 3rd" }); document.getElementById("podium").innerHTML = order.map((o) => `<div class="podium-slot ${o.cls}"><div style="font-weight:800; color:var(--gold-bright);">${o.m}</div><div style="font-size:3rem;">${o.p.avatar}</div><div style="font-family:var(--font-display); font-weight:900;">${SF.escapeHtml(o.p.name)}</div><div style="font-family:var(--font-display); font-size:1.5rem; font-weight:900; color:var(--gold-bright);">${money(o.p.score)}</div></div>`).join(""); SF.Sound.win(); SF.launchConfetti(220, true); });
+      document.getElementById("btn-pod-conf").addEventListener("click", () => SF.launchConfetti(200, true));
+      document.getElementById("btn-pod-close").addEventListener("click", () => { fjActive = false; SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
+      setTimeout(() => SF.setFocus(document.querySelector(".tile-cell:not(.used)")), 80);
+    });
+  </script>
+</body>
+</html>
