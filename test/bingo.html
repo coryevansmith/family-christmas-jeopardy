@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Test Bingo — Smith Family Game Night</title>
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-ui.js" defer></script>
+  <script src="shared-room.js" defer></script>
+  <style>
+    .bingo-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .bingo-layout { grid-template-columns: 1fr; } }
+    .caller-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+    .caller-orb { width: 196px; height: 196px; border-radius: 50%; border: 5px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, var(--crimson-bright), var(--crimson-dark)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 14px 36px rgba(0,0,0,0.5), var(--shadow-gold); }
+    .caller-orb .emo { font-size: 4.5rem; line-height: 1; }
+    .caller-orb .lbl { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; color: var(--gold-bright); padding: 0 10px; }
+    .caller-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) { .caller-grid { gap: 6px; } }
+    .call-cell { background: rgba(0,0,0,0.28); border: 2px solid rgba(223,192,117,0.3); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; opacity: 0.42; transition: all 0.25s ease; }
+    .call-cell .emo { font-size: 1.9rem; line-height: 1; }
+    .call-cell .lbl { font-size: 0.78rem; font-weight: 700; color: var(--cream); }
+    .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.45); }
+    .call-cell.called .lbl { color: var(--text-dark); }
+    /* Phone 5x5 Card */
+    .phone-card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+    .p-cell { aspect-ratio: 1; border-radius: 12px; border: 2px solid rgba(223,192,117,0.45); background: rgba(0,0,0,0.32); color: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 3px; font-family: var(--font-ui); }
+    .p-cell .emo { font-size: 1.45rem; line-height: 1; }
+    .p-cell .lbl { font-size: 0.62rem; font-weight: 700; line-height: 1.05; text-align: center; }
+    .p-cell.marked { background: radial-gradient(circle, #fff3c2, #dfc075); color: #1b1404; border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.65); }
+    .p-cell.free { background: linear-gradient(135deg, var(--crimson-bright), var(--crimson-dark)); border-color: var(--gold-bright); color: var(--gold-bright); }
+    .bingo-banner { background: linear-gradient(135deg, #2ea86b, #1d7548); border: 2px solid #fff; border-radius: 16px; padding: 12px 18px; text-align: center; font-weight: 900; font-size: 1.25rem; margin-bottom: 12px; box-shadow: 0 0 24px rgba(60,230,141,0.5); }
+      @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+      .bingo-banner { padding: 6px 14px; font-size: clamp(0.9rem, 2.1vh, 1.15rem); margin-bottom: 4px; flex-shrink: 0; }
+      .bingo-layout {
+        flex: 1; min-height: 0; height: 100%;
+        grid-template-columns: clamp(210px, 25vw, 300px) minmax(0, 1fr);
+        gap: clamp(8px, 1.3vw, 16px); align-items: stretch;
+      }
+      .caller-box {
+        min-height: 0; justify-content: space-between; gap: clamp(4px, 0.9vh, 8px);
+        padding: clamp(8px, 1.4vh, 14px);
+      }
+      .caller-orb {
+        width: clamp(104px, 27vh, 180px); height: clamp(104px, 27vh, 180px);
+        border-width: 4px; gap: 2px;
+      }
+      .caller-orb .emo { font-size: clamp(2.5rem, 8.2vh, 4.2rem); }
+      .caller-orb .lbl { font-size: clamp(0.84rem, 2vh, 1.1rem); }
+      #drawn-count { font-size: clamp(0.76rem, 1.7vh, 0.96rem); }
+      .caller-box .btn { padding: clamp(6px, 1.25vh, 11px) 10px; font-size: clamp(0.74rem, 1.65vh, 0.96rem); border-radius: 10px; }
+      .bingo-layout > .panel-card:last-child {
+        display: flex; flex-direction: column; min-height: 0; padding: clamp(8px, 1.3vh, 14px);
+      }
+      .bingo-layout > .panel-card:last-child > div:first-child {
+        font-size: clamp(0.92rem, 2.2vh, 1.24rem) !important;
+        margin-bottom: clamp(4px, 0.9vh, 8px) !important; flex-shrink: 0;
+      }
+      .caller-grid {
+        flex: 1; min-height: 0;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: clamp(4px, 0.9vh, 9px);
+      }
+      .call-cell {
+        min-height: 0; padding: clamp(2px, 0.5vh, 6px) 3px; gap: 1px;
+        border-radius: 10px; border-width: 1.5px; overflow: hidden;
+      }
+      .call-cell .emo { font-size: clamp(1.15rem, 4.2vh, 2rem); line-height: 1; }
+      .call-cell .lbl {
+        font-size: clamp(0.58rem, 1.45vh, 0.78rem); line-height: 1.05;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="tv-header">
+      <div class="tv-brand">
+        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
+        <div><h1>Test Bingo</h1><div class="sub">25 Holiday Icons • Unique 5×5 Phone Cards</div></div>
+      </div>
+      <div class="tv-controls">
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+      </div>
+    </header>
+
+    <main id="host-view" style="flex:1;">
+      <div id="winner-banner" class="bingo-banner hidden"></div>
+      <div class="bingo-layout">
+        <div class="panel-card caller-box">
+          <div id="caller-orb" class="caller-orb"><span class="emo">🎄</span><span class="lbl">Ready!</span></div>
+          <div id="drawn-count" style="font-weight:800; color:var(--gold-bright);">0 / 25 Called</div>
+          <button id="btn-draw" class="btn btn-gold btn-lg" type="button" style="width:100%;">🎲 Draw Next Square</button>
+          <button id="btn-couch-card" class="btn btn-outline btn-sm" type="button" style="width:100%;">📋 Show Couch Card Preview</button>
+          <button id="btn-reset" class="btn btn-crimson btn-sm" type="button" style="width:100%;">🔄 New Bingo Game</button>
+        </div>
+        <div class="panel-card">
+          <div style="font-family:var(--font-display); color:var(--gold-bright); font-weight:900; font-size:1.3rem; margin-bottom:10px; text-align:center;">Called Holiday Board</div>
+          <div id="caller-grid" class="caller-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Phone View -->
+    <main id="phone-view" class="phone-wrap hidden">
+      <div id="p-join" class="panel-card">
+        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Get Your Bingo Card!</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
+          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
+          <div id="p-avatars"></div>
+          <div id="p-status" style="color:var(--gold-bright); text-align:center; min-height:18px;"></div>
+          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Get My 5×5 Card ⭐</button>
+        </div>
+      </div>
+      <div id="p-play" class="panel-card hidden" style="text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <span id="p-hud" style="font-weight:800; color:var(--gold-bright);"></span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="p-last" style="font-size:0.82rem; color:var(--cream-muted);">Waiting...</span>
+            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
+          </div>
+        </div>
+        <div id="p-card-grid" class="phone-card-grid"></div>
+        <button id="btn-p-bingo" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-top:8px;">🎉 BINGO!</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Room Modal -->
+  <div id="lobby-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Scan for Your Bingo Card</h2>
+      <div id="lobby-code" class="qr-room-code">SNOW</div>
+      <div id="qr-box" class="qr-box"></div>
+      <div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div>
+      <div id="lobby-chips" class="connected-chips"></div>
+      <button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Back to Board</button>
+    </div>
+  </div>
+
+  <!-- Couch Card Modal -->
+  <div id="couch-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Couch Bingo Card</h2>
+      <div id="couch-card-grid" class="phone-card-grid"></div>
+      <div style="display:flex; justify-content:center; gap:10px; margin-top:10px;">
+        <button id="btn-couch-shuffle" class="btn btn-outline btn-sm" type="button">Shuffle Card</button>
+        <button id="btn-close-couch" class="btn btn-gold" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      { id: "pizza", emo: "🍕", lbl: "Pizza" }, { id: "taco", emo: "🌮", lbl: "Taco" },
+      { id: "burger", emo: "🍔", lbl: "Burger" }, { id: "donut", emo: "🍩", lbl: "Donut" },
+      { id: "icecream", emo: "🍦", lbl: "Ice Cream" }, { id: "cat", emo: "🐱", lbl: "Cat" },
+      { id: "dog", emo: "🐶", lbl: "Dog" }, { id: "dino", emo: "🦖", lbl: "Dinosaur" },
+      { id: "rocket", emo: "🚀", lbl: "Rocket" }, { id: "guitar", emo: "🎸", lbl: "Guitar" },
+      { id: "soccer", emo: "⚽", lbl: "Soccer" }, { id: "bball", emo: "🏀", lbl: "Basketball" },
+      { id: "bike", emo: "🚲", lbl: "Bicycle" }, { id: "sun", emo: "☀️", lbl: "Sunshine" },
+      { id: "rainbow", emo: "🌈", lbl: "Rainbow" }, { id: "cactus", emo: "🌵", lbl: "Cactus" },
+      { id: "dolphin", emo: "🐬", lbl: "Dolphin" }, { id: "volcano", emo: "🌋", lbl: "Volcano" },
+      { id: "camera", emo: "📷", lbl: "Camera" }, { id: "headph", emo: "🎧", lbl: "Headphones" },
+      { id: "trophy", emo: "🏆", lbl: "Trophy" }, { id: "balloon", emo: "🎈", lbl: "Balloon" },
+      { id: "plane", emo: "✈️", lbl: "Airplane" }, { id: "frog", emo: "🐸", lbl: "Frog" },
+      { id: "moon", emo: "🌙", lbl: "Moon" }
+    ];
+    let called = [], host = null;
+
+    function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function makeCard() {
+      const s = shuffle(ITEMS).slice(0, 24);
+      s.splice(12, 0, { id: "FREE", emo: "🌟", lbl: "FREE" });
+      return s;
+    }
+    function hasBingo(markedSet, card) {
+      const m = (idx) => idx === 12 || markedSet.has(card[idx].id);
+      for (let r = 0; r < 5; r++) if ([0,1,2,3,4].every((c) => m(r * 5 + c))) return true;
+      for (let c = 0; c < 5; c++) if ([0,1,2,3,4].every((r) => m(r * 5 + c))) return true;
+      if ([0,6,12,18,24].every(m)) return true;
+      if ([4,8,12,16,20].every(m)) return true;
+      return false;
+    }
+    function renderCaller() {
+      document.getElementById("drawn-count").textContent = `${called.length} / 25 Called`;
+      const g = document.getElementById("caller-grid");
+      g.innerHTML = ITEMS.map((it) => `<div class="call-cell ${called.includes(it.id) ? "called" : ""}"><span class="emo">${it.emo}</span><span class="lbl">${it.lbl}</span></div>`).join("");
+    }
+    function renderLocalCard(container, card, markedSet) {
+      container.innerHTML = card.map((it, i) => {
+        const free = i === 12, mark = free || markedSet.has(it.id);
+        return `<button class="p-cell ${free ? "free" : ""} ${mark && !free ? "marked" : ""}" type="button" data-cid="${it.id}"><span class="emo">${it.emo}</span><span class="lbl">${it.lbl}</span></button>`;
+      }).join("");
+      container.querySelectorAll("[data-cid]").forEach((b) => b.addEventListener("click", () => {
+        if (b.dataset.cid === "FREE") return;
+        SF.Sound.unlock(); SFRoom.vibrate(25);
+        if (markedSet.has(b.dataset.cid)) markedSet.delete(b.dataset.cid); else markedSet.add(b.dataset.cid);
+        renderLocalCard(container, card, markedSet);
+      }));
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        document.getElementById("host-view").classList.add("hidden");
+        document.getElementById("phone-view").classList.remove("hidden");
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myCard = makeCard(), marked = new Set(["FREE"]);
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
+        SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        const client = SFRoom.createClient("bingo", {
+          onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-last").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
+          onOpen: () => {
+            document.getElementById("p-join").classList.add("hidden");
+            document.getElementById("p-play").classList.remove("hidden");
+            document.getElementById("p-hud").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
+            document.getElementById("p-last").textContent = "Waiting...";
+            renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
+          },
+          onMessage: (m) => {
+            if (m && m.type === "CALL") { document.getElementById("p-last").textContent = `Last: ${m.emo} ${m.lbl}`; SFRoom.vibrate(30); }
+            if (m && m.type === "RESET") { myCard = makeCard(); marked = new Set(["FREE"]); document.getElementById("p-last").textContent = "New Game!"; renderLocalCard(document.getElementById("p-card-grid"), myCard, marked); }
+          }
+        });
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-play").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-play").classList.remove("hidden");
+          document.getElementById("p-hud").textContent = `${myAv} ${autoProf.name}`;
+          renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
+        document.getElementById("btn-p-bingo").addEventListener("click", () => {
+          SFRoom.vibrate([60, 40, 60]);
+          const valid = hasBingo(marked, myCard);
+          client.send({ type: "BINGO", valid, marked: Array.from(marked) });
+          SF.toast(valid ? "BINGO sent to TV!" : "Need 5 in a row!");
+        });
+        return;
+      }
+
+      host = SFRoom.createHost("bingo", {
+        onStatus(s, msg, code) {
+          document.getElementById("room-code").textContent = code;
+          document.getElementById("lobby-code").textContent = code;
+          document.getElementById("lobby-status").textContent = msg;
+          document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : "");
+        },
+        onPlayers(list) {
+          document.getElementById("player-count").textContent = list.length;
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
+        },
+        onMessage(id, msg, player) {
+          if (msg && msg.type === "BINGO" && player) {
+            const b = document.getElementById("winner-banner");
+            if (msg.valid) {
+              b.textContent = `🎉 BINGO! ${player.avatar} ${player.name} claims victory!`;
+              b.classList.remove("hidden"); SF.Sound.bingoWin(); SF.launchConfetti(220, true);
+            } else {
+              SF.toast(`${player.name} called Bingo early — keep playing!`);
+            }
+          }
+        }
+      });
+      host.start();
+      document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => {
+        document.getElementById("lobby-modal").classList.remove("hidden");
+        SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl());
+      });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
+      document.getElementById("btn-draw").addEventListener("click", () => {
+        SF.Sound.unlock();
+        const left = ITEMS.filter((i) => !called.includes(i.id));
+        if (!left.length) return SF.toast("All 25 squares called!");
+        const pick = left[Math.floor(Math.random() * left.length)];
+        called.push(pick.id);
+        const orb = document.getElementById("caller-orb");
+        orb.innerHTML = `<span class="emo">${pick.emo}</span><span class="lbl">${pick.lbl}</span>`;
+        SF.Sound.bingoDraw();
+        host.broadcast({ type: "CALL", id: pick.id, emo: pick.emo, lbl: pick.lbl });
+        renderCaller();
+      });
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        called = []; document.getElementById("winner-banner").classList.add("hidden");
+        document.getElementById("caller-orb").innerHTML = `<span class="emo">🎄</span><span class="lbl">Ready!</span>`;
+        host.broadcast({ type: "RESET" }); renderCaller(); SF.toast("New Bingo game ready!");
+      });
+      let couchCard = makeCard(), couchMarked = new Set(["FREE"]);
+      document.getElementById("btn-couch-card").addEventListener("click", () => {
+        document.getElementById("couch-modal").classList.remove("hidden");
+        renderLocalCard(document.getElementById("couch-card-grid"), couchCard, couchMarked);
+      });
+      document.getElementById("btn-couch-shuffle").addEventListener("click", () => { couchCard = makeCard(); couchMarked = new Set(["FREE"]); renderLocalCard(document.getElementById("couch-card-grid"), couchCard, couchMarked); });
+      document.getElementById("btn-close-couch").addEventListener("click", () => SF.closeModal(document.getElementById("couch-modal")));
+      renderCaller();
+      setTimeout(() => SF.setFocus(document.getElementById("btn-draw")), 80);
+    });
+  </script>
+</body>
+</html>
