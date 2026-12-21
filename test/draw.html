@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Draw &amp; Guess (TEST) — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     .draw-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .draw-layout { grid-template-columns: 1fr; } }
@@ -47,7 +47,6 @@
       <div class="tv-controls">
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
       </div>
@@ -106,6 +105,7 @@
         </div>
       </div>
       <div id="p-guess" class="panel-card hidden" style="text-align:center;">
+        <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
         <div style="font-weight:800; color:var(--gold-bright); margin-bottom:8px;">Guess the Holiday Drawing!</div>
         <div id="p-guess-hint" class="hint-pill" style="font-size:1.15rem; margin-bottom:10px;">_ _ _ _</div>
         <input id="p-guess-input" class="text-input" placeholder="Type your guess..." />
@@ -144,7 +144,7 @@
       "Submarine", "Sunflower", "Telescope", "Treasure", "Umbrella", "Waterfall", "Robot"
     ];
     const COLORS = ["#1a1a1a", "#b82534", "#1d6b47", "#2b5b8c", "#d49b24", "#7a3b18"];
-    let host = null, drawerIdx = 0, currentWord = "", roundActive = false, timer = 60, timerId = null;
+    let host = null, drawerIdx = 0, currentWord = "", roundActive = false, timer = 60, timerId = null, currentDrawerId = null, currentDrawerName = "";
     let tvCtx = null;
 
     function maskedWord(w, revealLetters = 0) {
@@ -241,7 +241,7 @@
         const cleanRoom = roomParam.trim().toUpperCase();
         document.getElementById("p-room").value = cleanRoom;
         const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
-        let myAv = (autoProf && autoProf.avatar) || "🎅", myColor = COLORS[0], strokes = [];
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myColor = COLORS[0], strokes = [], isDrawer = false;
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const pc = document.getElementById("phone-canvas");
@@ -266,6 +266,9 @@
           onMessage: (m) => {
             if (!m) return;
             if (m.type === "ROLE_DRAW") {
+              isDrawer = true;
+              document.getElementById("btn-p-undo").disabled = false;
+              document.getElementById("btn-p-clear").disabled = false;
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-guess").classList.add("hidden"); document.getElementById("p-draw").classList.remove("hidden");
               clearCanvas(pc); strokes = [];
               const wc = document.getElementById("p-word-choices");
@@ -277,15 +280,23 @@
               }));
             }
             if (m.type === "ROLE_GUESS") {
+              isDrawer = false;
+              document.getElementById("btn-p-undo").disabled = true;
+              document.getElementById("btn-p-clear").disabled = true;
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-draw").classList.add("hidden"); document.getElementById("p-guess").classList.remove("hidden");
               document.getElementById("p-guess-hint").textContent = m.hint;
+              const tb = document.getElementById("p-turn-banner");
+              if (tb) {
+                tb.className = "turn-lock-banner";
+                SFRoom.setTurnBanner(tb, false, `${m.activeTurnPlayerName || "Another player"} is drawing`, "Drawing controls are locked — type your guess below!");
+              }
             }
             if (m.type === "HINT") document.getElementById("p-guess-hint").textContent = m.hint;
           }
         });
-        attachLocalDrawing(pc, (seg) => { strokes.push(seg); client.send({ type: "STROKE", seg }); }, () => myColor);
-        document.getElementById("btn-p-clear").addEventListener("click", () => { clearCanvas(pc); strokes = []; client.send({ type: "CLEAR" }); });
-        document.getElementById("btn-p-undo").addEventListener("click", () => {
+        attachLocalDrawing(pc, (seg) => { if (!isDrawer) return; strokes.push(seg); client.send({ type: "STROKE", seg }); }, () => myColor);
+        document.getElementById("btn-p-clear").addEventListener("click", () => { if (!isDrawer) return; clearCanvas(pc); strokes = []; client.send({ type: "CLEAR" }); });
+        document.getElementById("btn-p-undo").addEventListener("click", () => { if (!isDrawer) return;
           for (let i = 0; i < 8 && strokes.length; i++) strokes.pop();
           clearCanvas(pc); const ctx = pc.getContext("2d"); const sz = logicalSize(pc); strokes.forEach((s) => drawSegment(ctx, sz.w, sz.h, s));
           client.send({ type: "SYNC_STROKES", strokes });
@@ -336,18 +347,18 @@
         },
         onMessage(id, msg, player) {
           if (!msg) return;
-          if (msg.type === "WORD_PICK") {
+          if (msg.type === "WORD_PICK" && id === currentDrawerId) {
             currentWord = msg.word; roundActive = true;
             document.getElementById("word-hint").textContent = maskedWord(currentWord, 0);
-            host.broadcast({ type: "HINT", hint: maskedWord(currentWord, 0) });
+            host.broadcast({ type: "HINT", hint: maskedWord(currentWord, 0), turnPhase: "drawing", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
             startTimer();
           }
-          if (msg.type === "STROKE" && msg.seg) { const sz = logicalSize(tvCanvas); drawSegment(tvCtx, sz.w, sz.h, msg.seg); }
-          if (msg.type === "CLEAR") clearCanvas(tvCanvas);
-          if (msg.type === "SYNC_STROKES" && Array.isArray(msg.strokes)) {
+          if (msg.type === "STROKE" && msg.seg && id === currentDrawerId) { const sz = logicalSize(tvCanvas); drawSegment(tvCtx, sz.w, sz.h, msg.seg); }
+          if (msg.type === "CLEAR" && id === currentDrawerId) clearCanvas(tvCanvas);
+          if (msg.type === "SYNC_STROKES" && Array.isArray(msg.strokes) && id === currentDrawerId) {
             clearCanvas(tvCanvas); const sz = logicalSize(tvCanvas); msg.strokes.forEach((s) => drawSegment(tvCtx, sz.w, sz.h, s));
           }
-          if (msg.type === "GUESS" && player) {
+          if (msg.type === "GUESS" && player && id !== currentDrawerId) {
             const g = String(msg.text || "").trim();
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { displayLabel: player.name, avatar: player.avatar };
             if (roundActive && currentWord && g.toLowerCase() === currentWord.toLowerCase()) {
@@ -374,13 +385,16 @@
         if (!list.length) return SF.toast("No phones connected — try Couch Draw Mode!");
         clearCanvas(tvCanvas); document.getElementById("guess-feed").innerHTML = "";
         const drawer = list[drawerIdx % list.length]; drawerIdx += 1;
+        currentDrawerId = drawer.id;
+        currentDrawerName = drawer.name;
         document.getElementById("round-status").textContent = `🎨 Drawer: ${drawer.avatar} ${drawer.name}`;
         const picks = [WORDS[Math.floor(Math.random() * WORDS.length)], WORDS[Math.floor(Math.random() * WORDS.length)], WORDS[Math.floor(Math.random() * WORDS.length)]];
-        host.broadcast({ type: "ROLE_GUESS", hint: "Drawer is picking..." });
-        host.send(drawer.id, { type: "ROLE_DRAW", choices: Array.from(new Set(picks)) });
+        host.broadcast({ type: "ROLE_GUESS", hint: "Drawer is picking...", turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
+        host.send(drawer.id, { type: "ROLE_DRAW", choices: Array.from(new Set(picks)), turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
         SF.Sound.chime();
       });
       document.getElementById("btn-couch-mode").addEventListener("click", () => {
+        currentDrawerId = null; currentDrawerName = "TV Couch Drawer";
         clearCanvas(tvCanvas);
         currentWord = WORDS[Math.floor(Math.random() * WORDS.length)]; roundActive = true;
         document.getElementById("round-status").textContent = "Couch Draw Mode — Sketch on TV/Screen!";
