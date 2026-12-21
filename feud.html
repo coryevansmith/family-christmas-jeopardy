@@ -36,6 +36,25 @@
     .buzzer-btn.locked { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
     .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
     .buzz-banner { text-align: center; background: rgba(46,168,107,0.28); border: 2px solid #3ce68d; border-radius: 16px; padding: 10px 18px; font-weight: 900; font-size: 1.15rem; margin: 0 auto 10px; max-width: 560px; }
+      @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; gap: clamp(3px, 0.65vh, 7px); }
+      .feud-prompt { font-size: clamp(1rem, 3vh, 1.85rem); margin: 0; line-height: 1.15; flex-shrink: 0; }
+      .bank-pill { padding: 3px 14px; font-size: clamp(0.84rem, 1.95vh, 1.15rem); }
+      .strike-bar { gap: 8px; margin-bottom: 0; flex-shrink: 0; }
+      .strike-pill { width: clamp(30px, 5.2vh, 40px); height: clamp(30px, 5.2vh, 40px); font-size: clamp(1.1rem, 2.6vh, 1.6rem); border-radius: 9px; }
+      .feud-board {
+        flex: 1; min-height: 0; margin: 0 auto;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: clamp(5px, 1vh, 10px);
+      }
+      .feud-slot { min-height: 0; padding: clamp(4px, 0.85vh, 10px) 12px; border-radius: 12px; border-width: 2px; }
+      .feud-num { width: clamp(26px, 4.4vh, 34px); height: clamp(26px, 4.4vh, 34px); font-size: clamp(0.82rem, 1.9vh, 1.1rem); }
+      .feud-ans { font-size: clamp(0.84rem, 2.15vh, 1.25rem); }
+      .feud-pts { font-size: clamp(1rem, 2.4vh, 1.4rem); }
+      .feud-controls { gap: 5px; margin: 0; flex-shrink: 0; }
+      .feud-controls .btn { padding: clamp(5px, 0.9vh, 8px) clamp(8px, 1vw, 13px); font-size: clamp(0.68rem, 1.45vh, 0.85rem); border-radius: 9px; }
+      .buzz-banner { padding: 5px 14px; font-size: clamp(0.8rem, 1.8vh, 1rem); margin-bottom: 0; }
+    }
   </style>
 </head>
 <body>
@@ -219,6 +238,10 @@
         return;
       }
 
+      if (window.SF && SF.Roster) {
+        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0 }));
+        renderScores();
+      }
       host = SFRoom.createHost("feud", {
         onStatus(s, msg, code) {
           document.getElementById("room-code").textContent = code;
