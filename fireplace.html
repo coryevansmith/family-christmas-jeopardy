@@ -4,18 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cozy Fireplace Intermission — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #0d0604;
     }
-    /* Hide decorative hub twinkle lights/snow by default so the fire shines */
-    .sf-lights-bar, #sf-snow-canvas { opacity: 0.14; transition: opacity 0.35s ease; }
-    body.pure-fire .sf-lights-bar, body.pure-fire #sf-snow-canvas { opacity: 0; pointer-events: none; }
+    /* Soften decorative snow by default so the fire shines */
+    #sf-snow-canvas { opacity: 0.14; transition: opacity 0.35s ease; }
+    body.pure-fire #sf-snow-canvas { opacity: 0; pointer-events: none; }
 
     .fire-stage {
       position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
