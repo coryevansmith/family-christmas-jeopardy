@@ -1,4 +1,4 @@
-/* Smith Family Game Night Hub — Shared UI, Themes, Twinkle Lights, SF Crest, SFX, Snow, Confetti & D-Pad Navigation */
+/* Smith Family Game Night Hub — Shared UI, Themes, SF Crest, SFX, Snow, Confetti & D-Pad Navigation */
 (function () {
   const PREFS_KEY = "test_smith_xmas_prefs_v1";
   const THEMES = [
@@ -18,12 +18,11 @@
     { emoji: "🐢", label: "Turtle" }
   ];
 
-  let prefs = { theme: "evergreen", lights: true, sound: true, snow: true };
+  let prefs = { theme: "evergreen", sound: true, snow: true };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
     if (saved && typeof saved === "object") {
       if (THEMES.some((t) => t.id === saved.theme)) prefs.theme = saved.theme;
-      if (typeof saved.lights === "boolean") prefs.lights = saved.lights;
       if (typeof saved.sound === "boolean") prefs.sound = saved.sound;
       if (typeof saved.snow === "boolean") prefs.snow = saved.snow;
     }
@@ -387,9 +386,6 @@
   /* ---- Snow & Confetti ---- */
   let snowCanvas, snowCtx, confCanvas, confCtx, snowflakes = [], confParticles = [], confRaf = null;
   function initAtmosphere() {
-    if (!document.getElementById("twinkle-lights")) {
-      const l = document.createElement("div"); l.id = "twinkle-lights"; l.setAttribute("aria-hidden", "true"); document.body.prepend(l);
-    }
     snowCanvas = document.getElementById("snow-canvas");
     if (!snowCanvas) { snowCanvas = document.createElement("canvas"); snowCanvas.id = "snow-canvas"; document.body.prepend(snowCanvas); }
     confCanvas = document.getElementById("confetti-canvas");
@@ -402,7 +398,6 @@
       snowCanvas.height = confCanvas.height = Math.round(h * dpr);
       snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       confCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildLights();
     };
     window.addEventListener("resize", resize);
     resize();
@@ -426,15 +421,6 @@
     })();
   }
 
-  function buildLights() {
-    const host = document.getElementById("twinkle-lights");
-    if (!host) return;
-    const make = (n) => Array.from({ length: n }, (_, i) => `<span class="light-bulb b${(i % 4) + 1}" style="animation-delay:${((i * 0.43) % 2.8).toFixed(2)}s;"></span>`).join("");
-    const tc = Math.max(14, Math.min(34, Math.floor(window.innerWidth / 52)));
-    const sc = Math.max(6, Math.min(16, Math.floor(window.innerHeight / 68)));
-    host.innerHTML = `<div class="lights-wire-top"></div><div class="lights-strand-top">${make(tc)}</div><div class="lights-strand-left">${make(sc)}</div><div class="lights-strand-right">${make(sc)}</div>`;
-    host.classList.toggle("off", !prefs.lights);
-  }
 
   function launchConfetti(count = 130, goldOnly = false) {
     if (!confCtx) return;
@@ -589,13 +575,6 @@
   /* ---- Wire common header controls ---- */
   function wireSharedControls() {
     document.querySelectorAll("[data-sf-crest]").forEach((el) => { el.innerHTML = crestSvg(el.dataset.sfCrest || "compact"); });
-    const syncLights = () => {
-      const h = document.getElementById("twinkle-lights"); if (h) h.classList.toggle("off", !prefs.lights);
-      document.querySelectorAll("[data-sf-lights]").forEach((b) => {
-        b.textContent = prefs.lights ? "✨ Lights: On" : "✨ Lights: Off";
-        b.classList.toggle("active", prefs.lights);
-      });
-    };
     const syncSound = () => {
       document.querySelectorAll("[data-sf-sound]").forEach((b) => {
         b.textContent = prefs.sound ? "🔊 Sound" : "🔇 Muted";
@@ -603,16 +582,13 @@
       });
     };
     document.querySelectorAll("[data-sf-theme-open]").forEach((b) => b.addEventListener("click", openThemeModal));
-    document.querySelectorAll("[data-sf-lights]").forEach((b) => b.addEventListener("click", () => {
-      prefs.lights = !prefs.lights; savePrefs(); syncLights();
-    }));
     document.querySelectorAll("[data-sf-sound]").forEach((b) => b.addEventListener("click", () => {
       Sound.toggle(); syncSound();
     }));
-    syncLights(); syncSound();
+    syncSound();
   }
 
-  /* ---- Shared Game Night Roster (localStorage: sf_game_night_roster_v1) ---- */
+  /* ---- Shared Game Night Roster (localStorage: test_sf_game_night_roster_v1) ---- */
   const ROSTER_KEY = "test_sf_game_night_roster_v1";
   const ROSTER_COLORS = ["#2ea86b", "#c72c3a", "#d9a441", "#3a7bd5", "#8e44ad", "#e67e22"];
   const DEFAULT_ROSTER = {
@@ -832,6 +808,6 @@
   window.SF = {
     THEMES, AVATARS, prefs, Sound, Roster, escapeHtml, crestSvg, toast, launchConfetti,
     applyTheme, openThemeModal, initDpad, setFocus, closeModal, topModal,
-    savePrefs, buildLights
+    savePrefs
   };
 })();
