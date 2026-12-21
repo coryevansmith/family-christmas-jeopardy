@@ -217,16 +217,18 @@
     function trophySvg() { return `<svg viewBox="0 0 180 128" width="150" height="106" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="trG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff5cf"/><stop offset="50%" stop-color="#f0c869"/><stop offset="100%" stop-color="#9e711a"/></linearGradient></defs><path d="M68,26 L72,10 L82,19 L90,6 L98,19 L108,10 L112,26 Z" fill="url(#trG)" stroke="#fff7db" stroke-width="1.5"/><path d="M56,42 C32,42 32,76 62,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M124,42 C148,42 148,76 118,78" fill="none" stroke="url(#trG)" stroke-width="7" stroke-linecap="round"/><path d="M56,34 L124,34 L118,74 C116,90 104,96 90,96 C76,96 64,90 62,74 Z" fill="url(#trG)" stroke="#fff4cc" stroke-width="2"/><polygon points="90,48 94,58 105,58 96,65 99,75 90,68 81,75 84,65 75,58 86,58" fill="#7c131d" opacity="0.82"/><rect x="82" y="96" width="16" height="14" rx="2" fill="url(#trG)"/><rect x="64" y="109" width="52" height="10" rx="4" fill="#6b111a" stroke="url(#trG)" stroke-width="2"/><rect x="54" y="118" width="72" height="7" rx="3" fill="url(#trG)"/></svg>`; }
     function broadcast() {
       if (!host) return;
-      players.forEach((p) => {
-        if (!p.isPhone) return;
+      const connectedPhones = host.getPlayers ? host.getPlayers() : [];
+      connectedPhones.forEach((lp) => {
+        const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(lp) : { entry: players.find((x) => x.id === lp.id), displayLabel: lp.name };
+        const pEntry = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === lp.id);
         let bs = "WAIT", other = "";
         if (activeClue && !activeClue.ddWait) {
-          if (activeClue.buzzId === p.id) bs = "FIRST";
-          else if (activeClue.buzzId) { bs = "OTHER"; const b = players.find((x) => x.id === activeClue.buzzId); other = b ? b.name : ""; }
-          else if (activeClue.locked.includes(p.id)) bs = "LOCKED";
+          if (activeClue.buzzRawId === lp.id || (activeClue.buzzId && pEntry && activeClue.buzzId === pEntry.id && !activeClue.buzzRawId)) bs = "FIRST";
+          else if (activeClue.buzzId) { bs = "OTHER"; other = activeClue.buzzLabel || (players.find((x) => x.id === activeClue.buzzId) || {}).name || ""; }
+          else if (activeClue.locked.includes(lp.id) || (pEntry && activeClue.locked.includes(pEntry.id))) bs = "LOCKED";
           else bs = "OPEN";
         }
-        host.send(p.id, { type: "SYNC", score: p.score, bs, other, choices: (bs === "OPEN" && mcOn && activeClue && activeClue.clue.choices) || [], fj: fjActive });
+        host.send(lp.id, { type: "SYNC", score: pEntry ? pEntry.score : 0, bs, other, choices: (bs === "OPEN" && mcOn && activeClue && activeClue.clue.choices) || [], fj: fjActive });
       });
     }
     function renderBoard() {
@@ -283,7 +285,7 @@
       else mc.classList.add("hidden");
       const bp = players.find((x) => x.id === ac.buzzId);
       const bb = document.getElementById("c-buzz");
-      if (bp) { bb.classList.remove("hidden"); bb.textContent = `🔔 ${bp.avatar} ${bp.name} buzzed first!`; } else bb.classList.add("hidden");
+      if (bp) { bb.classList.remove("hidden"); bb.textContent = `🔔 ${ac.buzzAvatar || bp.avatar} ${ac.buzzLabel || bp.name} buzzed first!`; } else bb.classList.add("hidden");
       const showRuling = !!bp || ac.dd;
       document.getElementById("btn-c-right").classList.toggle("hidden", !showRuling);
       document.getElementById("btn-c-wrong").classList.toggle("hidden", !showRuling);
@@ -330,15 +332,35 @@
       host = SFRoom.createHost("jeopardy", {
         onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
         onPlayers(list) {
-          list.forEach((lp) => { if (!players.some((p) => p.id === lp.id)) players.push({ ...lp, isPhone: true, score: 0, fjWager: 0, fjAns: "" }); });
-          players = players.filter((p) => !p.isPhone || list.some((lp) => lp.id === p.id));
+          const isTeams = SF.Roster && SF.Roster.load().mode === "teams";
+          if (!isTeams) {
+            list.forEach((lp) => { if (!players.some((p) => p.id === lp.id)) players.push({ ...lp, isPhone: true, score: 0, fjWager: 0, fjAns: "" }); });
+            players = players.filter((p) => !p.isPhone || list.some((lp) => lp.id === p.id));
+          }
           document.getElementById("player-count").textContent = list.length;
-          document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${p.avatar} ${SF.escapeHtml(p.name)}</span>`).join("");
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => {
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(p) : { displayLabel: p.name };
+            return `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(tgt.displayLabel)}</span>`;
+          }).join("");
           renderScores(); broadcast();
         },
-        onMessage(id, msg) {
-          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.buzzId && !activeClue.locked.includes(id)) { activeClue.buzzId = id; SF.Sound.buzz(); renderClue(); renderScores(); broadcast(); }
-          if (msg && msg.type === "FJ") { const p = players.find((x) => x.id === id); if (p) { p.fjWager = msg.wager; p.fjAns = msg.ans; } }
+        onMessage(id, msg, player) {
+          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.buzzId && !activeClue.locked.includes(id)) {
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : { entry: players.find((x) => x.id === id), displayLabel: (player && player.name) || "Player", avatar: (player && player.avatar) || "🔔" };
+            const targetEntry = (tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id) || players[0];
+            if (targetEntry && !activeClue.locked.includes(targetEntry.id)) {
+              activeClue.buzzId = targetEntry.id;
+              activeClue.buzzRawId = id;
+              activeClue.buzzLabel = tgt.displayLabel;
+              activeClue.buzzAvatar = tgt.avatar || targetEntry.avatar;
+              SF.Sound.buzz(); renderClue(); renderScores(); broadcast();
+            }
+          }
+          if (msg && msg.type === "FJ") {
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : null;
+            const p = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id);
+            if (p) { p.fjWager = msg.wager; p.fjAns = msg.ans; }
+          }
         }
       });
       host.start(); document.getElementById("room-code").textContent = host.getCode();
@@ -350,8 +372,8 @@
       document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue) return; activeClue.wager = Math.max(0, Number(document.getElementById("dd-wager").value) || 0); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
       document.getElementById("btn-c-reveal").addEventListener("click", () => { if (activeClue) { activeClue.rev = true; renderClue(); } });
       document.getElementById("btn-c-right").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score += activeClue.wager; SF.Sound.correct(); SF.launchConfetti(80); } activeClue.rev = true; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-wrong").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); } activeClue.buzzId = null; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue) { activeClue.buzzId = null; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
+      document.getElementById("btn-c-wrong").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); } if (activeClue.buzzRawId) activeClue.locked.push(activeClue.buzzRawId); activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue) { activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
       document.getElementById("btn-c-close").addEventListener("click", () => { SF.closeModal(document.getElementById("clue-modal")); activeClue = null; renderScores(); broadcast(); });
       document.getElementById("btn-add-team").addEventListener("click", () => { const defs = [{ name: "Team Smith Snowmen", avatar: "⛄" }, { name: "Team Smith Penguins", avatar: "🐧" }, { name: "Team Smith Gingerbread", avatar: "🍪" }, { name: "Team Smith Turtles", avatar: "🐢" }]; const d = defs[players.length % defs.length]; players.push({ id: `t${Date.now()}`, name: d.name, avatar: d.avatar, score: 0, fjWager: 0, fjAns: "" }); save(); renderScores(); });
       document.getElementById("btn-new").addEventListener("click", () => { used = {}; players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; }); save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!"); });
