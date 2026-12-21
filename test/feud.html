@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Test Family Feud — Smith Family Game Night</title>
+  <link rel="stylesheet" href="shared.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-ui.js" defer></script>
+  <script src="shared-room.js" defer></script>
+  <style>
+    .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
+    .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
+    @media (max-width: 720px) { .feud-board { grid-template-columns: 1fr; } }
+    .feud-slot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 74px; border-radius: 16px; border: 2.5px solid var(--gold);
+      background: linear-gradient(160deg, var(--tile-top), var(--tile-bot));
+      color: var(--cream); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.38); transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .feud-slot.revealed { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff6d6; }
+    .feud-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.32); color: var(--gold-bright); font-weight: 900; font-size: 1.15rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .feud-slot.revealed .feud-num { background: var(--crimson); color: #fff; }
+    .feud-ans { font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.35rem); text-align: left; flex: 1; }
+    .feud-pts { font-family: var(--font-display); font-weight: 900; font-size: 1.45rem; min-width: 44px; text-align: right; }
+    .feud-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 14px; }
+    .strike-bar { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
+    .strike-pill { width: 48px; height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.28); font-size: 1.9rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.18); }
+    .strike-pill.hit { background: rgba(217,67,78,0.28); border-color: #ff5b66; color: #ff5b66; box-shadow: 0 0 18px rgba(255,91,102,0.55); }
+    .strike-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(45vw, 340px); font-weight: 900; color: #ff3b47; text-shadow: 0 0 40px rgba(255,59,71,0.85), 0 12px 30px rgba(0,0,0,0.8); animation: xPop 0.75s ease forwards; }
+    @keyframes xPop { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.2); } }
+    .bank-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.4); border: 2px solid var(--gold-bright); border-radius: 999px; padding: 6px 20px; font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; color: var(--gold-bright); }
+    .host-active-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(46,168,107,0.26); border: 1.5px solid #3ce68d; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 800; color: #fff; }
+    .buzzer-btn { width: min(74vw, 270px); height: min(74vw, 270px); border-radius: 50%; border: 6px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, #e03a4b, var(--crimson) 62%, var(--crimson-dark) 100%); color: var(--cream); font-family: var(--font-display); font-size: 2rem; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 18px 40px rgba(0,0,0,0.55); margin: 14px auto; }
+    .buzzer-btn.locked { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
+    .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
+    .buzz-banner { text-align: center; background: rgba(46,168,107,0.28); border: 2px solid #3ce68d; border-radius: 16px; padding: 10px 18px; font-weight: 900; font-size: 1.15rem; margin: 0 auto 10px; max-width: 560px; }
+
+    /* Secret Host Phone UI */
+    .phone-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(223,192,117,0.25); }
+    .host-lock-note { font-size: 0.78rem; color: var(--gold-bright); background: rgba(223,192,117,0.12); border: 1px solid rgba(223,192,117,0.35); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+    .host-secret-q { font-family: var(--font-display); font-size: 1.12rem; color: var(--gold-bright); text-align: center; margin: 6px 0 10px; line-height: 1.25; }
+    .host-meta-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.85rem; font-weight: 800; }
+    .host-meta-pill { background: rgba(0,0,0,0.38); border: 1.5px solid rgba(223,192,117,0.45); border-radius: 999px; padding: 4px 12px; color: var(--cream); }
+    .host-meta-pill.strikes { border-color: #ff6e78; color: #ff9aa3; }
+    .host-ans-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .host-ans-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.07); border: 1.5px solid rgba(223,192,117,0.38); text-align: left; }
+    .host-ans-row.shown { background: rgba(46,168,107,0.22); border-color: #3ce68d; }
+    .host-ans-text { flex: 1; min-width: 0; font-weight: 800; font-size: 0.96rem; color: var(--cream); }
+    .host-ans-pts { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; color: var(--gold-bright); margin-right: 4px; flex-shrink: 0; }
+    .host-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .host-strike-btn { width: 100%; padding: 14px; font-size: 1.15rem; font-weight: 900; border-radius: 14px; }
+    .host-buzz-card { background: rgba(46,168,107,0.24); border: 1.5px solid #3ce68d; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-weight: 800; color: #fff; text-align: center; }
+
+    @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; gap: clamp(3px, 0.65vh, 7px); }
+      .feud-prompt { font-size: clamp(1rem, 3vh, 1.85rem); margin: 0; line-height: 1.15; flex-shrink: 0; }
+      .bank-pill { padding: 3px 14px; font-size: clamp(0.84rem, 1.95vh, 1.15rem); }
+      .strike-bar { gap: 8px; margin-bottom: 0; flex-shrink: 0; }
+      .strike-pill { width: clamp(30px, 5.2vh, 40px); height: clamp(30px, 5.2vh, 40px); font-size: clamp(1.1rem, 2.6vh, 1.6rem); border-radius: 9px; }
+      .feud-board {
+        flex: 1; min-height: 0; margin: 0 auto;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: clamp(5px, 1vh, 10px);
+      }
+      .feud-slot { min-height: 0; padding: clamp(4px, 0.85vh, 10px) 12px; border-radius: 12px; border-width: 2px; }
+      .feud-num { width: clamp(26px, 4.4vh, 34px); height: clamp(26px, 4.4vh, 34px); font-size: clamp(0.82rem, 1.9vh, 1.1rem); }
+      .feud-ans { font-size: clamp(0.84rem, 2.15vh, 1.25rem); }
+      .feud-pts { font-size: clamp(1rem, 2.4vh, 1.4rem); }
+      .feud-controls { gap: 5px; margin: 0; flex-shrink: 0; }
+      .feud-controls .btn { padding: clamp(5px, 0.9vh, 8px) clamp(8px, 1vw, 13px); font-size: clamp(0.68rem, 1.45vh, 0.85rem); border-radius: 9px; }
+      .buzz-banner { padding: 5px 14px; font-size: clamp(0.8rem, 1.8vh, 1rem); margin-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="tv-header">
+      <div class="tv-brand">
+        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
+        <div><h1>Test Family Feud</h1><div class="sub">12 Holiday Surveys • Fast Face-Off Buzzers</div></div>
+      </div>
+      <div class="tv-controls">
+        <span id="host-phone-badge" class="host-active-badge hidden">🎙️ Host Phone</span>
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+      </div>
+    </header>
+
+    <!-- Host TV View -->
+    <main id="host-view" style="flex:1; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px;">
+        <span id="round-badge" class="sf-ribbon" style="font-size:0.84rem; padding:4px 14px;">Round 1 of 12</span>
+        <span class="bank-pill">Round Bank: <span id="bank-val">0</span></span>
+      </div>
+      <div id="feud-question" class="feud-prompt">Loading survey...</div>
+      <div id="buzz-banner" class="buzz-banner hidden"></div>
+      <div class="strike-bar">
+        <span id="sx1" class="strike-pill">X</span>
+        <span id="sx2" class="strike-pill">X</span>
+        <span id="sx3" class="strike-pill">X</span>
+      </div>
+      <div id="feud-board" class="feud-board"></div>
+      <div class="feud-controls">
+        <button id="btn-strike" class="btn btn-crimson" type="button">✗ Strike (X)</button>
+        <button id="btn-steal" class="btn btn-outline" type="button">Steal Mode: Off</button>
+        <button id="btn-reveal-all" class="btn btn-outline" type="button">Reveal All</button>
+        <button id="btn-open-buzz" class="btn btn-green" type="button">🔔 Reset Face-Off Buzzer</button>
+        <button id="btn-award-1" class="btn btn-gold" type="button">Award Team 1</button>
+        <button id="btn-award-2" class="btn btn-gold" type="button">Award Team 2</button>
+        <button id="btn-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
+        <button id="btn-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
+      </div>
+      <div id="feud-scoreboard" class="scoreboard" style="margin-top:auto;"></div>
+    </main>
+
+    <!-- Phone Controller View -->
+    <main id="phone-view" class="phone-wrap hidden">
+      <div id="p-join" class="panel-card">
+        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Family Feud</h2>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
+          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
+          <div id="p-avatars"></div>
+          <div id="p-status" style="color:var(--gold-bright); text-align:center; font-size:0.9rem; min-height:18px;"></div>
+          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Face-Off 🔔</button>
+        </div>
+      </div>
+      <div id="p-play" class="panel-card hidden">
+        <div class="phone-topbar">
+          <div style="font-size:1.1rem; font-weight:800;"><span id="p-hud-av"></span> <span id="p-hud-name"></span></div>
+          <div id="p-host-toggle-wrap" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button id="btn-p-host-toggle" class="btn btn-outline btn-sm" type="button">🎙️ I'm the Host</button>
+            <span id="p-host-taken" class="host-lock-note hidden"></span>
+            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
+          </div>
+        </div>
+
+        <!-- Spoiler-Free Player Buzzer Panel -->
+        <div id="p-player-panel" style="text-align:center;">
+          <div id="p-buzz-msg" style="color:var(--gold-bright); margin:10px 0; font-weight:700;">Tap BUZZ when the Face-Off starts!</div>
+          <button id="btn-p-buzz" class="buzzer-btn" type="button"><span id="p-buzz-ico" style="font-size:2.4rem;">🔔</span><span id="p-buzz-lbl">BUZZ IN!</span></button>
+        </div>
+
+        <!-- Secret Host Phone Panel -->
+        <div id="p-host-panel" class="hidden">
+          <div class="host-meta-row">
+            <span id="ph-round" class="host-meta-pill">Round 1 / 12</span>
+            <span id="ph-bank" class="host-meta-pill">Bank: 0</span>
+            <span id="ph-strikes" class="host-meta-pill strikes">Strikes: 0 / 3</span>
+          </div>
+          <div id="ph-buzz" class="host-buzz-card hidden"></div>
+          <div id="ph-question" class="host-secret-q">Waiting for survey data...</div>
+          <div id="ph-answers" class="host-ans-list"></div>
+          <button id="btn-ph-strike" class="btn btn-crimson host-strike-btn" type="button">✗ X STRIKE</button>
+          <div class="host-grid-2">
+            <button id="btn-ph-reset-strikes" class="btn btn-outline btn-sm" type="button">Clear Strikes</button>
+            <button id="btn-ph-steal" class="btn btn-outline btn-sm" type="button">Steal Mode: Off</button>
+          </div>
+          <div class="host-grid-2">
+            <button id="btn-ph-reset-buzz" class="btn btn-green btn-sm" type="button">🔔 Reset Buzzers</button>
+            <button id="btn-ph-reveal-all" class="btn btn-outline btn-sm" type="button">Reveal All</button>
+          </div>
+          <div id="ph-award-row" class="host-grid-2" style="margin-top:10px;"></div>
+          <div class="host-grid-2" style="margin-top:10px;">
+            <button id="btn-ph-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
+            <button id="btn-ph-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Room Modal -->
+  <div id="lobby-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Family Feud Phone Buzzers</h2>
+      <div id="lobby-code" class="qr-room-code">SNOW</div>
+      <div id="qr-box" class="qr-box"></div>
+      <div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div>
+      <div id="lobby-chips" class="connected-chips"></div>
+      <button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Back to Board</button>
+    </div>
+  </div>
+
+  <script>
+    const ROUNDS = [
+      { q: "Top pizza toppings everyone argues over", a: [["Pepperoni", 38], ["Mushrooms", 22], ["Pineapple", 16], ["Extra Cheese", 11], ["Olives", 8], ["Sausage", 5]] },
+      { q: "Things you do right after waking up in the morning", a: [["Check Phone", 34], ["Brush Teeth", 26], ["Use the Bathroom", 18], ["Drink Coffee / Water", 12], ["Stretch / Yawn", 6], ["Hit Snooze", 4]] },
+      { q: "Things you're guaranteed to find in a kitchen junk drawer", a: [["Batteries", 31], ["Pens / Markers", 24], ["Rubber Bands", 17], ["Scissors", 13], ["Old Keys", 9], ["Takeout Menus / Coupons", 6]] },
+      { q: "Favorite weekend vacation spots", a: [["The Beach", 36], ["Mountains / Cabin", 24], ["Theme Park", 17], ["Big City Trip", 11], ["Lake House", 7], ["Camping", 5]] },
+      { q: "Things people forget to pack for a road trip", a: [["Phone Charger", 35], ["Toothbrush", 25], ["Sunglasses", 16], ["Snacks / Water", 11], ["Jacket / Hoodie", 8], ["Swimsuit", 5]] },
+      { q: "Best side orders at a burger restaurant", a: [["French Fries", 44], ["Onion Rings", 23], ["Tater Tots", 14], ["Milkshake", 9], ["Loaded Fries", 6], ["Side Salad", 4]] },
+      { q: "Reasons someone might be running late", a: [["Traffic", 36], ["Slept Through Alarm", 25], ["Lost Keys / Phone", 16], ["Kids Taking Forever", 12], ["Coffee Line", 7], ["Bad Weather", 4]] },
+      { q: "Animals people love to see at the zoo", a: [["Lions", 29], ["Elephants", 23], ["Penguins", 18], ["Giraffes", 14], ["Monkeys / Gorillas", 10], ["Red Pandas", 6]] },
+      { q: "Classic Saturday morning breakfast foods", a: [["Pancakes", 33], ["Eggs & Bacon", 27], ["Waffles", 18], ["Cereal", 10], ["French Toast", 7], ["Breakfast Tacos", 5]] },
+      { q: "Things you might accidentally drop on the floor", a: [["Your Phone", 34], ["Food / Crumbs", 26], ["Keys", 17], ["TV Remote", 11], ["Coins", 7], ["Spoon / Fork", 5]] },
+      { q: "Best games to play on a rainy afternoon", a: [["Board Games", 31], ["Video Games", 27], ["Card Games", 19], ["Jigsaw Puzzle", 11], ["Trivia", 7], ["Hide and Seek", 5]] },
+      { q: "Things you hear people shout at a sports game", a: [["Defense!", 32], ["Go! / Run!", 24], ["Come on, Ref!", 19], ["Shoot!", 13], ["Touchdown! / Goal!", 8], ["Pass the ball!", 4]] }
+    ];
+
+    let idx = 0, revealed = new Set(), strikes = 0, stealMode = false, buzzWinner = null;
+    let hostPhoneId = null, hostPhoneName = "";
+    let teams = [
+      { id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0 },
+      { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }
+    ];
+    let host = null;
+
+    function roundBank() {
+      let sum = 0; ROUNDS[idx].a.forEach((row, i) => { if (revealed.has(i)) sum += row[1]; });
+      return sum;
+    }
+
+    function sendHostState() {
+      if (!host || !hostPhoneId) return;
+      const r = ROUNDS[idx];
+      host.send(hostPhoneId, {
+        type: "HOST_STATE",
+        idx,
+        total: ROUNDS.length,
+        q: r.q,
+        answers: r.a,
+        revealed: Array.from(revealed),
+        strikes,
+        stealMode,
+        bank: roundBank(),
+        buzzWinner: buzzWinner ? { name: buzzWinner.name, avatar: buzzWinner.avatar } : null,
+        teams: teams.map((t) => ({ name: t.name, avatar: t.avatar, score: t.score }))
+      });
+    }
+
+    function updateHostBadge() {
+      const b = document.getElementById("host-phone-badge");
+      if (!b) return;
+      if (hostPhoneId) {
+        b.textContent = `🎙️ Host: ${hostPhoneName}`;
+        b.classList.remove("hidden");
+      } else {
+        b.classList.add("hidden");
+      }
+    }
+
+    function broadcastHostStatus() {
+      if (host) host.broadcast({ type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+      updateHostBadge();
+    }
+
+    function renderRound() {
+      const r = ROUNDS[idx];
+      document.getElementById("round-badge").textContent = `Round ${idx + 1} of ${ROUNDS.length}`;
+      document.getElementById("feud-question").textContent = r.q;
+      document.getElementById("bank-val").textContent = roundBank();
+      [1, 2, 3].forEach((n) => document.getElementById(`sx${n}`).classList.toggle("hit", strikes >= n));
+      document.getElementById("btn-steal").textContent = `Steal Mode: ${stealMode ? "ON" : "Off"}`;
+      document.getElementById("btn-steal").classList.toggle("active", stealMode);
+      const b = document.getElementById("feud-board");
+      b.innerHTML = r.a.map(([ans, pts], i) => {
+        const open = revealed.has(i);
+        return `<button class="feud-slot ${open ? "revealed" : ""}" type="button" data-slot="${i}">
+          <span class="feud-num">${i + 1}</span>
+          <span class="feud-ans">${open ? SF.escapeHtml(ans) : "Click / OK to Reveal"}</span>
+          <span class="feud-pts">${open ? pts : "—"}</span>
+        </button>`;
+      }).join("");
+      b.querySelectorAll("[data-slot]").forEach((btn) => btn.addEventListener("click", () => {
+        SF.Sound.unlock();
+        const s = Number(btn.dataset.slot);
+        if (!revealed.has(s)) { revealed.add(s); SF.Sound.feudReveal(); renderRound(); }
+      }));
+      const bb = document.getElementById("buzz-banner");
+      if (buzzWinner) { bb.textContent = `🔔 ${buzzWinner.avatar} ${buzzWinner.name} buzzed first!`; bb.classList.remove("hidden"); }
+      else bb.classList.add("hidden");
+      renderScores();
+      sendHostState();
+    }
+
+    function renderScores() {
+      const wrap = document.getElementById("feud-scoreboard");
+      const maxS = Math.max(...teams.map((t) => t.score), 1);
+      wrap.innerHTML = teams.map((t, i) => `<div class="score-card ${t.score === maxS && t.score > 0 ? "leading" : ""}">
+        <div class="score-left"><span style="font-size:1.85rem;">${t.avatar}</span>
+          <input class="score-name" value="${SF.escapeHtml(t.name)}" data-ren="${i}" />
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="score-value">${t.score}</span>
+          <button class="mini-btn" type="button" data-adj="-10" data-i="${i}">−</button>
+          <button class="mini-btn" type="button" data-adj="10" data-i="${i}">+</button>
+        </div>
+      </div>`).join("");
+      wrap.querySelectorAll("[data-ren]").forEach((inp) => inp.addEventListener("change", () => { teams[inp.dataset.ren].name = inp.value.trim() || "Team"; sendHostState(); }));
+      wrap.querySelectorAll("[data-adj]").forEach((b) => b.addEventListener("click", () => { teams[b.dataset.i].score += Number(b.dataset.adj); renderScores(); sendHostState(); }));
+      document.getElementById("btn-award-1").textContent = `Award ${teams[0].name}`;
+      document.getElementById("btn-award-2").textContent = `Award ${teams[1].name}`;
+    }
+
+    function showBigX() {
+      const el = document.createElement("div"); el.className = "strike-overlay"; el.textContent = "X";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 780);
+    }
+
+    function renderHostPhoneState(st, client) {
+      document.getElementById("ph-round").textContent = `Round ${st.idx + 1} / ${st.total}`;
+      document.getElementById("ph-bank").textContent = `Bank: ${st.bank}`;
+      document.getElementById("ph-strikes").textContent = `Strikes: ${st.strikes} / 3`;
+      document.getElementById("ph-question").textContent = st.q;
+      const stealBtn = document.getElementById("btn-ph-steal");
+      stealBtn.textContent = `Steal Mode: ${st.stealMode ? "ON" : "Off"}`;
+      stealBtn.classList.toggle("active", !!st.stealMode);
+
+      const bz = document.getElementById("ph-buzz");
+      if (st.buzzWinner) {
+        bz.textContent = `🔔 ${st.buzzWinner.avatar} ${st.buzzWinner.name} buzzed first!`;
+        bz.classList.remove("hidden");
+      } else {
+        bz.classList.add("hidden");
+      }
+
+      const list = document.getElementById("ph-answers");
+      const revSet = new Set(st.revealed || []);
+      list.innerHTML = (st.answers || []).map(([ans, pts], i) => {
+        const shown = revSet.has(i);
+        return `<div class="host-ans-row ${shown ? "shown" : ""}">
+          <span class="host-ans-text">${i + 1}. ${SF.escapeHtml(ans)}</span>
+          <span class="host-ans-pts">${pts}</span>
+          <button class="btn ${shown ? "btn-green" : "btn-gold"} btn-sm" type="button" data-ph-rev="${i}" ${shown ? "disabled" : ""}>${shown ? "✓ Shown" : "Reveal on TV"}</button>
+        </div>`;
+      }).join("");
+      list.querySelectorAll("[data-ph-rev]").forEach((b) => b.addEventListener("click", () => {
+        SFRoom.vibrate(25);
+        client.send({ type: "HOST_REVEAL", slot: Number(b.dataset.phRev) });
+      }));
+
+      const aw = document.getElementById("ph-award-row");
+      aw.innerHTML = (st.teams || []).map((t, ti) =>
+        `<button class="btn btn-gold btn-sm" type="button" data-ph-aw="${ti}">Award ${SF.escapeHtml(t.avatar)} ${SF.escapeHtml(t.name)} (${t.score})</button>`
+      ).join("");
+      aw.querySelectorAll("[data-ph-aw]").forEach((b) => b.addEventListener("click", () => {
+        SFRoom.vibrate([30, 20, 30]);
+        client.send({ type: "HOST_AWARD", teamIdx: Number(b.dataset.phAw) });
+      }));
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
+      const roomParam = new URLSearchParams(window.location.search).get("room");
+      if (roomParam) {
+        document.getElementById("host-view").classList.add("hidden");
+        document.getElementById("phone-view").classList.remove("hidden");
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅";
+        let myPeerId = null;
+        let isHost = false;
+        let currentHostId = null;
+        let currentHostName = "";
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
+        SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+
+        function updatePhoneModeUI() {
+          const toggleBtn = document.getElementById("btn-p-host-toggle");
+          const taken = document.getElementById("p-host-taken");
+          const playerPanel = document.getElementById("p-player-panel");
+          const hostPanel = document.getElementById("p-host-panel");
+          isHost = !!(myPeerId && currentHostId === myPeerId);
+          if (isHost) {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.textContent = "Switch back to Player";
+            taken.classList.add("hidden");
+            playerPanel.classList.add("hidden");
+            hostPanel.classList.remove("hidden");
+          } else if (currentHostId) {
+            toggleBtn.classList.add("hidden");
+            taken.textContent = `Host view active on ${currentHostName || "another"}'s phone`;
+            taken.classList.remove("hidden");
+            playerPanel.classList.remove("hidden");
+            hostPanel.classList.add("hidden");
+          } else {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.textContent = "🎙️ I'm the Host";
+            taken.classList.add("hidden");
+            playerPanel.classList.remove("hidden");
+            hostPanel.classList.add("hidden");
+          }
+        }
+
+        const client = SFRoom.createClient("feud", {
+          onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-buzz-msg").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
+          onOpen: (id) => {
+            myPeerId = id;
+            document.getElementById("p-join").classList.add("hidden");
+            document.getElementById("p-play").classList.remove("hidden");
+            document.getElementById("p-hud-av").textContent = myAv;
+            document.getElementById("p-hud-name").textContent = document.getElementById("p-name").value.trim();
+            updatePhoneModeUI();
+          },
+          onMessage: (m) => {
+            if (!m) return;
+            if (m.type === "HOST_STATUS") {
+              currentHostId = m.hostId || null;
+              currentHostName = m.hostName || "";
+              updatePhoneModeUI();
+              return;
+            }
+            if (m.type === "HOST_STATE") {
+              renderHostPhoneState(m, client);
+              return;
+            }
+            const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-buzz-msg");
+            if (m.type === "BUZZ_OPEN") { btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!"; }
+            if (m.type === "BUZZ_LOCK") { btn.disabled = true; btn.className = "buzzer-btn " + (m.you ? "first" : "locked"); document.getElementById("p-buzz-ico").textContent = m.you ? "🎉" : "🔒"; document.getElementById("p-buzz-lbl").textContent = m.you ? "FIRST!" : "LOCKED"; msg.textContent = m.you ? "YOU BUZZED FIRST!" : `${m.who} buzzed first!`; }
+          }
+        });
+
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-play").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-play").classList.remove("hidden");
+          document.getElementById("p-hud-av").textContent = myAv;
+          document.getElementById("p-hud-name").textContent = autoProf.name;
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
+        document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
+        document.getElementById("btn-p-host-toggle").addEventListener("click", () => {
+          SFRoom.vibrate(25);
+          if (isHost) client.send({ type: "HOST_RELEASE" });
+          else client.send({ type: "HOST_CLAIM" });
+        });
+        document.getElementById("btn-ph-strike").addEventListener("click", () => { SFRoom.vibrate([80, 30, 80]); client.send({ type: "HOST_STRIKE" }); });
+        document.getElementById("btn-ph-reset-strikes").addEventListener("click", () => client.send({ type: "HOST_RESET_STRIKES" }));
+        document.getElementById("btn-ph-steal").addEventListener("click", () => client.send({ type: "HOST_STEAL" }));
+        document.getElementById("btn-ph-reset-buzz").addEventListener("click", () => client.send({ type: "HOST_RESET_BUZZ" }));
+        document.getElementById("btn-ph-reveal-all").addEventListener("click", () => client.send({ type: "HOST_REVEAL_ALL" }));
+        document.getElementById("btn-ph-prev").addEventListener("click", () => client.send({ type: "HOST_PREV" }));
+        document.getElementById("btn-ph-next").addEventListener("click", () => client.send({ type: "HOST_NEXT" }));
+        return;
+      }
+
+      if (window.SF && SF.Roster) {
+        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0 }));
+        renderScores();
+      }
+
+      const award = (ti) => {
+        if (!teams[ti]) return;
+        const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!");
+        teams[ti].score += pts; SF.Sound.feudWin(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`);
+        revealed = new Set(); strikes = 0; stealMode = false; renderRound();
+      };
+      const prevSurvey = () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; renderRound(); };
+      const nextSurvey = () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); renderRound(); };
+
+      host = SFRoom.createHost("feud", {
+        onStatus(s, msg, code) {
+          document.getElementById("room-code").textContent = code;
+          document.getElementById("lobby-code").textContent = code;
+          document.getElementById("lobby-status").textContent = msg;
+          document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : "");
+        },
+        onConnect(id) {
+          host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+          if (buzzWinner) host.send(id, { type: "BUZZ_LOCK", who: buzzWinner.name, you: false });
+          else host.send(id, { type: "BUZZ_OPEN" });
+        },
+        onPlayers(list) {
+          document.getElementById("player-count").textContent = list.length;
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => {
+            const isH = hostPhoneId && p.id === hostPhoneId;
+            return `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}${isH ? " 🎙️" : ""}</span>`;
+          }).join("");
+          if (hostPhoneId && !list.some((p) => p.id === hostPhoneId)) {
+            hostPhoneId = null; hostPhoneName = "";
+            broadcastHostStatus();
+          }
+        },
+        onMessage(id, msg, player) {
+          if (!msg) return;
+          if (msg.type === "JOIN") {
+            host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            return;
+          }
+          if (msg.type === "HOST_CLAIM") {
+            if (!hostPhoneId || hostPhoneId === id) {
+              hostPhoneId = id;
+              hostPhoneName = (player && player.name) ? player.name : "Host";
+              broadcastHostStatus();
+              sendHostState();
+              SF.toast(`🎙️ ${hostPhoneName} is hosting from their phone`);
+            } else {
+              host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            }
+            return;
+          }
+          if (msg.type === "HOST_RELEASE" && hostPhoneId === id) {
+            hostPhoneId = null; hostPhoneName = "";
+            broadcastHostStatus();
+            SF.toast("Host Phone released — Couch mode active");
+            return;
+          }
+          if (id === hostPhoneId) {
+            if (msg.type === "HOST_REVEAL") {
+              SF.Sound.unlock();
+              const s = Number(msg.slot);
+              if (!Number.isNaN(s) && !revealed.has(s) && ROUNDS[idx].a[s]) {
+                revealed.add(s); SF.Sound.feudReveal(); renderRound();
+              }
+              return;
+            }
+            if (msg.type === "HOST_REVEAL_ALL") {
+              SF.Sound.unlock(); ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound(); return;
+            }
+            if (msg.type === "HOST_STRIKE") {
+              SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound(); return;
+            }
+            if (msg.type === "HOST_RESET_STRIKES") { strikes = 0; renderRound(); return; }
+            if (msg.type === "HOST_STEAL") { stealMode = !stealMode; renderRound(); return; }
+            if (msg.type === "HOST_RESET_BUZZ") { buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); return; }
+            if (msg.type === "HOST_AWARD") { award(Number(msg.teamIdx)); return; }
+            if (msg.type === "HOST_PREV") { prevSurvey(); return; }
+            if (msg.type === "HOST_NEXT") { nextSurvey(); return; }
+          }
+          if (msg.type === "BUZZ" && !buzzWinner && player) {
+            if (id === hostPhoneId) return;
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { entry: player, displayLabel: player.name, avatar: player.avatar };
+            buzzWinner = { id: tgt.entry ? tgt.entry.id : id, name: tgt.displayLabel, avatar: tgt.avatar || player.avatar, rawId: id };
+            SF.Sound.buzz();
+            host.broadcast({ type: "BUZZ_LOCK", who: buzzWinner.name, you: false });
+            host.send(id, { type: "BUZZ_LOCK", who: buzzWinner.name, you: true });
+            renderRound();
+          }
+        }
+      });
+      host.start();
+      document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => {
+        document.getElementById("lobby-modal").classList.remove("hidden");
+        SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl());
+        setTimeout(() => SF.setFocus(document.getElementById("btn-close-lobby")), 40);
+      });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
+      document.getElementById("btn-strike").addEventListener("click", () => {
+        SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound();
+      });
+      document.getElementById("btn-steal").addEventListener("click", () => { stealMode = !stealMode; renderRound(); });
+      document.getElementById("btn-reveal-all").addEventListener("click", () => {
+        ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound();
+      });
+      document.getElementById("btn-open-buzz").addEventListener("click", () => {
+        buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); SF.toast("Face-Off buzzers open!");
+      });
+      document.getElementById("btn-award-1").addEventListener("click", () => award(0));
+      document.getElementById("btn-award-2").addEventListener("click", () => award(1));
+      document.getElementById("btn-prev").addEventListener("click", prevSurvey);
+      document.getElementById("btn-next").addEventListener("click", nextSurvey);
+      renderRound();
+      setTimeout(() => SF.setFocus(document.querySelector(".feud-slot")), 80);
+    });
+  </script>
+</body>
+</html>
