@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Holiday Wheel of Fortune — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     /* Shared view containers */
     .wheel-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -225,7 +225,6 @@
         <button id="btn-toggle-view" class="btn btn-outline btn-sm" type="button">🧩 Show Board</button>
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
       </div>
@@ -336,6 +335,7 @@
 
         <!-- Spoiler-Free Player Controls -->
         <div id="p-player-panel" style="text-align:center;">
+          <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
           <div id="p-phase" style="font-size:0.9rem; color:var(--cream-muted); margin-bottom:10px;">Tap Spin to send a spin to the TV!</div>
           <button id="btn-p-spin" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-bottom:8px;">🎡 SPIN WHEEL ON TV</button>
           <button id="btn-p-solve-open" class="btn btn-green" type="button" style="width:100%; margin-bottom:10px;">✓ Solve Puzzle</button>
@@ -491,6 +491,48 @@
       }
     }
 
+    function currentTurnPayload() {
+      const t = teams[turn] || { id: "", name: "" };
+      return {
+        turnPhase: spinning ? "spinning" : "turn",
+        activeTurnTeamId: t.id || null,
+        activeTurnTeamName: t.name || "",
+        activeTurnPlayerId: null,
+        activeTurnPlayerName: t.name || ""
+      };
+    }
+
+    function sendIdentity(id, player) {
+      if (!host) return;
+      const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
+      host.send(id, {
+        type: "YOUR_IDENTITY",
+        teamId: tgt ? tgt.teamId : null,
+        teamName: tgt ? tgt.teamName : ((player && player.name) || "")
+      });
+    }
+
+    function isSenderOnActiveTurn(id, player) {
+      if (id && id === hostPhoneId) return true;
+      const t = teams[turn];
+      if (!t) return false;
+      const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
+      if (tgt && tgt.teamId && t.id && tgt.teamId === t.id) return true;
+      const pName = ((tgt && tgt.playerName) || (player && player.name) || "").trim().toLowerCase();
+      if (pName && t.name && pName === t.name.trim().toLowerCase()) return true;
+      return false;
+    }
+
+    function broadcastPhase() {
+      if (!host) return;
+      host.broadcast(Object.assign({
+        type: "PHASE",
+        phase,
+        wedge: currentWedge ? currentWedge.label : null,
+        turn: teams[turn] ? teams[turn].name : ""
+      }, currentTurnPayload()));
+    }
+
     function broadcastHostStatus() {
       if (host) host.broadcast({ type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
       updateHostBadge();
@@ -599,14 +641,7 @@
         guessEl.classList.remove("hidden");
         toggleBtn.textContent = "🎡 Show Wheel";
       }
-      if (host) {
-        host.broadcast({
-          type: "PHASE",
-          phase,
-          wedge: currentWedge ? currentWedge.label : null,
-          turn: teams[turn].name
-        });
-      }
+      broadcastPhase();
       renderAll();
       setTimeout(() => {
         if (focusTarget) {
@@ -968,6 +1003,7 @@
         <div class="score-value">$${t.score}</div>
       </div>`).join("");
 
+      broadcastPhase();
       sendHostState();
     }
 
@@ -998,6 +1034,46 @@
         let isHost = false;
         let currentHostId = null;
         let currentHostName = "";
+        let myTeamId = (autoProf && autoProf.teamId) || null;
+        let myTeamName = "";
+        let lastTurnState = { turnPhase: "waiting", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
+
+        function applyPhoneTurnLock() {
+          const banner = document.getElementById("p-turn-banner");
+          const allowed = SFRoom.canActOnTurn({
+            isHost,
+            turnPhase: lastTurnState.turnPhase,
+            activeTurnTeamId: lastTurnState.activeTurnTeamId,
+            activeTurnTeamName: lastTurnState.activeTurnTeamName,
+            activeTurnPlayerId: lastTurnState.activeTurnPlayerId,
+            activeTurnPlayerName: lastTurnState.activeTurnPlayerName,
+            myTeamId,
+            myPlayerId: myPeerId,
+            myName: document.getElementById("p-name").value.trim() || myTeamName
+          });
+          const who = lastTurnState.activeTurnTeamName || lastTurnState.activeTurnPlayerName || "next player";
+          const spinBtn = document.getElementById("btn-p-spin");
+          const solveOpenBtn = document.getElementById("btn-p-solve-open");
+          const solveSendBtn = document.getElementById("btn-p-solve-send");
+          const solveForm = document.getElementById("p-solve-form");
+          const alphaEl = document.getElementById("p-alpha");
+          spinBtn.disabled = !allowed;
+          solveOpenBtn.disabled = !allowed;
+          solveSendBtn.disabled = !allowed;
+          if (!allowed) solveForm.classList.add("hidden");
+          alphaEl.querySelectorAll("[data-pch]").forEach((b) => {
+            b.disabled = !allowed || b.classList.contains("used");
+          });
+          if (isHost) {
+            SFRoom.setTurnBanner(banner, true);
+          } else if (lastTurnState.turnPhase === "spinning") {
+            SFRoom.setTurnBanner(banner, false, "Wheel is spinning...", "Wait for the wedge to land.");
+          } else if (!allowed) {
+            SFRoom.setTurnBanner(banner, false, `Waiting for ${who}'s turn`, "Only the active player/team or host can act.");
+          } else {
+            SFRoom.setTurnBanner(banner, true);
+          }
+        }
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
 
@@ -1026,6 +1102,7 @@
             playerPanel.classList.remove("hidden");
             hostPanel.classList.add("hidden");
           }
+          applyPhoneTurnLock();
         }
 
         const client = SFRoom.createClient("wheel", {
@@ -1042,7 +1119,7 @@
             document.getElementById("p-info").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
             const pa = document.getElementById("p-alpha");
             pa.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) => `<button class="alpha-btn" type="button" data-pch="${ch}">${ch}</button>`).join("");
-            pa.querySelectorAll("[data-pch]").forEach((b) => b.addEventListener("click", () => { SFRoom.vibrate(25); client.send({ type: "LETTER", ch: b.dataset.pch }); }));
+            pa.querySelectorAll("[data-pch]").forEach((b) => b.addEventListener("click", () => { if (b.disabled) return; SFRoom.vibrate(25); client.send({ type: "LETTER", ch: b.dataset.pch }); }));
             updatePhoneModeUI();
           },
           onMessage: (m) => {
@@ -1057,14 +1134,33 @@
               renderHostPhoneState(m);
               return;
             }
+            if (m.type === "YOUR_IDENTITY") {
+              if (m.teamId) myTeamId = m.teamId;
+              if (m.teamName) myTeamName = m.teamName;
+              applyPhoneTurnLock();
+              return;
+            }
             if (m.type === "USED") {
               document.querySelectorAll("[data-pch]").forEach((b) => b.classList.toggle("used", m.used.includes(b.dataset.pch)));
+              applyPhoneTurnLock();
             }
             if (m.type === "PHASE") {
+              lastTurnState = {
+                turnPhase: m.turnPhase || "turn",
+                activeTurnTeamId: m.activeTurnTeamId || null,
+                activeTurnTeamName: m.activeTurnTeamName || m.turn || "",
+                activeTurnPlayerId: m.activeTurnPlayerId || null,
+                activeTurnPlayerName: m.activeTurnPlayerName || m.turn || ""
+              };
               const info = m.phase === "spin"
                 ? `Spin View • ${m.turn || ""}'s turn`
                 : `Board View${m.wedge ? ` • Playing for ${m.wedge}` : ""}`;
               document.getElementById("p-phase").textContent = info;
+              applyPhoneTurnLock();
+            }
+            if (m.type === "TURN_DENIED") {
+              SFRoom.vibrate(80);
+              SF.toast(`Not your turn — waiting for ${m.who || "active player"}!`);
             }
           }
         });
@@ -1133,7 +1229,7 @@
         onConnect(id) {
           host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
           host.send(id, { type: "USED", used: Array.from(guessed) });
-          host.send(id, { type: "PHASE", phase, wedge: currentWedge ? currentWedge.label : null, turn: teams[turn].name });
+          host.send(id, Object.assign({ type: "PHASE", phase, wedge: currentWedge ? currentWedge.label : null, turn: teams[turn].name }, currentTurnPayload()));
         },
         onPlayers(list) {
           document.getElementById("player-count").textContent = list.length;
@@ -1150,6 +1246,8 @@
           if (!msg) return;
           if (msg.type === "JOIN") {
             host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            sendIdentity(id, player);
+            host.send(id, Object.assign({ type: "PHASE", phase, wedge: currentWedge ? currentWedge.label : null, turn: teams[turn].name }, currentTurnPayload()));
             return;
           }
           if (msg.type === "HOST_CLAIM") {
@@ -1182,13 +1280,17 @@
             }
             if (msg.type === "HOST_NEXT_PUZZLE") { nextPuzzle(); return; }
           }
+          if (msg.type === "SPIN" || msg.type === "LETTER" || msg.type === "SOLVE_GUESS") {
+            if (!isSenderOnActiveTurn(id, player)) {
+              host.send(id, { type: "TURN_DENIED", who: teams[turn] ? teams[turn].name : "active player" });
+              return;
+            }
+          }
           if (msg.type === "SPIN") spinWheel();
           if (msg.type === "LETTER" && msg.ch) guessLetter(msg.ch);
           if (msg.type === "SOLVE_GUESS" && msg.guess) {
             const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
             const who = tgt ? tgt.displayLabel : (player ? player.name : teams[turn].name);
-            const tIdx = tgt && tgt.entry ? teams.findIndex((t) => t.id === tgt.entry.id) : -1;
-            if (tIdx >= 0) turn = tIdx;
             const normG = normalizePhrase(msg.guess);
             const normA = normalizePhrase(PUZZLES[pIdx].text);
             if (normG && normG === normA) {
