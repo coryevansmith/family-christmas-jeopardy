@@ -62,6 +62,7 @@
       border-radius: 999px; padding: 6px 14px; font-weight: 800; color: var(--cream);
       font-size: clamp(0.9rem, 1.5vw, 1.08rem);
     }
+    .host-active-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(46,168,107,0.26); border: 1.5px solid #3ce68d; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 800; color: #fff; }
 
     /* BOARD VIEW: Full-width widescreen puzzle board + A-Z keyboard */
     .board-topbar {
@@ -150,6 +151,25 @@
     .alpha-btn.vowel-locked { opacity: 0.42; border-style: dashed; }
     .board-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; flex-shrink: 0; }
 
+    /* Solve Modal & Secret Host Phone UI */
+    .solve-status-msg { min-height: 22px; font-weight: 800; font-size: 0.92rem; color: var(--gold-bright); margin: 8px 0; }
+    .solve-status-msg.miss { color: #ff9aa3; }
+    .solve-status-msg.win { color: #6ef7ae; }
+    .solve-override-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(223,192,117,0.35); }
+    .phone-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(223,192,117,0.25); }
+    .host-lock-note { font-size: 0.78rem; color: var(--gold-bright); background: rgba(223,192,117,0.12); border: 1px solid rgba(223,192,117,0.35); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+    .secret-answer-card {
+      background: rgba(223,192,117,0.16); border: 2px solid var(--gold-bright);
+      border-radius: 14px; padding: 12px; margin: 10px 0; text-align: center;
+    }
+    .secret-answer-lbl { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-bright); margin-bottom: 4px; }
+    .secret-answer-text { font-family: var(--font-display); font-size: 1.25rem; font-weight: 900; color: #fff; line-height: 1.25; }
+    .pending-solve-card {
+      background: rgba(46,168,107,0.2); border: 2px solid #3ce68d;
+      border-radius: 12px; padding: 10px; margin-bottom: 10px; text-align: center;
+    }
+    .host-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
     /* Widescreen 16:9 TV Viewport Fit (960x540 to 1280x720 Android TV WebView) */
     @media (orientation: landscape) and (max-height: 760px) {
       #host-view { flex: 1; min-height: 0; gap: clamp(5px, 0.9vh, 10px); }
@@ -201,6 +221,7 @@
         <div><h1>Holiday Wheel of Fortune</h1><div class="sub">15 Festive Phrases • Two-View TV Show Mode</div></div>
       </div>
       <div class="tv-controls">
+        <span id="host-phone-badge" class="host-active-badge hidden">🎙️ Host Phone</span>
         <button id="btn-toggle-view" class="btn btn-outline btn-sm" type="button">🧩 Show Board</button>
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
@@ -256,32 +277,22 @@
             </div>
             <div id="vanna-elf">
               <svg class="elf-svg-body" viewBox="0 0 64 78" width="100%" height="100%">
-                <!-- Red pointy hat with bell -->
                 <path d="M14 28 C18 10 30 4 46 8 C40 16 40 22 48 28 Z" fill="#c72c3a" stroke="#fff3c4" stroke-width="1.5"/>
                 <circle cx="47" cy="8" r="4.5" fill="#f8e1a2" stroke="#8f6814" stroke-width="1.2"/>
-                <!-- White fur hat brim -->
                 <rect x="13" y="25" width="38" height="8" rx="4" fill="#fffdf7" stroke="#e0d6c2" stroke-width="1"/>
-                <!-- Elf ears -->
                 <path d="M15 35 L7 32 L14 42 Z" fill="#f7c9a9" stroke="#d49b76" stroke-width="1"/>
                 <path d="M49 35 L57 32 L50 42 Z" fill="#f7c9a9" stroke="#d49b76" stroke-width="1"/>
-                <!-- Head -->
                 <circle cx="32" cy="39" r="15" fill="#f7c9a9" stroke="#d49b76" stroke-width="1.2"/>
-                <!-- Rosy cheeks -->
                 <circle cx="23" cy="43" r="3" fill="#ef7c8e" opacity="0.72"/>
                 <circle cx="41" cy="43" r="3" fill="#ef7c8e" opacity="0.72"/>
-                <!-- Eyes & happy grin -->
                 <circle cx="27" cy="37" r="2.1" fill="#1e2420"/>
                 <circle cx="37" cy="37" r="2.1" fill="#1e2420"/>
                 <path d="M26 44 Q32 49 38 44" fill="none" stroke="#8f2430" stroke-width="2" stroke-linecap="round"/>
-                <!-- Green tunic -->
                 <path d="M18 53 L46 53 L50 69 L14 69 Z" fill="#1d7a4c" stroke="#10492d" stroke-width="1.2"/>
-                <!-- Gold belt & buckle -->
                 <rect x="16" y="60" width="32" height="5" rx="1.5" fill="#2c2112"/>
                 <rect x="27" y="59" width="10" height="7" rx="1.5" fill="#f8e1a2" stroke="#8f6814" stroke-width="1"/>
-                <!-- Mittened hands -->
                 <circle cx="13" cy="56" r="5" fill="#c72c3a" stroke="#fffdf7" stroke-width="1.5"/>
                 <circle cx="51" cy="50" r="5" fill="#c72c3a" stroke="#fffdf7" stroke-width="1.5"/>
-                <!-- Boots -->
                 <ellipse cx="24" cy="72" rx="6" ry="3.5" fill="#5c3518"/>
                 <ellipse cx="40" cy="72" rx="6" ry="3.5" fill="#5c3518"/>
               </svg>
@@ -313,15 +324,82 @@
           <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Wheel 🎡</button>
         </div>
       </div>
-      <div id="p-play" class="panel-card hidden" style="text-align:center;">
-        <div id="p-info" style="font-weight:800; color:var(--gold-bright); margin-bottom:6px;"></div>
-        <div id="p-phase" style="font-size:0.9rem; color:var(--cream-muted); margin-bottom:10px;">Tap Spin to send a spin to the TV!</div>
-        <button id="btn-p-spin" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-bottom:12px;">🎡 SPIN WHEEL ON TV</button>
-        <div id="p-alpha" class="alpha-grid" style="grid-template-columns:repeat(6, 1fr);"></div>
+      <div id="p-play" class="panel-card hidden">
+        <div class="phone-topbar">
+          <div id="p-info" style="font-weight:800; color:var(--gold-bright);"></div>
+          <div>
+            <button id="btn-p-host-toggle" class="btn btn-outline btn-sm" type="button">🎙️ I'm the Host</button>
+            <span id="p-host-taken" class="host-lock-note hidden"></span>
+          </div>
+        </div>
+
+        <!-- Spoiler-Free Player Controls -->
+        <div id="p-player-panel" style="text-align:center;">
+          <div id="p-phase" style="font-size:0.9rem; color:var(--cream-muted); margin-bottom:10px;">Tap Spin to send a spin to the TV!</div>
+          <button id="btn-p-spin" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-bottom:8px;">🎡 SPIN WHEEL ON TV</button>
+          <button id="btn-p-solve-open" class="btn btn-green" type="button" style="width:100%; margin-bottom:10px;">✓ Solve Puzzle</button>
+          <div id="p-solve-form" class="hidden" style="margin-bottom:12px; display:flex; flex-direction:column; gap:8px;">
+            <input id="p-solve-input" class="text-input" placeholder="Type your puzzle guess..." maxlength="60" style="text-align:center; font-weight:800; text-transform:uppercase;" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button id="btn-p-solve-send" class="btn btn-green btn-sm" type="button">Send Guess</button>
+              <button id="btn-p-solve-cancel" class="btn btn-outline btn-sm" type="button">Cancel</button>
+            </div>
+          </div>
+          <div id="p-alpha" class="alpha-grid" style="grid-template-columns:repeat(6, 1fr);"></div>
+        </div>
+
+        <!-- Secret Host Phone Panel -->
+        <div id="p-host-panel" class="hidden">
+          <div id="ph-meta" style="font-size:0.86rem; font-weight:800; color:var(--cream-muted); text-align:center; margin-bottom:6px;">Puzzle 1 / 15 • Round Pot: $0</div>
+          <div class="secret-answer-card">
+            <div class="secret-answer-lbl">Secret Full Puzzle Answer</div>
+            <div id="ph-cat" style="font-size:0.78rem; color:var(--cream-muted); margin-bottom:2px;">Category</div>
+            <div id="ph-answer" class="secret-answer-text">Waiting...</div>
+          </div>
+          <div id="ph-pending-solve" class="pending-solve-card hidden">
+            <div id="ph-pending-text" style="font-weight:800; font-size:0.95rem; color:#fff; margin-bottom:6px;"></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button id="btn-ph-pend-accept" class="btn btn-green btn-sm" type="button">✓ Accept Solve</button>
+              <button id="btn-ph-pend-reject" class="btn btn-crimson btn-sm" type="button">✗ Reject Solve</button>
+            </div>
+          </div>
+          <button id="btn-ph-spin" class="btn btn-gold btn-lg" type="button" style="width:100%;">🎡 Spin Wheel</button>
+          <div class="host-grid-2">
+            <button id="btn-ph-toggle-view" class="btn btn-outline btn-sm" type="button">🧩 Wheel / Board</button>
+            <button id="btn-ph-reveal-all" class="btn btn-outline btn-sm" type="button">👁 Reveal Puzzle</button>
+          </div>
+          <div class="host-grid-2">
+            <button id="btn-ph-accept" class="btn btn-green btn-sm" type="button">✓ Approve Solve</button>
+            <button id="btn-ph-reject" class="btn btn-crimson btn-sm" type="button">✗ Reject Solve</button>
+          </div>
+          <div class="host-grid-2">
+            <button id="btn-ph-next-turn" class="btn btn-outline btn-sm" type="button">⇄ Next Player</button>
+            <button id="btn-ph-next-puzzle" class="btn btn-gold btn-sm" type="button">Next Puzzle →</button>
+          </div>
+        </div>
       </div>
     </main>
   </div>
 
+  <!-- Solve Puzzle Modal -->
+  <div id="solve-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Solve the Puzzle</h2>
+      <div id="solve-meta" style="font-size:0.88rem; color:var(--cream-muted); margin-bottom:10px;"></div>
+      <input id="solve-input" class="text-input" placeholder="Type guess (or leave blank if spoken aloud)" maxlength="60" style="text-align:center; font-weight:800; text-transform:uppercase;" />
+      <div id="solve-status-msg" class="solve-status-msg"></div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-solve-check" class="btn btn-gold" type="button">Check Guess</button>
+        <button id="btn-solve-cancel" class="btn btn-outline" type="button">Cancel</button>
+      </div>
+      <div class="solve-override-row">
+        <button id="btn-solve-accept" class="btn btn-green btn-sm" type="button">✓ Accept Solve</button>
+        <button id="btn-solve-reject" class="btn btn-crimson btn-sm" type="button">✗ Reject Solve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Modal -->
   <div id="lobby-modal" class="modal-backdrop hidden">
     <div class="modal-card compact" style="text-align:center;">
       <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Wheel Phone Controller</h2>
@@ -364,17 +442,58 @@
 
     let phase = "spin";
     let pIdx = 0, guessed = new Set(), angle = 0, spinning = false, currentWedge = null, turn = 0;
+    let roundPot = 0;
+    let pendingSolve = null;
+    let hostPhoneId = null, hostPhoneName = "";
     let phaseTimer = null;
     let revealTimers = [];
     let pendingReveal = new Set();
     let vowelMode = false;
-    let feedbackText = "Pick a consonant on the board — vowels cost $250!";
-    let feedbackType = "";
     let teams = [
       { id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, free: 0 },
       { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, free: 0 }
     ];
     let host = null;
+
+    function normalizePhrase(s) {
+      return String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    }
+
+    function sendHostState() {
+      if (!host || !hostPhoneId) return;
+      const p = PUZZLES[pIdx];
+      host.send(hostPhoneId, {
+        type: "HOST_STATE",
+        pIdx,
+        total: PUZZLES.length,
+        cat: p.cat,
+        answer: p.text,
+        phase,
+        wedge: currentWedge ? currentWedge.label : null,
+        turnName: teams[turn].name,
+        turnAvatar: teams[turn].avatar,
+        roundPot,
+        guessed: Array.from(guessed),
+        pendingSolve: pendingSolve ? { name: pendingSolve.name, avatar: pendingSolve.avatar, guess: pendingSolve.guess } : null,
+        teams: teams.map((t) => ({ name: t.name, avatar: t.avatar, score: t.score }))
+      });
+    }
+
+    function updateHostBadge() {
+      const b = document.getElementById("host-phone-badge");
+      if (!b) return;
+      if (hostPhoneId) {
+        b.textContent = `🎙️ Host: ${hostPhoneName}`;
+        b.classList.remove("hidden");
+      } else {
+        b.classList.add("hidden");
+      }
+    }
+
+    function broadcastHostStatus() {
+      if (host) host.broadcast({ type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+      updateHostBadge();
+    }
 
     function clearPhaseTimer() {
       if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; }
@@ -394,7 +513,6 @@
         renderAll();
         return;
       }
-      // Sort matching tiles left-to-right, top-to-bottom
       tiles.sort((a, b) => {
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         if (Math.abs(ra.top - rb.top) > 12) return ra.top - rb.top;
@@ -412,7 +530,6 @@
       const wr = wrap.getBoundingClientRect();
       const elfW = elf.offsetWidth || 56, elfH = elf.offsetHeight || 68;
 
-      // Start from left edge of the board
       elf.style.transition = "none";
       elf.style.transform = `translate3d(${-elfW}px, ${Math.max(8, wr.height * 0.3)}px, 0)`;
       elf.classList.add("visible");
@@ -457,8 +574,6 @@
     }
 
     function setFeedback(msg, type = "") {
-      feedbackText = msg;
-      feedbackType = type;
       const el = document.getElementById("feedback-banner");
       if (!el) return;
       el.textContent = msg;
@@ -519,7 +634,6 @@
       const step = (Math.PI * 2) / WEDGES.length;
       ctx.clearRect(0, 0, LOGICAL_WHEEL, LOGICAL_WHEEL);
 
-      // Outer gold bezel
       ctx.beginPath();
       ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
       ctx.fillStyle = "#b8841c";
@@ -528,7 +642,6 @@
       ctx.strokeStyle = "#fff3c4";
       ctx.stroke();
 
-      // Wedges
       WEDGES.forEach((w, i) => {
         const a0 = angle + i * step, a1 = a0 + step;
         ctx.beginPath();
@@ -541,7 +654,6 @@
         ctx.strokeStyle = "#f8e1a2";
         ctx.stroke();
 
-        // Radial label
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(a0 + step / 2);
@@ -553,7 +665,6 @@
         ctx.restore();
       });
 
-      // Gold pegs around rim
       for (let i = 0; i < WEDGES.length; i++) {
         const pa = angle + i * step;
         const px = cx + Math.cos(pa) * r;
@@ -567,7 +678,6 @@
         ctx.stroke();
       }
 
-      // Center crest hub
       ctx.beginPath();
       ctx.arc(cx, cy, 42, 0, Math.PI * 2);
       ctx.fillStyle = "#dfc075";
@@ -678,6 +788,7 @@
         if (!VOWELS.has(ch)) {
           const earned = count * mult;
           teams[turn].score += earned;
+          roundPot += earned;
           setFeedback(`${count} ${ch}'s found! +$${earned} for ${teams[turn].name}!`, "win");
           SF.toast(`${count} ${ch}'s found (+$${earned})!`);
         } else {
@@ -720,15 +831,83 @@
       else if (firstVowel) SF.setFocus(firstVowel);
     }
 
-    function solvePuzzle() {
+    function openSolveModal(prefillName = "", prefillGuess = "") {
+      const modal = document.getElementById("solve-modal");
+      const meta = document.getElementById("solve-meta");
+      const inp = document.getElementById("solve-input");
+      const msg = document.getElementById("solve-status-msg");
+      const bonus = Math.max(1000, roundPot);
+      meta.textContent = `${prefillName || teams[turn].name} • Round Pot Bonus: $${bonus} (min $1,000)`;
+      inp.value = prefillGuess || "";
+      msg.className = "solve-status-msg";
+      msg.textContent = prefillGuess ? `Submitted guess: "${prefillGuess}" — Host can accept or reject!` : "Type your guess or say it aloud for the host to approve.";
+      modal.classList.remove("hidden");
+      setTimeout(() => { try { inp.focus(); } catch (_) {} }, 60);
+    }
+
+    function closeSolveModal() {
+      SF.closeModal(document.getElementById("solve-modal"));
+    }
+
+    function acceptSolve(solverLabel = "") {
       clearPhaseTimer();
       clearElfReveal();
+      closeSolveModal();
+      const bonus = Math.max(1000, roundPot);
       PUZZLES[pIdx].text.split("").forEach((c) => { if (/[A-Z]/.test(c)) guessed.add(c); });
-      teams[turn].score += 500;
+      teams[turn].score += bonus;
+      roundPot = 0;
+      pendingSolve = null;
       SF.Sound.wheelSolve();
       SF.launchConfetti(180, true);
-      setFeedback(`🎉 ${teams[turn].name} solved it for +$500!`, "win");
-      SF.toast(`${teams[turn].name} solved it (+$500)!`);
+      const who = solverLabel || teams[turn].name;
+      setFeedback(`🎉 ${who} solved it for +$${bonus}!`, "win");
+      SF.toast(`${who} solved it (+$${bonus})!`);
+      if (host) host.broadcast({ type: "USED", used: Array.from(guessed) });
+      if (phase !== "guess") setPhase("guess", "btn-next-phrase");
+      else { renderAll(); setTimeout(() => SF.setFocus(document.getElementById("btn-next-phrase")), 60); }
+    }
+
+    function rejectSolve(guessText = "") {
+      clearPhaseTimer();
+      closeSolveModal();
+      SF.Sound.wrong();
+      pendingSolve = null;
+      const prev = teams[turn].name;
+      turn = (turn + 1) % teams.length;
+      currentWedge = null;
+      const label = guessText ? `"${guessText}" is not correct!` : "Not quite!";
+      setFeedback(`${label} Turn passes from ${prev} to ${teams[turn].name}.`, "miss");
+      SF.toast(`${label} ${teams[turn].name} spins next.`);
+      flashReadout(`${teams[turn].name} — Tap SPIN!`);
+      setPhase("spin", "btn-spin");
+    }
+
+    function checkSolveGuess(rawGuess, fromName = "") {
+      const guess = String(rawGuess || "").trim();
+      if (!guess) {
+        const msg = document.getElementById("solve-status-msg");
+        msg.className = "solve-status-msg";
+        msg.textContent = "No text entered — use Accept Solve or Reject Solve below!";
+        return;
+      }
+      const normGuess = normalizePhrase(guess);
+      const normAns = normalizePhrase(PUZZLES[pIdx].text);
+      if (normGuess && normGuess === normAns) {
+        acceptSolve(fromName || teams[turn].name);
+      } else {
+        rejectSolve(guess);
+      }
+    }
+
+    function revealFullPuzzle() {
+      clearPhaseTimer();
+      clearElfReveal();
+      closeSolveModal();
+      pendingSolve = null;
+      PUZZLES[pIdx].text.split("").forEach((c) => { if (/[A-Z]/.test(c)) guessed.add(c); });
+      SF.Sound.chime();
+      setFeedback(`Puzzle revealed: ${PUZZLES[pIdx].text}`, "");
       if (host) host.broadcast({ type: "USED", used: Array.from(guessed) });
       if (phase !== "guess") setPhase("guess", "btn-next-phrase");
       else { renderAll(); setTimeout(() => SF.setFocus(document.getElementById("btn-next-phrase")), 60); }
@@ -737,9 +916,12 @@
     function nextPuzzle() {
       clearPhaseTimer();
       clearElfReveal();
+      closeSolveModal();
       pIdx = (pIdx + 1) % PUZZLES.length;
       guessed = new Set();
       currentWedge = null;
+      roundPot = 0;
+      pendingSolve = null;
       vowelMode = false;
       flashReadout("Tap SPIN!");
       setFeedback("Pick a consonant on the board — vowels cost $250!", "");
@@ -757,11 +939,11 @@
 
       const sv = document.getElementById("spin-value-badge");
       if (currentWedge && typeof currentWedge.val === "number") {
-        sv.textContent = `Playing for ${currentWedge.label}`;
+        sv.textContent = `Playing for ${currentWedge.label} • Pot: $${roundPot}`;
       } else if (currentWedge && currentWedge.val === "FREE") {
-        sv.textContent = "FREE SPIN • Pick a Letter";
+        sv.textContent = `FREE SPIN • Pot: $${roundPot}`;
       } else {
-        sv.textContent = "Ready to Guess • Spin for Value";
+        sv.textContent = `Round Pot: $${roundPot} • Spin for Value`;
       }
 
       const board = document.getElementById("phrase-board");
@@ -784,6 +966,21 @@
         <div class="score-left"><span style="font-size:1.75rem;">${t.avatar}</span><div><div style="font-weight:800;">${SF.escapeHtml(t.name)}</div><div style="font-size:0.74rem; color:var(--gold);">${i === turn ? "● Active Turn" : "Waiting"}${t.free ? ` • ${t.free} Free Spin` : ""}</div></div></div>
         <div class="score-value">$${t.score}</div>
       </div>`).join("");
+
+      sendHostState();
+    }
+
+    function renderHostPhoneState(st) {
+      document.getElementById("ph-meta").textContent = `Puzzle ${st.pIdx + 1} / ${st.total} • ${st.phase === "spin" ? "Spin View" : "Board View"} • Pot: $${st.roundPot}`;
+      document.getElementById("ph-cat").textContent = st.cat || "";
+      document.getElementById("ph-answer").textContent = st.answer || "";
+      const pendCard = document.getElementById("ph-pending-solve");
+      if (st.pendingSolve) {
+        document.getElementById("ph-pending-text").textContent = `${st.pendingSolve.avatar} ${st.pendingSolve.name} guessed: "${st.pendingSolve.guess}"`;
+        pendCard.classList.remove("hidden");
+      } else {
+        pendCard.classList.add("hidden");
+      }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -794,19 +991,63 @@
         document.getElementById("phone-view").classList.remove("hidden");
         document.getElementById("p-room").value = roomParam.toUpperCase();
         let myAv = "🎅";
+        let myPeerId = null;
+        let isHost = false;
+        let currentHostId = null;
+        let currentHostName = "";
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+
+        function updatePhoneModeUI() {
+          const toggleBtn = document.getElementById("btn-p-host-toggle");
+          const taken = document.getElementById("p-host-taken");
+          const playerPanel = document.getElementById("p-player-panel");
+          const hostPanel = document.getElementById("p-host-panel");
+          isHost = !!(myPeerId && currentHostId === myPeerId);
+          if (isHost) {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.textContent = "Switch back to Player";
+            taken.classList.add("hidden");
+            playerPanel.classList.add("hidden");
+            hostPanel.classList.remove("hidden");
+          } else if (currentHostId) {
+            toggleBtn.classList.add("hidden");
+            taken.textContent = `Host view active on ${currentHostName || "another"}'s phone`;
+            taken.classList.remove("hidden");
+            playerPanel.classList.remove("hidden");
+            hostPanel.classList.add("hidden");
+          } else {
+            toggleBtn.classList.remove("hidden");
+            toggleBtn.textContent = "🎙️ I'm the Host";
+            taken.classList.add("hidden");
+            playerPanel.classList.remove("hidden");
+            hostPanel.classList.add("hidden");
+          }
+        }
+
         const client = SFRoom.createClient("wheel", {
           onError: (e) => document.getElementById("p-status").textContent = e,
-          onOpen: () => {
+          onOpen: (id) => {
+            myPeerId = id;
             document.getElementById("p-join").classList.add("hidden");
             document.getElementById("p-play").classList.remove("hidden");
             document.getElementById("p-info").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
             const pa = document.getElementById("p-alpha");
             pa.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) => `<button class="alpha-btn" type="button" data-pch="${ch}">${ch}</button>`).join("");
             pa.querySelectorAll("[data-pch]").forEach((b) => b.addEventListener("click", () => { SFRoom.vibrate(25); client.send({ type: "LETTER", ch: b.dataset.pch }); }));
+            updatePhoneModeUI();
           },
           onMessage: (m) => {
             if (!m) return;
+            if (m.type === "HOST_STATUS") {
+              currentHostId = m.hostId || null;
+              currentHostName = m.hostName || "";
+              updatePhoneModeUI();
+              return;
+            }
+            if (m.type === "HOST_STATE") {
+              renderHostPhoneState(m);
+              return;
+            }
             if (m.type === "USED") {
               document.querySelectorAll("[data-pch]").forEach((b) => b.classList.toggle("used", m.used.includes(b.dataset.pch)));
             }
@@ -818,8 +1059,43 @@
             }
           }
         });
+
         document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
         document.getElementById("btn-p-spin").addEventListener("click", () => { SFRoom.vibrate([40, 20, 40]); client.send({ type: "SPIN" }); });
+        document.getElementById("btn-p-host-toggle").addEventListener("click", () => {
+          SFRoom.vibrate(25);
+          if (isHost) client.send({ type: "HOST_RELEASE" });
+          else client.send({ type: "HOST_CLAIM" });
+        });
+
+        // Player phone solve form
+        const solveForm = document.getElementById("p-solve-form");
+        const solveInp = document.getElementById("p-solve-input");
+        document.getElementById("btn-p-solve-open").addEventListener("click", () => {
+          solveForm.classList.remove("hidden");
+          solveInp.value = "";
+          solveInp.focus();
+        });
+        document.getElementById("btn-p-solve-cancel").addEventListener("click", () => solveForm.classList.add("hidden"));
+        document.getElementById("btn-p-solve-send").addEventListener("click", () => {
+          const guess = solveInp.value.trim();
+          if (!guess) return;
+          SFRoom.vibrate(35);
+          client.send({ type: "SOLVE_GUESS", guess });
+          solveForm.classList.add("hidden");
+          SF.toast("Guess sent to TV!");
+        });
+
+        // Host phone controls
+        document.getElementById("btn-ph-spin").addEventListener("click", () => { SFRoom.vibrate([40, 20, 40]); client.send({ type: "HOST_SPIN" }); });
+        document.getElementById("btn-ph-toggle-view").addEventListener("click", () => client.send({ type: "HOST_TOGGLE_VIEW" }));
+        document.getElementById("btn-ph-reveal-all").addEventListener("click", () => client.send({ type: "HOST_REVEAL_ALL" }));
+        document.getElementById("btn-ph-accept").addEventListener("click", () => { SFRoom.vibrate([30, 20, 30]); client.send({ type: "HOST_SOLVE_ACCEPT" }); });
+        document.getElementById("btn-ph-reject").addEventListener("click", () => { SFRoom.vibrate(40); client.send({ type: "HOST_SOLVE_REJECT" }); });
+        document.getElementById("btn-ph-pend-accept").addEventListener("click", () => { SFRoom.vibrate([30, 20, 30]); client.send({ type: "HOST_SOLVE_ACCEPT" }); });
+        document.getElementById("btn-ph-pend-reject").addEventListener("click", () => { SFRoom.vibrate(40); client.send({ type: "HOST_SOLVE_REJECT" }); });
+        document.getElementById("btn-ph-next-turn").addEventListener("click", () => client.send({ type: "HOST_NEXT_TURN" }));
+        document.getElementById("btn-ph-next-puzzle").addEventListener("click", () => client.send({ type: "HOST_NEXT_PUZZLE" }));
         return;
       }
 
@@ -833,13 +1109,75 @@
           document.getElementById("lobby-status").textContent = msg;
           document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : "");
         },
+        onConnect(id) {
+          host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+          host.send(id, { type: "USED", used: Array.from(guessed) });
+          host.send(id, { type: "PHASE", phase, wedge: currentWedge ? currentWedge.label : null, turn: teams[turn].name });
+        },
         onPlayers(list) {
           document.getElementById("player-count").textContent = list.length;
-          document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => {
+            const isH = hostPhoneId && p.id === hostPhoneId;
+            return `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}${isH ? " 🎙️" : ""}</span>`;
+          }).join("");
+          if (hostPhoneId && !list.some((p) => p.id === hostPhoneId)) {
+            hostPhoneId = null; hostPhoneName = "";
+            broadcastHostStatus();
+          }
         },
-        onMessage(id, msg) {
-          if (msg && msg.type === "SPIN") spinWheel();
-          if (msg && msg.type === "LETTER" && msg.ch) guessLetter(msg.ch);
+        onMessage(id, msg, player) {
+          if (!msg) return;
+          if (msg.type === "JOIN") {
+            host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            return;
+          }
+          if (msg.type === "HOST_CLAIM") {
+            if (!hostPhoneId || hostPhoneId === id) {
+              hostPhoneId = id;
+              hostPhoneName = (player && player.name) ? player.name : "Host";
+              broadcastHostStatus();
+              sendHostState();
+              SF.toast(`🎙️ ${hostPhoneName} is hosting from their phone`);
+            } else {
+              host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            }
+            return;
+          }
+          if (msg.type === "HOST_RELEASE" && hostPhoneId === id) {
+            hostPhoneId = null; hostPhoneName = "";
+            broadcastHostStatus();
+            SF.toast("Host Phone released — Couch mode active");
+            return;
+          }
+          if (id === hostPhoneId) {
+            if (msg.type === "HOST_SPIN") { spinWheel(); return; }
+            if (msg.type === "HOST_TOGGLE_VIEW") { setPhase(phase === "spin" ? "guess" : "spin"); return; }
+            if (msg.type === "HOST_REVEAL_ALL") { revealFullPuzzle(); return; }
+            if (msg.type === "HOST_SOLVE_ACCEPT") { acceptSolve(pendingSolve ? pendingSolve.name : ""); return; }
+            if (msg.type === "HOST_SOLVE_REJECT") { rejectSolve(pendingSolve ? pendingSolve.guess : ""); return; }
+            if (msg.type === "HOST_NEXT_TURN") {
+              clearPhaseTimer(); turn = (turn + 1) % teams.length;
+              flashReadout(`${teams[turn].name} — Tap SPIN!`); renderAll(); return;
+            }
+            if (msg.type === "HOST_NEXT_PUZZLE") { nextPuzzle(); return; }
+          }
+          if (msg.type === "SPIN") spinWheel();
+          if (msg.type === "LETTER" && msg.ch) guessLetter(msg.ch);
+          if (msg.type === "SOLVE_GUESS" && msg.guess) {
+            const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
+            const who = tgt ? tgt.displayLabel : (player ? player.name : teams[turn].name);
+            const tIdx = tgt && tgt.entry ? teams.findIndex((t) => t.id === tgt.entry.id) : -1;
+            if (tIdx >= 0) turn = tIdx;
+            const normG = normalizePhrase(msg.guess);
+            const normA = normalizePhrase(PUZZLES[pIdx].text);
+            if (normG && normG === normA) {
+              acceptSolve(who);
+            } else {
+              pendingSolve = { id, name: who, avatar: tgt ? tgt.avatar : (player ? player.avatar : "🎤"), guess: msg.guess };
+              openSolveModal(who, msg.guess);
+              sendHostState();
+            }
+          }
         }
       });
       host.start();
@@ -861,8 +1199,16 @@
       document.getElementById("btn-spin").addEventListener("click", spinWheel);
       document.getElementById("btn-spin-vowel").addEventListener("click", openVowelPurchase);
       document.getElementById("btn-buy-vowel").addEventListener("click", openVowelPurchase);
-      document.getElementById("btn-spin-solve").addEventListener("click", solvePuzzle);
-      document.getElementById("btn-solve").addEventListener("click", solvePuzzle);
+      document.getElementById("btn-spin-solve").addEventListener("click", () => openSolveModal());
+      document.getElementById("btn-solve").addEventListener("click", () => openSolveModal());
+      document.getElementById("btn-solve-check").addEventListener("click", () => checkSolveGuess(document.getElementById("solve-input").value));
+      document.getElementById("btn-solve-cancel").addEventListener("click", () => { pendingSolve = null; closeSolveModal(); sendHostState(); });
+      document.getElementById("btn-solve-accept").addEventListener("click", () => acceptSolve(pendingSolve ? pendingSolve.name : ""));
+      document.getElementById("btn-solve-reject").addEventListener("click", () => rejectSolve(pendingSolve ? pendingSolve.guess : document.getElementById("solve-input").value.trim()));
+      document.getElementById("solve-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); checkSolveGuess(e.target.value); }
+      });
+
       document.getElementById("btn-spin-next-turn").addEventListener("click", () => {
         clearPhaseTimer();
         turn = (turn + 1) % teams.length;
