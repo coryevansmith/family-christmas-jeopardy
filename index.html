@@ -34,6 +34,28 @@
     }
     .app-shell { position: relative; z-index: 10; min-height: 100vh; display: flex; flex-direction: column; padding: 18px 16px 24px; max-width: 1520px; margin: 0 auto; }
     .hidden { display: none !important; }
+
+    /* High-visibility Android TV D-pad focus ring */
+    .tv-focus, :focus-visible {
+      outline: 4px solid #ffdf7e !important;
+      outline-offset: 3px !important;
+      box-shadow: 0 0 0 4px rgba(255, 223, 126, 0.48), 0 0 28px rgba(255, 223, 126, 0.85), 0 12px 30px rgba(0, 0, 0, 0.65) !important;
+      transform: scale(1.045) !important;
+      position: relative !important;
+      z-index: 30 !important;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, outline-color 0.12s ease !important;
+    }
+    .tile-cell.tv-focus {
+      background: linear-gradient(160deg, #257a59 0%, #144d37 100%) !important;
+      border-color: #fff6d1 !important;
+      color: #ffffff !important;
+      transform: scale(1.06) !important;
+    }
+    input.tv-focus, select.tv-focus {
+      transform: scale(1.02) !important;
+      background: rgba(15, 45, 32, 0.92) !important;
+    }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 12px;
       padding: 10px 16px; font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; cursor: pointer;
@@ -164,12 +186,12 @@
     <section id="welcome-view" class="welcome-screen">
       <div class="welcome-badge">🎄 Holiday Game Night Edition</div>
       <h1 class="welcome-title">Family Christmas Jeopardy</h1>
-      <p class="welcome-subtitle">Six festive categories, 30 trivia clues for kids &amp; adults, two hidden Daily Doubles, and Final Jeopardy. Play right on the couch or pair phones as live buzzers!</p>
+      <p class="welcome-subtitle">Six festive categories, 30 trivia clues for kids &amp; adults, two hidden Daily Doubles, and Final Jeopardy. Use your TV remote D-pad, mouse, or pair phones as live buzzers!</p>
       <div class="mode-grid">
         <div class="mode-card">
           <div class="mode-icon">📺</div>
           <h2>Host TV Mode</h2>
-          <p>Big living-room board with sound effects, falling snow, editable scoreboard, and an optional QR room code for live phone buzzers. Works 100% offline too.</p>
+          <p>Big living-room board with D-pad navigation, sound effects, falling snow, editable scoreboard, and an optional QR room code for live phone buzzers.</p>
           <button id="btn-start-host" class="btn btn-gold btn-lg" type="button">Start TV Board</button>
         </div>
         <div class="mode-card">
@@ -180,7 +202,7 @@
         </div>
       </div>
       <div class="welcome-footer">
-        <button id="btn-welcome-help" class="btn btn-outline btn-sm" type="button">ℹ️ Phone Setup &amp; Browser Tip</button>
+        <button id="btn-welcome-help" class="btn btn-outline btn-sm" type="button">ℹ️ TV Remote &amp; Phone Setup</button>
         <button id="btn-welcome-audio" class="btn btn-outline btn-sm" type="button">🔊 Sound: On</button>
       </div>
     </section>
@@ -208,7 +230,7 @@
       <div class="board-wrap">
         <div class="board-scroll"><div id="jeopardy-board" class="board-grid"></div></div>
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:4px;">
-          <span style="font-size:0.84rem; color:var(--cream-muted); font-weight:700;">SCOREBOARD <span style="opacity:0.75; font-weight:500;">(Click any name to edit)</span></span>
+          <span style="font-size:0.84rem; color:var(--cream-muted); font-weight:700;">SCOREBOARD <span style="opacity:0.75; font-weight:500;">(Arrows to move • OK/Enter to select • Back/Esc to close)</span></span>
           <div style="display:flex; gap:8px; align-items:center;">
             <span id="tiles-remaining-label" style="font-size:0.84rem; color:var(--gold); font-weight:700;">30 clues left</span>
             <button id="btn-add-team" class="btn btn-outline btn-sm" type="button">+ Add Team</button>
@@ -387,11 +409,12 @@
 
   <div id="help-modal" class="modal-backdrop hidden">
     <div class="modal-card compact">
-      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px;">🎄 Quick Hosting &amp; Phone Setup</h2>
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px;">🎄 TV Remote &amp; Phone Setup</h2>
       <ul style="color:var(--cream); line-height:1.65; padding-left:20px; margin:0 0 16px; font-size:0.96rem;">
+        <li><strong>TV Remote D-Pad:</strong> Use <strong>Up / Down / Left / Right</strong> to jump between unanswered tiles, header controls, and modal buttons. Press <strong>OK / Enter</strong> to select, and <strong>Back / Esc</strong> to close modals.</li>
         <li><strong>Couch Mode:</strong> Tap any dollar tile, read the clue aloud, and click a team's <strong>+</strong> or <strong>−</strong> button right inside the clue modal.</li>
         <li><strong>Phone Buzzers:</strong> Tap the <strong>Room</strong> pill in the header to display the QR code and 4-letter code. Phones scan over HTTPS to buzz in live with vibration!</li>
-        <li><strong>Shortcuts:</strong> Press <code>Esc</code> to close a modal or <code>Space</code> to reveal the answer on an open clue.</li>
+        <li><strong>Keyboard Shortcut:</strong> Press <code>Space</code> to reveal the answer on an open clue.</li>
       </ul>
       <div style="text-align:right;"><button id="btn-close-help" class="btn btn-gold" type="button">Got It!</button></div>
     </div>
@@ -415,261 +438,63 @@
       "use strict";
       const CATEGORIES = [
         {
-          id: "movies",
-          title: "Christmas Movies",
+          id: "movies", title: "Christmas Movies",
           clues: [
-            {
-              value: 100,
-              q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?",
-              a: "Kevin (McCallister)",
-              correctChoice: "Kevin",
-              choices: ["Kevin", "Buddy", "Ralphie", "Charlie"]
-            },
-            {
-              value: 200,
-              q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?",
-              a: "Candy, candy canes, candy corns, and syrup",
-              correctChoice: "Candy, candy canes, candy corns, and syrup",
-              choices: [
-                "Cookies, cocoa, frosting, and sugar",
-                "Candy, candy canes, candy corns, and syrup",
-                "Peppermint, waffles, fudge, and milk",
-                "Gingerbread, gumdrops, pie, and honey"
-              ]
-            },
-            {
-              value: 300,
-              q: "In 'How the Grinch Stole Christmas,' what is the name of the Grinch's loyal dog?",
-              a: "Max",
-              correctChoice: "Max",
-              choices: ["Zero", "Snoopy", "Max", "Buddy"]
-            },
-            {
-              value: 400,
-              q: "In 'The Polar Express,' what is the 'first gift of Christmas' chosen by the boy?",
-              a: "A silver sleigh bell",
-              correctChoice: "A silver sleigh bell",
-              choices: ["A golden ticket", "A silver sleigh bell", "A wooden train", "A snow globe"]
-            },
-            {
-              value: 500,
-              q: "In the 1983 classic 'A Christmas Story,' what famous brand of BB gun does Ralphie desperately want for Christmas?",
-              a: "Red Ryder (Carbine-Action 200-Shot Range Model Air Rifle)",
-              correctChoice: "Red Ryder",
-              choices: ["Daisy Buckhorn", "Red Ryder", "Winchester Scout", "Crossman Ranger"]
-            }
+            { value: 100, q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?", a: "Kevin (McCallister)", correctChoice: "Kevin", choices: ["Kevin", "Buddy", "Ralphie", "Charlie"] },
+            { value: 200, q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?", a: "Candy, candy canes, candy corns, and syrup", correctChoice: "Candy, candy canes, candy corns, and syrup", choices: ["Cookies, cocoa, frosting, and sugar", "Candy, candy canes, candy corns, and syrup", "Peppermint, waffles, fudge, and milk", "Gingerbread, gumdrops, pie, and honey"] },
+            { value: 300, q: "In 'How the Grinch Stole Christmas,' what is the name of the Grinch's loyal dog?", a: "Max", correctChoice: "Max", choices: ["Zero", "Snoopy", "Max", "Buddy"] },
+            { value: 400, q: "In 'The Polar Express,' what is the 'first gift of Christmas' chosen by the boy?", a: "A silver sleigh bell", correctChoice: "A silver sleigh bell", choices: ["A golden ticket", "A silver sleigh bell", "A wooden train", "A snow globe"] },
+            { value: 500, q: "In the 1983 classic 'A Christmas Story,' what famous brand of BB gun does Ralphie desperately want for Christmas?", a: "Red Ryder (Carbine-Action 200-Shot Range Model Air Rifle)", correctChoice: "Red Ryder", choices: ["Daisy Buckhorn", "Red Ryder", "Winchester Scout", "Crossman Ranger"] }
           ]
         },
         {
-          id: "myths",
-          title: "True or False: Holiday Myths",
+          id: "myths", title: "True or False: Holiday Myths",
           clues: [
-            {
-              value: 100,
-              q: "True or False: Rudolph was one of the original reindeer listed in the 1823 poem 'Twas the Night Before Christmas.'",
-              a: "False! Rudolph was created in 1939 by copywriter Robert L. May for a Montgomery Ward department store booklet.",
-              correctChoice: "False",
-              choices: ["True", "False"]
-            },
-            {
-              value: 200,
-              q: "True or False: The classic song 'Jingle Bells' was originally written for Thanksgiving, not Christmas.",
-              a: "True! James Lord Pierpont wrote it in 1857, originally titled 'The One Horse Open Sleigh,' for a Thanksgiving program.",
-              correctChoice: "True",
-              choices: ["True", "False"]
-            },
-            {
-              value: 300,
-              dailyDouble: true,
-              q: "True or False: The bright red part of a poinsettia plant is actually its flower petals.",
-              a: "False! Those colorful red parts are modified leaves called bracts—the real flowers are the tiny yellow buds in the center.",
-              correctChoice: "False",
-              choices: ["True", "False"]
-            },
-            {
-              value: 400,
-              q: "True or False: Poinsettias are native to Mexico and were named after Joel Roberts Poinsett, the first U.S. minister to Mexico.",
-              a: "True! In Mexico, the plant is called Flor de Nochebuena ('Christmas Eve flower').",
-              correctChoice: "True",
-              choices: ["True", "False"]
-            },
-            {
-              value: 500,
-              q: "True or False: Unlike most other deer species, both male AND female reindeer grow antlers.",
-              a: "True! Males shed theirs in late fall while females keep them through winter—so Santa's sleigh team is scientifically most likely female!",
-              correctChoice: "True",
-              choices: ["True", "False"]
-            }
+            { value: 100, q: "True or False: Rudolph was one of the original reindeer listed in the 1823 poem 'Twas the Night Before Christmas.'", a: "False! Rudolph was created in 1939 by copywriter Robert L. May for a Montgomery Ward department store booklet.", correctChoice: "False", choices: ["True", "False"] },
+            { value: 200, q: "True or False: The classic song 'Jingle Bells' was originally written for Thanksgiving, not Christmas.", a: "True! James Lord Pierpont wrote it in 1857, originally titled 'The One Horse Open Sleigh,' for a Thanksgiving program.", correctChoice: "True", choices: ["True", "False"] },
+            { value: 300, dailyDouble: true, q: "True or False: The bright red part of a poinsettia plant is actually its flower petals.", a: "False! Those colorful red parts are modified leaves called bracts—the real flowers are the tiny yellow buds in the center.", correctChoice: "False", choices: ["True", "False"] },
+            { value: 400, q: "True or False: Poinsettias are native to Mexico and were named after Joel Roberts Poinsett, the first U.S. minister to Mexico.", a: "True! In Mexico, the plant is called Flor de Nochebuena ('Christmas Eve flower').", correctChoice: "True", choices: ["True", "False"] },
+            { value: 500, q: "True or False: Unlike most other deer species, both male AND female reindeer grow antlers.", a: "True! Males shed theirs in late fall while females keep them through winter—so Santa's sleigh team is scientifically most likely female!", correctChoice: "True", choices: ["True", "False"] }
           ]
         },
         {
-          id: "disney",
-          title: "Disney & Animated Favorites",
+          id: "disney", title: "Disney & Animated Favorites",
           clues: [
-            {
-              value: 100,
-              q: "In Disney's 'Frozen,' what is the name of the friendly snowman who loves warm hugs?",
-              a: "Olaf",
-              correctChoice: "Olaf",
-              choices: ["Sven", "Olaf", "Kristoff", "Marshmallow"]
-            },
-            {
-              value: 200,
-              q: "In Pixar's 'Toy Story,' what famous space-ranger catchphrase does Buzz Lightyear shout?",
-              a: "\"To infinity... and beyond!\"",
-              correctChoice: "\"To infinity... and beyond!\"",
-              choices: ["\"May the Force be with you!\"", "\"To infinity... and beyond!\"", "\"There's a snake in my boot!\"", "\"Just keep swimming!\""]
-            },
-            {
-              value: 300,
-              q: "In 'A Charlie Brown Christmas,' what kind of tree does Charlie Brown bring back for the Christmas play?",
-              a: "A tiny, scraggly real pine tree",
-              correctChoice: "A tiny, scraggly real pine tree",
-              choices: ["A giant silver aluminum tree", "A pink plastic tree", "A tiny, scraggly real pine tree", "A potted palm tree"]
-            },
-            {
-              value: 400,
-              q: "In Disney's 'The Lion King,' what Swahili phrase do Timon and Pumbaa sing that means 'no worries'?",
-              a: "Hakuna Matata",
-              correctChoice: "Hakuna Matata",
-              choices: ["Asante Sana", "Hakuna Matata", "Jambo Rafiki", "Simba Mufasa"]
-            },
-            {
-              value: 500,
-              q: "In Pixar's 'Inside Out,' which group correctly lists all FIVE original emotions inside Riley's head?",
-              a: "Joy, Sadness, Anger, Fear, and Disgust",
-              correctChoice: "Joy, Sadness, Anger, Fear, and Disgust",
-              choices: [
-                "Joy, Worry, Anger, Surprise, and Pride",
-                "Joy, Sadness, Anger, Fear, and Disgust",
-                "Happiness, Gloom, Rage, Courage, and Envy",
-                "Joy, Sadness, Anxiety, Envy, and Fear"
-              ]
-            }
+            { value: 100, q: "In Disney's 'Frozen,' what is the name of the friendly snowman who loves warm hugs?", a: "Olaf", correctChoice: "Olaf", choices: ["Sven", "Olaf", "Kristoff", "Marshmallow"] },
+            { value: 200, q: "In Pixar's 'Toy Story,' what famous space-ranger catchphrase does Buzz Lightyear shout?", a: "\"To infinity... and beyond!\"", correctChoice: "\"To infinity... and beyond!\"", choices: ["\"May the Force be with you!\"", "\"To infinity... and beyond!\"", "\"There's a snake in my boot!\"", "\"Just keep swimming!\""] },
+            { value: 300, q: "In 'A Charlie Brown Christmas,' what kind of tree does Charlie Brown bring back for the Christmas play?", a: "A tiny, scraggly real pine tree", correctChoice: "A tiny, scraggly real pine tree", choices: ["A giant silver aluminum tree", "A pink plastic tree", "A tiny, scraggly real pine tree", "A potted palm tree"] },
+            { value: 400, q: "In Disney's 'The Lion King,' what Swahili phrase do Timon and Pumbaa sing that means 'no worries'?", a: "Hakuna Matata", correctChoice: "Hakuna Matata", choices: ["Asante Sana", "Hakuna Matata", "Jambo Rafiki", "Simba Mufasa"] },
+            { value: 500, q: "In Pixar's 'Inside Out,' which group correctly lists all FIVE original emotions inside Riley's head?", a: "Joy, Sadness, Anger, Fear, and Disgust", correctChoice: "Joy, Sadness, Anger, Fear, and Disgust", choices: ["Joy, Worry, Anger, Surprise, and Pride", "Joy, Sadness, Anger, Fear, and Disgust", "Happiness, Gloom, Rage, Courage, and Envy", "Joy, Sadness, Anxiety, Envy, and Fear"] }
           ]
         },
         {
-          id: "songs",
-          title: "Holiday Songs & Lyrics",
+          id: "songs", title: "Holiday Songs & Lyrics",
           clues: [
-            {
-              value: 100,
-              q: "Finish this famous lyric: 'Dasher and Dancer and Prancer and Vixen, Comet and Cupid and Donner and...'",
-              a: "Blitzen",
-              correctChoice: "Blitzen",
-              choices: ["Rudolph", "Blitzen", "Olive", "Dash"]
-            },
-            {
-              value: 200,
-              q: "In 'The Twelve Days of Christmas,' what shiny gift is given on the 5th day?",
-              a: "Five golden rings",
-              correctChoice: "Five golden rings",
-              choices: ["Five turtle doves", "Five French hens", "Five golden rings", "Five leaping lords"]
-            },
-            {
-              value: 300,
-              q: "Finish the lyric from 'Frosty the Snowman': 'With a corncob pipe and a button nose, and two eyes made out of...'",
-              a: "Coal",
-              correctChoice: "Coal",
-              choices: ["Buttons", "Coal", "Stones", "Beads"]
-            },
-            {
-              value: 400,
-              q: "Which superstar singer released the modern holiday smash 'All I Want for Christmas Is You' in 1994?",
-              a: "Mariah Carey",
-              correctChoice: "Mariah Carey",
-              choices: ["Whitney Houston", "Celine Dion", "Mariah Carey", "Taylor Swift"]
-            },
-            {
-              value: 500,
-              q: "In Brenda Lee's 'Rockin' Around the Christmas Tree,' what seasonal pie will everyone have some of later?",
-              a: "Pumpkin pie",
-              correctChoice: "Pumpkin pie",
-              choices: ["Apple pie", "Pecan pie", "Cherry pie", "Pumpkin pie"]
-            }
+            { value: 100, q: "Finish this famous lyric: 'Dasher and Dancer and Prancer and Vixen, Comet and Cupid and Donner and...'", a: "Blitzen", correctChoice: "Blitzen", choices: ["Rudolph", "Blitzen", "Olive", "Dash"] },
+            { value: 200, q: "In 'The Twelve Days of Christmas,' what shiny gift is given on the 5th day?", a: "Five golden rings", correctChoice: "Five golden rings", choices: ["Five turtle doves", "Five French hens", "Five golden rings", "Five leaping lords"] },
+            { value: 300, q: "Finish the lyric from 'Frosty the Snowman': 'With a corncob pipe and a button nose, and two eyes made out of...'", a: "Coal", correctChoice: "Coal", choices: ["Buttons", "Coal", "Stones", "Beads"] },
+            { value: 400, q: "Which superstar singer released the modern holiday smash 'All I Want for Christmas Is You' in 1994?", a: "Mariah Carey", correctChoice: "Mariah Carey", choices: ["Whitney Houston", "Celine Dion", "Mariah Carey", "Taylor Swift"] },
+            { value: 500, q: "In Brenda Lee's 'Rockin' Around the Christmas Tree,' what seasonal pie will everyone have some of later?", a: "Pumpkin pie", correctChoice: "Pumpkin pie", choices: ["Apple pie", "Pecan pie", "Cherry pie", "Pumpkin pie"] }
           ]
         },
         {
-          id: "toys",
-          title: "Classic Toys & Games",
+          id: "toys", title: "Classic Toys & Games",
           clues: [
-            {
-              value: 100,
-              q: "In this blocky hit video game, you mine diamonds, craft pickaxes, and watch out for hissing green Creepers.",
-              a: "Minecraft",
-              correctChoice: "Minecraft",
-              choices: ["Roblox", "Minecraft", "Terraria", "Fortnite"]
-            },
-            {
-              value: 200,
-              q: "In classic 'Monopoly,' how much money do you collect every time you pass or land on 'GO'?",
-              a: "$200",
-              correctChoice: "$200",
-              choices: ["$100", "$200", "$500", "$50"]
-            },
-            {
-              value: 300,
-              q: "In Nintendo's 'Super Mario' games, what is the name of Mario's taller, green-capped brother?",
-              a: "Luigi",
-              correctChoice: "Luigi",
-              choices: ["Wario", "Toad", "Luigi", "Yoshi"]
-            },
-            {
-              value: 400,
-              q: "The world-famous toy brand LEGO got its name by combining two Danish words—'leg godt'—meaning what?",
-              a: "\"Play well\"",
-              correctChoice: "\"Play well\"",
-              choices: ["\"Build tall\"", "\"Play well\"", "\"Snap tight\"", "\"Little brick\""]
-            },
-            {
-              value: 500,
-              q: "Invented in 1974 by Hungarian architecture professor Ernő Rubik, this colorful 3D twisty puzzle has sold over 500 million units worldwide.",
-              a: "The Rubik's Cube",
-              correctChoice: "The Rubik's Cube",
-              choices: ["Simon", "The Rubik's Cube", "Etch A Sketch", "Slinky"]
-            }
+            { value: 100, q: "In this blocky hit video game, you mine diamonds, craft pickaxes, and watch out for hissing green Creepers.", a: "Minecraft", correctChoice: "Minecraft", choices: ["Roblox", "Minecraft", "Terraria", "Fortnite"] },
+            { value: 200, q: "In classic 'Monopoly,' how much money do you collect every time you pass or land on 'GO'?", a: "$200", correctChoice: "$200", choices: ["$100", "$200", "$500", "$50"] },
+            { value: 300, q: "In Nintendo's 'Super Mario' games, what is the name of Mario's taller, green-capped brother?", a: "Luigi", correctChoice: "Luigi", choices: ["Wario", "Toad", "Luigi", "Yoshi"] },
+            { value: 400, q: "The world-famous toy brand LEGO got its name by combining two Danish words—'leg godt'—meaning what?", a: "\"Play well\"", correctChoice: "\"Play well\"", choices: ["\"Build tall\"", "\"Play well\"", "\"Snap tight\"", "\"Little brick\""] },
+            { value: 500, q: "Invented in 1974 by Hungarian architecture professor Ernő Rubik, this colorful 3D twisty puzzle has sold over 500 million units worldwide.", a: "The Rubik's Cube", correctChoice: "The Rubik's Cube", choices: ["Simon", "The Rubik's Cube", "Etch A Sketch", "Slinky"] }
           ]
         },
         {
-          id: "texas",
-          title: "Texas Winter & Holidays",
+          id: "texas", title: "Texas Winter & Holidays",
           clues: [
-            {
-              value: 100,
-              q: "What bright blue wildflower is the official state flower of Texas (even though it blooms in spring, not winter)?",
-              a: "The bluebonnet",
-              correctChoice: "The bluebonnet",
-              choices: ["The sunflower", "The bluebonnet", "The rose", "The marigold"]
-            },
-            {
-              value: 200,
-              q: "Every December, more than 100,000 twinkling holiday lights drape the cypress trees along the famous River Walk in which Texas city?",
-              a: "San Antonio",
-              correctChoice: "San Antonio",
-              choices: ["Houston", "Austin", "San Antonio", "El Paso"]
-            },
-            {
-              value: 300,
-              q: "What delicious corn-masa dish wrapped in corn husks is a beloved Christmas Eve tradition across Texas?",
-              a: "Tamales",
-              correctChoice: "Tamales",
-              choices: ["Empanadas", "Tamales", "Hush puppies", "Biscuits"]
-            },
-            {
-              value: 400,
-              dailyDouble: true,
-              q: "Which Dallas–Fort Worth city was officially designated the 'Christmas Capital of Texas' by the Texas State Senate in 2009?",
-              a: "Grapevine",
-              correctChoice: "Grapevine",
-              choices: ["Frisco", "Grapevine", "Round Rock", "Denton"]
-            },
-            {
-              value: 500,
-              q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?",
-              a: "The pecan tree",
-              correctChoice: "The pecan tree",
-              choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"]
-            }
+            { value: 100, q: "What bright blue wildflower is the official state flower of Texas (even though it blooms in spring, not winter)?", a: "The bluebonnet", correctChoice: "The bluebonnet", choices: ["The sunflower", "The bluebonnet", "The rose", "The marigold"] },
+            { value: 200, q: "Every December, more than 100,000 twinkling holiday lights drape the cypress trees along the famous River Walk in which Texas city?", a: "San Antonio", correctChoice: "San Antonio", choices: ["Houston", "Austin", "San Antonio", "El Paso"] },
+            { value: 300, q: "What delicious corn-masa dish wrapped in corn husks is a beloved Christmas Eve tradition across Texas?", a: "Tamales", correctChoice: "Tamales", choices: ["Empanadas", "Tamales", "Hush puppies", "Biscuits"] },
+            { value: 400, dailyDouble: true, q: "Which Dallas–Fort Worth city was officially designated the 'Christmas Capital of Texas' by the Texas State Senate in 2009?", a: "Grapevine", correctChoice: "Grapevine", choices: ["Frisco", "Grapevine", "Round Rock", "Denton"] },
+            { value: 500, q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?", a: "The pecan tree", correctChoice: "The pecan tree", choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"] }
           ]
         }
       ];
@@ -759,8 +584,207 @@
         mcEnabled: false, activeClue: null, fjActive: false, fjPhase: "wager", fjTimerVal: 30, fjTimerId: null,
         hostPeer: null, hostStatus: "idle", phoneConns: {},
         phonePeer: null, phoneConn: null, phoneId: null, phoneName: "", phoneAvatar: "🎅", phoneRoom: "", phoneScore: 0,
-        phoneBuzzState: "WAITING", phoneOtherName: "", phoneMCChoices: [], phoneMCSelected: null, phoneFJActive: false, phoneFJCategory: ""
+        phoneBuzzState: "WAITING", phoneOtherName: "", phoneMCChoices: [], phoneMCSelected: null, phoneFJActive: false, phoneFJCategory: "",
+        lastFocusedEl: null, lastTileCoords: { col: 0, row: 0 }
       };
+
+      /* ================= TV REMOTE D-PAD NAVIGATION ENGINE ================= */
+      const MODAL_ORDER = ["reset-modal", "help-modal", "lobby-modal", "fj-modal", "clue-modal"];
+      let currentTvFocus = null;
+
+      function isVisible(el) {
+        if (!el || el.disabled) return false;
+        if (el.offsetParent === null) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      }
+
+      function getTopModal() {
+        for (const id of MODAL_ORDER) {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains("hidden")) return el;
+        }
+        return null;
+      }
+
+      function getActiveScope() {
+        const modal = getTopModal();
+        if (modal) return modal;
+        if (state.mode === "host") return document.getElementById("host-view");
+        if (state.mode === "phone") return document.getElementById("phone-view");
+        return document.getElementById("welcome-view");
+      }
+
+      function getFocusables(scope) {
+        if (!scope) return [];
+        const sel = "button:not([disabled]), [href], input:not([type='hidden']):not([disabled]), select:not([disabled])";
+        return Array.from(scope.querySelectorAll(sel)).filter(isVisible);
+      }
+
+      function setTvFocus(el, scroll = true) {
+        if (currentTvFocus && currentTvFocus !== el) {
+          currentTvFocus.classList.remove("tv-focus");
+        }
+        if (!el || !isVisible(el)) {
+          currentTvFocus = null;
+          return;
+        }
+        currentTvFocus = el;
+        el.classList.add("tv-focus");
+        try {
+          el.focus({ preventScroll: true });
+        } catch (_) {
+          try { el.focus(); } catch (_) {}
+        }
+        if (scroll) {
+          try { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch (_) {}
+        }
+      }
+
+      function findNearestUnansweredTile(prefCol = 0, prefRow = 0) {
+        const tiles = Array.from(document.querySelectorAll("#jeopardy-board .tile-cell:not(.used)")).filter(isVisible);
+        if (!tiles.length) return null;
+        let best = tiles[0], bestDist = Infinity;
+        for (const t of tiles) {
+          const c = Number(t.dataset.col), r = Number(t.dataset.row);
+          const d = Math.abs(c - prefCol) * 1.1 + Math.abs(r - prefRow);
+          if (d < bestDist) { bestDist = d; best = t; }
+        }
+        return best;
+      }
+
+      function moveSpatial(dir, scope, candidates) {
+        if (!candidates.length) return null;
+        const from = (currentTvFocus && candidates.includes(currentTvFocus)) ? currentTvFocus : candidates[0];
+        const fr = from.getBoundingClientRect();
+        const fcx = fr.left + fr.width / 2, fcy = fr.top + fr.height / 2;
+
+        // If on the Jeopardy board tile, prefer jumping straight to another unanswered tile first
+        const isBoardTile = from.classList && from.classList.contains("tile-cell");
+        const pool = isBoardTile
+          ? candidates.filter((el) => el.classList && el.classList.contains("tile-cell"))
+          : candidates;
+
+        function pickBest(list) {
+          let best = null, bestScore = Infinity;
+          for (const el of list) {
+            if (el === from) continue;
+            const r = el.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            const dx = cx - fcx, dy = cy - fcy;
+            let along = 0, cross = 0;
+            if (dir === "ArrowRight") { if (dx <= 6) continue; along = dx; cross = Math.abs(dy); }
+            else if (dir === "ArrowLeft") { if (dx >= -6) continue; along = -dx; cross = Math.abs(dy); }
+            else if (dir === "ArrowDown") { if (dy <= 6) continue; along = dy; cross = Math.abs(dx); }
+            else if (dir === "ArrowUp") { if (dy >= -6) continue; along = -dy; cross = Math.abs(dx); }
+            const score = along + cross * 2.2;
+            if (score < bestScore) { bestScore = score; best = el; }
+          }
+          return best;
+        }
+
+        let target = pickBest(pool);
+        if (!target && isBoardTile) {
+          // Allow escaping up to header controls or down to scoreboard/add-team
+          target = pickBest(candidates);
+        }
+        return target;
+      }
+
+      function restoreBoardFocus() {
+        const nextTile = findNearestUnansweredTile(state.lastTileCoords.col, state.lastTileCoords.row);
+        if (nextTile) {
+          setTvFocus(nextTile);
+        } else {
+          setTvFocus(document.getElementById("btn-final-jeopardy"));
+        }
+      }
+
+      function closeTopModal(modal) {
+        if (!modal) return;
+        const id = modal.id;
+        if (id === "reset-modal") modal.classList.add("hidden");
+        else if (id === "help-modal") modal.classList.add("hidden");
+        else if (id === "lobby-modal") modal.classList.add("hidden");
+        else if (id === "clue-modal") { closeClueModal(); return; }
+        else if (id === "fj-modal") {
+          clearInterval(state.fjTimerId);
+          state.fjActive = false;
+          modal.classList.add("hidden");
+          broadcastToPhones();
+        }
+        if (state.lastFocusedEl && isVisible(state.lastFocusedEl)) setTvFocus(state.lastFocusedEl);
+        else if (state.mode === "host") restoreBoardFocus();
+        else setTvFocus(document.getElementById("btn-start-host"));
+      }
+
+      function handleDpadKey(e) {
+        const key = e.key;
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+        const isTyping = tag === "TEXTAREA" || (tag === "INPUT" && (e.target.type === "text" || e.target.type === "number" || e.target.type === "search"));
+        const isArrow = key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight";
+
+        // Escape or Back always exits text input or closes topmost modal cleanly
+        if (key === "Escape" || (key === "Backspace" && !isTyping)) {
+          const modal = getTopModal();
+          if (isTyping && (tag === "INPUT" || tag === "TEXTAREA")) {
+            e.target.blur();
+          }
+          if (modal) {
+            e.preventDefault();
+            closeTopModal(modal);
+            return;
+          }
+          return;
+        }
+
+        // Allow Space to reveal answer on open clue modal
+        if (key === " " && !isTyping && state.activeClue && !state.activeClue.isDDWaiting) {
+          e.preventDefault();
+          state.activeClue.revealed = true;
+          renderClueModalState();
+          broadcastToPhones();
+          return;
+        }
+
+        // If user is actively typing inside a text/number input, let Left/Right edit text normally
+        if (isTyping && (key === "ArrowLeft" || key === "ArrowRight")) return;
+
+        // If user is inside a <select>, let ArrowUp/ArrowDown cycle options normally
+        if (tag === "SELECT" && (key === "ArrowUp" || key === "ArrowDown")) return;
+
+        if (isArrow) {
+          e.preventDefault();
+          const scope = getActiveScope();
+          const focusables = getFocusables(scope);
+          if (!focusables.length) return;
+          if (!currentTvFocus || !focusables.includes(currentTvFocus)) {
+            setTvFocus(focusables[0]);
+            return;
+          }
+          const next = moveSpatial(key, scope, focusables);
+          if (next) setTvFocus(next);
+          return;
+        }
+
+        if (key === "Enter" || key === "OK") {
+          if (currentTvFocus && currentTvFocus.tagName === "BUTTON" && !currentTvFocus.disabled) {
+            if (document.activeElement !== currentTvFocus) {
+              e.preventDefault();
+              currentTvFocus.click();
+            }
+          }
+        }
+      }
+
+      document.addEventListener("keydown", handleDpadKey);
+      document.addEventListener("focusin", (e) => {
+        if (e.target && (e.target.tagName === "BUTTON" || e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) {
+          if (currentTvFocus && currentTvFocus !== e.target) currentTvFocus.classList.remove("tv-focus");
+          currentTvFocus = e.target;
+          e.target.classList.add("tv-focus");
+        }
+      });
 
       function saveGame() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ usedTiles: state.usedTiles, couchTeams: state.players.filter((p) => !p.isPhone).map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score })), mcEnabled: state.mcEnabled })); } catch (_) {} }
       function loadGame() {
@@ -779,7 +803,12 @@
         document.getElementById("welcome-view").classList.toggle("hidden", v !== "welcome");
         document.getElementById("host-view").classList.toggle("hidden", v !== "host");
         document.getElementById("phone-view").classList.toggle("hidden", v !== "phone");
-        if (v === "host") { renderBoard(); renderScoreboard(); syncControlsUI(); initHostPeer(); }
+        if (v === "host") {
+          renderBoard(); renderScoreboard(); syncControlsUI(); initHostPeer();
+          setTimeout(restoreBoardFocus, 60);
+        } else if (v === "welcome") {
+          setTimeout(() => setTvFocus(document.getElementById("btn-start-host")), 60);
+        }
       }
 
       function updateHostConnUI() {
@@ -855,6 +884,7 @@
         } else if (msg.type === "BUZZ") {
           const clue = state.activeClue; if (!clue || clue.isDDWaiting || clue.revealed || clue.buzzPlayerId || clue.lockedOut.includes(peerId)) return;
           clue.buzzPlayerId = peerId; Sound.buzz(); renderClueModalState(); renderScoreboard(); broadcastToPhones();
+          setTimeout(() => setTvFocus(document.getElementById("btn-clue-correct")), 40);
         } else if (msg.type === "MC_SELECT") {
           const clue = state.activeClue; if (!clue || clue.revealed) return;
           clue.mcSelected[peerId] = msg.choice; if (!clue.buzzPlayerId && !clue.lockedOut.includes(peerId)) { clue.buzzPlayerId = peerId; Sound.buzz(); }
@@ -902,6 +932,7 @@
       }
 
       function openClue(col, row) {
+        state.lastTileCoords = { col, row };
         const cat = CATEGORIES[col], clue = cat.clues[row];
         state.usedTiles[`${col}-${row}`] = true; saveGame(); renderBoard();
         state.activeClue = { col, row, clue, categoryTitle: cat.title, wager: clue.value, isDailyDouble: !!clue.dailyDouble, isDDWaiting: !!clue.dailyDouble, ddPlayerId: state.players[0] ? state.players[0].id : null, buzzPlayerId: null, lockedOut: [], revealed: false, mcSelected: {} };
@@ -912,10 +943,12 @@
           document.getElementById("dd-phase").classList.remove("hidden"); document.getElementById("clue-phase").classList.add("hidden");
           document.getElementById("dd-player-select").innerHTML = state.players.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${formatMoney(p.score)})</option>`).join("");
           updateDDMaxWager();
+          setTimeout(() => setTvFocus(document.getElementById("btn-dd-reveal")), 50);
         } else {
           Sound.chime(); card.classList.remove("daily-double");
           document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden");
           renderClueModalState();
+          setTimeout(() => setTvFocus(document.getElementById("btn-clue-reveal")), 50);
         }
         broadcastToPhones();
       }
@@ -955,11 +988,19 @@
           if (sign > 0) { Sound.correct(); if (ac.wager >= 400 || ac.isDailyDouble) launchConfetti(60); ac.revealed = true; showToast(`${p.avatar} ${p.name} +${formatMoney(ac.wager)}!`); }
           else { Sound.wrong(); showToast(`${p.avatar} ${p.name} −${formatMoney(ac.wager)}`); }
           saveGame(); renderScoreboard(); renderClueModalState(); broadcastToPhones();
+          setTimeout(() => setTvFocus(document.getElementById("btn-clue-close")), 40);
         }));
       }
-      function closeClueModal() { document.getElementById("clue-modal").classList.add("hidden"); state.activeClue = null; renderScoreboard(); broadcastToPhones(); }
+      function closeClueModal() {
+        document.getElementById("clue-modal").classList.add("hidden");
+        state.activeClue = null;
+        renderScoreboard();
+        broadcastToPhones();
+        setTimeout(restoreBoardFocus, 40);
+      }
 
       function openFinalJeopardy() {
+        state.lastFocusedEl = currentTvFocus;
         state.fjActive = true; state.fjPhase = "wager"; clearInterval(state.fjTimerId);
         document.getElementById("fj-modal").classList.remove("hidden");
         document.getElementById("fj-cat-label").textContent = FINAL_JEOPARDY.category;
@@ -968,6 +1009,7 @@
         document.getElementById("fj-podium-phase").classList.add("hidden");
         document.getElementById("fj-answer-box").classList.add("hidden");
         renderFJGrids(); broadcastToPhones();
+        setTimeout(() => setTvFocus(document.getElementById("btn-fj-reveal-clue")), 50);
       }
       function renderFJGrids() {
         const wGrid = document.getElementById("fj-wager-grid");
@@ -986,6 +1028,7 @@
         if (top[2]) slots.push({ p: top[2], cls: "third", medal: "🥉 3rd" });
         document.getElementById("podium-container").innerHTML = slots.map((s) => `<div class="podium-slot ${s.cls}"><div style="font-size:0.95rem; font-weight:800; color:var(--gold-bright);">${s.medal}</div><div style="font-size:3rem;">${escapeHtml(s.p.avatar)}</div><div style="font-family:var(--font-display); font-size:1.25rem; font-weight:900;">${escapeHtml(s.p.name)}</div><div style="font-family:var(--font-display); font-size:1.6rem; font-weight:900; color:var(--gold-bright);">${formatMoney(s.p.score)}</div></div>`).join("");
         Sound.win(); launchConfetti(200); broadcastToPhones();
+        setTimeout(() => setTvFocus(document.getElementById("btn-podium-confetti")), 60);
       }
 
       function initAvatarPicker() {
@@ -1051,9 +1094,17 @@
       document.getElementById("btn-start-phone").addEventListener("click", () => { Sound.unlock(); showView("phone"); });
       document.getElementById("btn-host-home").addEventListener("click", () => showView("welcome"));
       document.getElementById("btn-phone-home").addEventListener("click", () => showView("welcome"));
-      document.getElementById("btn-welcome-help").addEventListener("click", () => document.getElementById("help-modal").classList.remove("hidden"));
-      document.getElementById("btn-host-help").addEventListener("click", () => document.getElementById("help-modal").classList.remove("hidden"));
-      document.getElementById("btn-close-help").addEventListener("click", () => document.getElementById("help-modal").classList.add("hidden"));
+      document.getElementById("btn-welcome-help").addEventListener("click", () => {
+        state.lastFocusedEl = currentTvFocus;
+        document.getElementById("help-modal").classList.remove("hidden");
+        setTimeout(() => setTvFocus(document.getElementById("btn-close-help")), 40);
+      });
+      document.getElementById("btn-host-help").addEventListener("click", () => {
+        state.lastFocusedEl = currentTvFocus;
+        document.getElementById("help-modal").classList.remove("hidden");
+        setTimeout(() => setTvFocus(document.getElementById("btn-close-help")), 40);
+      });
+      document.getElementById("btn-close-help").addEventListener("click", () => closeTopModal(document.getElementById("help-modal")));
       const toggleSound = () => { Sound.setEnabled(!Sound.isEnabled()); if (Sound.isEnabled()) Sound.chime(); syncControlsUI(); };
       document.getElementById("btn-welcome-audio").addEventListener("click", toggleSound);
       document.getElementById("btn-toggle-sound").addEventListener("click", toggleSound);
@@ -1061,8 +1112,13 @@
       const toggleMC = () => { state.mcEnabled = !state.mcEnabled; saveGame(); syncControlsUI(); if (state.activeClue) renderClueModalState(); broadcastToPhones(); };
       document.getElementById("btn-toggle-mc").addEventListener("click", toggleMC);
       document.getElementById("btn-clue-mc-toggle").addEventListener("click", toggleMC);
-      document.getElementById("btn-open-lobby").addEventListener("click", () => { document.getElementById("lobby-modal").classList.remove("hidden"); generateQR(); updateHostConnUI(); });
-      document.getElementById("btn-close-lobby").addEventListener("click", () => document.getElementById("lobby-modal").classList.add("hidden"));
+      document.getElementById("btn-open-lobby").addEventListener("click", () => {
+        state.lastFocusedEl = currentTvFocus;
+        document.getElementById("lobby-modal").classList.remove("hidden");
+        generateQR(); updateHostConnUI();
+        setTimeout(() => setTvFocus(document.getElementById("btn-close-lobby")), 50);
+      });
+      document.getElementById("btn-close-lobby").addEventListener("click", () => closeTopModal(document.getElementById("lobby-modal")));
       document.getElementById("btn-retry-peer").addEventListener("click", () => { if (state.hostPeer) { state.hostPeer.destroy(); state.hostPeer = null; } initHostPeer(); });
       document.getElementById("btn-new-room-code").addEventListener("click", () => { state.roomCode = randomCode(); if (state.hostPeer) { state.hostPeer.destroy(); state.hostPeer = null; } generateQR(); initHostPeer(); });
       document.getElementById("btn-copy-join-link").addEventListener("click", () => {
@@ -1077,13 +1133,18 @@
         state.players.push({ id: `team-${Date.now()}`, name: pick.name, avatar: pick.avatar, score: 0, isPhone: false, fjWager: 0, fjAnswer: "" });
         saveGame(); renderScoreboard();
       });
-      document.getElementById("btn-reset-game").addEventListener("click", () => document.getElementById("reset-modal").classList.remove("hidden"));
-      document.getElementById("btn-cancel-reset").addEventListener("click", () => document.getElementById("reset-modal").classList.add("hidden"));
+      document.getElementById("btn-reset-game").addEventListener("click", () => {
+        state.lastFocusedEl = currentTvFocus;
+        document.getElementById("reset-modal").classList.remove("hidden");
+        setTimeout(() => setTvFocus(document.getElementById("btn-cancel-reset")), 40);
+      });
+      document.getElementById("btn-cancel-reset").addEventListener("click", () => closeTopModal(document.getElementById("reset-modal")));
       document.getElementById("btn-confirm-reset").addEventListener("click", () => {
         state.usedTiles = {}; state.players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAnswer = ""; }); state.fjActive = false;
         saveGame(); renderBoard(); renderScoreboard(); broadcastToPhones();
         document.getElementById("reset-modal").classList.add("hidden"); document.getElementById("fj-modal").classList.add("hidden");
         showToast("Board reset — ready to play!");
+        setTimeout(restoreBoardFocus, 60);
       });
       document.getElementById("dd-player-select").addEventListener("change", updateDDMaxWager);
       document.querySelectorAll(".dd-preset").forEach((btn) => btn.addEventListener("click", () => { const p = state.players.find((x) => x.id === document.getElementById("dd-player-select").value) || state.players[0]; document.getElementById("dd-wager-input").value = Math.round(Math.max(p ? p.score : 0, 1000) * Number(btn.dataset.pct)); }));
@@ -1094,28 +1155,42 @@
         state.activeClue.ddPlayerId = p ? p.id : null; state.activeClue.isDDWaiting = false;
         document.getElementById("clue-modal-card").classList.remove("daily-double"); document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden");
         renderClueModalState(); broadcastToPhones();
+        setTimeout(() => setTvFocus(document.getElementById("btn-clue-reveal")), 50);
       });
-      document.getElementById("btn-clue-reveal").addEventListener("click", () => { if (!state.activeClue) return; state.activeClue.revealed = true; renderClueModalState(); broadcastToPhones(); });
+      document.getElementById("btn-clue-reveal").addEventListener("click", () => {
+        if (!state.activeClue) return;
+        state.activeClue.revealed = true;
+        renderClueModalState(); broadcastToPhones();
+        setTimeout(() => {
+          const target = isVisible(document.getElementById("btn-clue-correct"))
+            ? document.getElementById("btn-clue-correct")
+            : document.getElementById("btn-clue-close");
+          setTvFocus(target);
+        }, 40);
+      });
       document.getElementById("btn-clue-correct").addEventListener("click", () => {
         const ac = state.activeClue; if (!ac) return; const p = state.players.find((x) => x.id === (ac.buzzPlayerId || ac.ddPlayerId));
         if (p) { p.score += ac.wager; Sound.correct(); if (ac.wager >= 400 || ac.isDailyDouble) launchConfetti(80); showToast(`${p.avatar} ${p.name} +${formatMoney(ac.wager)}!`); }
         ac.revealed = true; saveGame(); renderScoreboard(); renderClueModalState(); broadcastToPhones();
+        setTimeout(() => setTvFocus(document.getElementById("btn-clue-close")), 40);
       });
       document.getElementById("btn-clue-wrong").addEventListener("click", () => {
         const ac = state.activeClue; if (!ac) return; const p = state.players.find((x) => x.id === (ac.buzzPlayerId || ac.ddPlayerId));
         if (p) { p.score -= ac.wager; Sound.wrong(); if (ac.buzzPlayerId && !ac.lockedOut.includes(ac.buzzPlayerId)) ac.lockedOut.push(ac.buzzPlayerId); showToast(`${p.avatar} ${p.name} −${formatMoney(ac.wager)} — buzzers re-opened!`); }
         ac.buzzPlayerId = null; saveGame(); renderScoreboard(); renderClueModalState(); broadcastToPhones();
+        setTimeout(() => setTvFocus(document.getElementById("btn-clue-reveal")), 40);
       });
       document.getElementById("btn-clue-reset-buzz").addEventListener("click", () => { if (!state.activeClue) return; state.activeClue.buzzPlayerId = null; state.activeClue.lockedOut = []; renderScoreboard(); renderClueModalState(); broadcastToPhones(); showToast("Buzzers reset & open!"); });
       document.getElementById("btn-clue-close").addEventListener("click", closeClueModal);
       document.getElementById("btn-final-jeopardy").addEventListener("click", () => { Sound.unlock(); openFinalJeopardy(); });
-      document.getElementById("btn-fj-close").addEventListener("click", () => { state.fjActive = false; document.getElementById("fj-modal").classList.add("hidden"); broadcastToPhones(); });
-      document.getElementById("btn-fj-back-board").addEventListener("click", () => { clearInterval(state.fjTimerId); state.fjActive = false; document.getElementById("fj-modal").classList.add("hidden"); broadcastToPhones(); });
+      document.getElementById("btn-fj-close").addEventListener("click", () => closeTopModal(document.getElementById("fj-modal")));
+      document.getElementById("btn-fj-back-board").addEventListener("click", () => closeTopModal(document.getElementById("fj-modal")));
       document.getElementById("btn-fj-reveal-clue").addEventListener("click", () => {
         state.fjPhase = "clue"; Sound.dailyDouble();
         document.getElementById("fj-wager-phase").classList.add("hidden"); document.getElementById("fj-clue-phase").classList.remove("hidden");
         document.getElementById("fj-clue-text").textContent = FINAL_JEOPARDY.clue; document.getElementById("fj-answer-text").textContent = FINAL_JEOPARDY.answer;
         state.fjTimerVal = 30; const tEl = document.getElementById("fj-timer"); tEl.textContent = "30"; tEl.classList.remove("urgent"); renderFJGrids();
+        setTimeout(() => setTvFocus(document.getElementById("btn-fj-start-timer")), 50);
       });
       document.getElementById("btn-fj-start-timer").addEventListener("click", () => {
         clearInterval(state.fjTimerId); state.fjTimerVal = 30; const tEl = document.getElementById("fj-timer"); tEl.textContent = "30"; tEl.classList.remove("urgent");
@@ -1124,12 +1199,20 @@
           if (state.fjTimerVal <= 10 && state.fjTimerVal > 0) { tEl.classList.add("urgent"); Sound.tick(); }
           if (state.fjTimerVal <= 0) { clearInterval(state.fjTimerId); Sound.buzz(); showToast("⏰ Time's up! Pens down!"); }
         }, 1000);
+        setTimeout(() => setTvFocus(document.getElementById("btn-fj-reveal-answer")), 40);
       });
-      document.getElementById("btn-fj-reveal-answer").addEventListener("click", () => { document.getElementById("fj-answer-box").classList.remove("hidden"); Sound.chime(); });
+      document.getElementById("btn-fj-reveal-answer").addEventListener("click", () => {
+        document.getElementById("fj-answer-box").classList.remove("hidden"); Sound.chime();
+        setTimeout(() => setTvFocus(document.getElementById("btn-fj-show-podium")), 40);
+      });
       document.getElementById("btn-fj-show-podium").addEventListener("click", showPodium);
       document.getElementById("btn-podium-confetti").addEventListener("click", () => launchConfetti(160));
-      document.getElementById("btn-podium-close").addEventListener("click", () => { state.fjActive = false; document.getElementById("fj-modal").classList.add("hidden"); broadcastToPhones(); });
-      document.getElementById("btn-podium-newgame").addEventListener("click", () => document.getElementById("reset-modal").classList.remove("hidden"));
+      document.getElementById("btn-podium-close").addEventListener("click", () => closeTopModal(document.getElementById("fj-modal")));
+      document.getElementById("btn-podium-newgame").addEventListener("click", () => {
+        state.lastFocusedEl = currentTvFocus;
+        document.getElementById("reset-modal").classList.remove("hidden");
+        setTimeout(() => setTvFocus(document.getElementById("btn-cancel-reset")), 40);
+      });
       document.getElementById("btn-phone-connect").addEventListener("click", connectPhone);
       document.getElementById("btn-phone-buzz").addEventListener("click", () => { if (state.phoneBuzzState !== "OPEN") return; vibrate([60, 20, 40]); if (state.phoneConn && state.phoneConn.open) state.phoneConn.send({ type: "BUZZ" }); });
       document.getElementById("btn-phone-fj-submit").addEventListener("click", () => {
@@ -1137,15 +1220,16 @@
         if (state.phoneConn && state.phoneConn.open) { state.phoneConn.send({ type: "FJ_SUBMIT", wager, answer }); vibrate([40, 25, 40]); showToast("Final Jeopardy answer sent to TV! 🎄"); }
       });
       document.getElementById("btn-phone-disconnect").addEventListener("click", () => { if (state.phonePeer) { state.phonePeer.destroy(); state.phonePeer = null; } document.getElementById("phone-join-card").classList.remove("hidden"); document.getElementById("phone-play-card").classList.add("hidden"); });
-      document.addEventListener("keydown", (e) => {
-        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
-        if (e.key === "Escape") { document.getElementById("help-modal").classList.add("hidden"); document.getElementById("lobby-modal").classList.add("hidden"); document.getElementById("reset-modal").classList.add("hidden"); if (!document.getElementById("clue-modal").classList.contains("hidden")) closeClueModal(); }
-        else if (e.key === " " && state.activeClue && !state.activeClue.isDDWaiting) { e.preventDefault(); state.activeClue.revealed = true; renderClueModalState(); broadcastToPhones(); }
-      });
 
       window.addEventListener("resize", resizeCanvases);
       resizeCanvases(); initSnow(); animateSnow(); loadGame(); initAvatarPicker(); syncControlsUI();
-      try { const roomParam = new URLSearchParams(window.location.search).get("room"); if (roomParam) { document.getElementById("phone-room-input").value = roomParam.toUpperCase().slice(0, 6); showView("phone"); } } catch (_) {}
+      try {
+        const roomParam = new URLSearchParams(window.location.search).get("room");
+        if (roomParam) { document.getElementById("phone-room-input").value = roomParam.toUpperCase().slice(0, 6); showView("phone"); }
+        else { setTimeout(() => setTvFocus(document.getElementById("btn-start-host")), 80); }
+      } catch (_) {
+        setTimeout(() => setTvFocus(document.getElementById("btn-start-host")), 80);
+      }
     })();
   </script>
 </body>
