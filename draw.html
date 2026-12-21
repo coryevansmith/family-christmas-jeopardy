@@ -19,8 +19,22 @@
     .guess-item.win { background: rgba(46,168,107,0.35); border-color: #3ce68d; color: #fff; }
     .color-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
     .color-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.45); cursor: pointer; }
-    .color-dot.active { border-color: #000; outline: 3px solid var(--gold-bright); transform: scale(1.12); }
+    .color-dot.active { border-color: #000; outline: 3px solid var(--gold-bright); box-shadow: 0 0 10px rgba(248,225,162,0.55); }
     .hint-pill { font-family: ui-monospace, monospace; font-size: 1.5rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold-bright); background: rgba(0,0,0,0.38); border: 2px solid var(--gold); border-radius: 14px; padding: 8px 18px; text-align: center; }
+      @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; gap: clamp(5px, 0.9vh, 10px); }
+      .hint-pill { font-size: clamp(0.95rem, 2.4vh, 1.4rem); padding: 4px 14px; border-radius: 10px; }
+      .draw-layout {
+        flex: 1; min-height: 0;
+        grid-template-columns: minmax(0, 1fr) clamp(210px, 24vw, 285px);
+        gap: clamp(8px, 1.3vw, 14px); align-items: stretch;
+      }
+      .tv-canvas-wrap { height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 16px; border-width: 3px; }
+      #tv-canvas { width: 100%; height: 100%; max-height: 100%; object-fit: contain; }
+      .draw-layout > .panel-card { height: 100%; min-height: 0; padding: clamp(8px, 1.3vh, 14px); gap: 6px !important; }
+      .guess-feed { flex: 1; min-height: 0; max-height: none; }
+      .guess-item { padding: 5px 10px; font-size: clamp(0.74rem, 1.55vh, 0.9rem); }
+    }
   </style>
 </head>
 <body>
@@ -136,9 +150,25 @@
         return "_";
       }).join(" ");
     }
+    function setupHiDpiCanvas(canvas, logicalW, logicalH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.dataset.lw = String(logicalW);
+      canvas.dataset.lh = String(logicalH);
+      canvas.width = Math.round(logicalW * dpr);
+      canvas.height = Math.round(logicalH * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return ctx;
+    }
+    function logicalSize(canvas) {
+      return { w: Number(canvas.dataset.lw) || canvas.width, h: Number(canvas.dataset.lh) || canvas.height };
+    }
     function clearCanvas(canvas) {
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const { w, h } = logicalSize(canvas);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#fffdf7"; ctx.fillRect(0, 0, w, h);
     }
     function drawSegment(ctx, w, h, seg) {
       ctx.strokeStyle = seg.c || "#1a1a1a";
@@ -159,8 +189,9 @@
         if (!down || !last) return;
         e.preventDefault();
         const p = pos(e);
+        const { w, h } = logicalSize(canvas);
         const seg = { x0: last.x, y0: last.y, x1: p.x, y1: p.y, c: colorRef(), s: 7 };
-        drawSegment(ctx, canvas.width, canvas.height, seg);
+        drawSegment(ctx, w, h, seg);
         if (onSeg) onSeg(seg);
         last = p;
       };
@@ -207,6 +238,7 @@
         let myAv = "🎅", myColor = COLORS[0], strokes = [];
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const pc = document.getElementById("phone-canvas");
+        setupHiDpiCanvas(pc, 420, 320);
         clearCanvas(pc);
         const cr = document.getElementById("p-colors");
         cr.innerHTML = COLORS.map((c, i) => `<button class="color-dot ${i === 0 ? "active" : ""}" type="button" style="background:${c};" data-c="${c}"></button>`).join("");
@@ -241,7 +273,7 @@
         document.getElementById("btn-p-clear").addEventListener("click", () => { clearCanvas(pc); strokes = []; client.send({ type: "CLEAR" }); });
         document.getElementById("btn-p-undo").addEventListener("click", () => {
           for (let i = 0; i < 8 && strokes.length; i++) strokes.pop();
-          clearCanvas(pc); const ctx = pc.getContext("2d"); strokes.forEach((s) => drawSegment(ctx, pc.width, pc.height, s));
+          clearCanvas(pc); const ctx = pc.getContext("2d"); const sz = logicalSize(pc); strokes.forEach((s) => drawSegment(ctx, sz.w, sz.h, s));
           client.send({ type: "SYNC_STROKES", strokes });
         });
         document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
@@ -255,10 +287,13 @@
       }
 
       const tvCanvas = document.getElementById("tv-canvas");
-      tvCtx = tvCanvas.getContext("2d");
+      tvCtx = setupHiDpiCanvas(tvCanvas, 900, 520);
       clearCanvas(tvCanvas);
       attachLocalDrawing(tvCanvas, null, () => "#1a1a1a");
 
+      if (window.SF && SF.Roster) {
+        renderScores(SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: e.nightScore || 0 })));
+      }
       host = SFRoom.createHost("draw", {
         onStatus(s, msg, code) {
           document.getElementById("room-code").textContent = code;
@@ -279,10 +314,10 @@
             host.broadcast({ type: "HINT", hint: maskedWord(currentWord, 0) });
             startTimer();
           }
-          if (msg.type === "STROKE" && msg.seg) drawSegment(tvCtx, tvCanvas.width, tvCanvas.height, msg.seg);
+          if (msg.type === "STROKE" && msg.seg) { const sz = logicalSize(tvCanvas); drawSegment(tvCtx, sz.w, sz.h, msg.seg); }
           if (msg.type === "CLEAR") clearCanvas(tvCanvas);
           if (msg.type === "SYNC_STROKES" && Array.isArray(msg.strokes)) {
-            clearCanvas(tvCanvas); msg.strokes.forEach((s) => drawSegment(tvCtx, tvCanvas.width, tvCanvas.height, s));
+            clearCanvas(tvCanvas); const sz = logicalSize(tvCanvas); msg.strokes.forEach((s) => drawSegment(tvCtx, sz.w, sz.h, s));
           }
           if (msg.type === "GUESS" && player) {
             const g = String(msg.text || "").trim();
