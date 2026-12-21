@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Draw &amp; Guess — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css?v=20261221c" />
+  <link rel="stylesheet" href="shared.css?v=20261221e" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js?v=20261221c" defer></script>
-  <script src="shared-room.js?v=20261221c" defer></script>
+  <script src="shared-ui.js?v=20261221e" defer></script>
+  <script src="shared-room.js?v=20261221e" defer></script>
   <style>
     .draw-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .draw-layout { grid-template-columns: 1fr; } }
@@ -144,7 +144,7 @@
       "Elf", "Polar Bear", "Cookie", "Ornaments", "Icicle", "Grinch", "Turtle", "Tamale"
     ];
     const COLORS = ["#1a1a1a", "#b82534", "#1d6b47", "#2b5b8c", "#d49b24", "#7a3b18"];
-    let host = null, drawerIdx = 0, currentWord = "", roundActive = false, timer = 60, timerId = null, currentDrawerId = null, currentDrawerName = "";
+    let host = null, drawerIdx = 0, lastDrawerId = null, currentWord = "", roundActive = false, timer = 60, timerId = null, currentDrawerId = null, currentDrawerName = "";
     let tvCtx = null;
 
     function maskedWord(w, revealLetters = 0) {
@@ -292,6 +292,15 @@
               }
             }
             if (m.type === "HINT") document.getElementById("p-guess-hint").textContent = m.hint;
+            if (m.type === "ROUND_CANCELLED") {
+              isDrawer = false;
+              document.getElementById("btn-p-undo").disabled = true;
+              document.getElementById("btn-p-clear").disabled = true;
+              document.getElementById("p-draw").classList.add("hidden");
+              document.getElementById("p-guess").classList.add("hidden");
+              document.getElementById("p-wait").classList.remove("hidden");
+              document.getElementById("p-wait-title").textContent = m.msg || "Waiting for next round...";
+            }
           }
         });
         attachLocalDrawing(pc, (seg) => { if (!isDrawer) return; strokes.push(seg); client.send({ type: "STROKE", seg }); }, () => myColor);
@@ -344,6 +353,17 @@
           document.getElementById("player-count").textContent = list.length;
           document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
           renderScores(list);
+          if (currentDrawerId && !list.some((p) => p.id === currentDrawerId)) {
+            clearInterval(timerId);
+            roundActive = false;
+            currentWord = "";
+            const oldName = currentDrawerName || "Drawer";
+            currentDrawerId = null;
+            currentDrawerName = "";
+            document.getElementById("round-status").textContent = `${oldName} disconnected — start next round!`;
+            if (host) host.broadcast({ type: "ROUND_CANCELLED", msg: `${oldName} disconnected — host will start the next round!` });
+            SF.toast(`${oldName} disconnected — ready for next drawer.`);
+          }
         },
         onMessage(id, msg, player) {
           if (!msg) return;
@@ -383,8 +403,17 @@
       document.getElementById("btn-start-round").addEventListener("click", () => {
         const list = host.getPlayers();
         if (!list.length) return SF.toast("No phones connected — try Couch Draw Mode!");
+        clearInterval(timerId); roundActive = false; currentWord = "";
         clearCanvas(tvCanvas); document.getElementById("guess-feed").innerHTML = "";
-        const drawer = list[drawerIdx % list.length]; drawerIdx += 1;
+        document.getElementById("word-hint").textContent = "_ _ _ _ _";
+        let nextIdx = drawerIdx % list.length;
+        if (lastDrawerId && list.length > 1) {
+          const prevIdx = list.findIndex((p) => p.id === lastDrawerId);
+          if (prevIdx >= 0) nextIdx = (prevIdx + 1) % list.length;
+        }
+        const drawer = list[nextIdx];
+        drawerIdx = (nextIdx + 1) % list.length;
+        lastDrawerId = drawer.id;
         currentDrawerId = drawer.id;
         currentDrawerName = drawer.name;
         document.getElementById("round-status").textContent = `🎨 Drawer: ${drawer.avatar} ${drawer.name}`;
