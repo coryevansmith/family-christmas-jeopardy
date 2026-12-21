@@ -36,7 +36,7 @@
       margin: 2px auto 6px; padding: 5px 12px; max-width: 1280px; width: 100%;
       background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.35); border-radius: 999px;
     }
-    .roster-mode-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-bright); padding-right: 4px; }
+    .roster-mode-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.01em; color: var(--gold-bright); padding-right: 4px; }
     .roster-pill-chip {
       display: inline-flex; align-items: center; gap: 5px;
       background: rgba(251,245,230,0.1); border: 1px solid rgba(223,192,117,0.42);
@@ -56,7 +56,7 @@
       background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.32); border-radius: 12px;
       padding: 10px; margin: 10px 0 12px; text-align: left;
     }
-    .assigned-title { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-bright); margin-bottom: 6px; }
+    .assigned-title { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.01em; color: var(--gold-bright); margin-bottom: 6px; }
     .assigned-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
     .assigned-row:last-child { border-bottom: none; }
     .assigned-select {
@@ -132,6 +132,35 @@
       .mode-switch-btn.test-link { padding: 4px 7px; font-size: 0.66rem; }
       .game-cta { margin-top: auto; padding: clamp(4px, 0.85vh, 8px) 10px; font-size: clamp(0.68rem, 1.45vh, 0.86rem); border-radius: 8px; }
     }
+
+    /* Custom Christmas Playbill Card Styling */
+    .game-card {
+      position: relative;
+      border-radius: 10px;
+      border: 1.5px solid color-mix(in srgb, var(--gold) 58%, transparent);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.44), inset 0 0 0 4px rgba(7,24,17,0.45), inset 0 0 0 5px color-mix(in srgb, var(--gold) 26%, transparent);
+    }
+    .game-card::before, .game-card::after {
+      content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--gold); opacity: 0.72; pointer-events: none;
+    }
+    .game-card::before { top: 8px; right: 8px; }
+    .game-card::after { bottom: 8px; left: 8px; }
+    .game-card:hover { border-color: var(--gold-bright); box-shadow: 0 12px 28px rgba(0,0,0,0.5), inset 0 0 0 4px rgba(7,24,17,0.45), inset 0 0 0 5px color-mix(in srgb, var(--gold-bright) 55%, transparent); }
+    .game-tag {
+      border-radius: 4px; letter-spacing: 0.02em; text-transform: none;
+      background: rgba(143,29,40,0.45); border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+      color: var(--cream);
+    }
+    .game-cta {
+      border-radius: 6px; border: 1px solid color-mix(in srgb, var(--gold-dark) 80%, transparent);
+      letter-spacing: 0.01em;
+    }
+    .candy-rule {
+      width: min(260px, 60%); height: 4px; border-radius: 999px; margin: 2px auto 0; opacity: 0.85;
+      background: repeating-linear-gradient(-45deg, var(--crimson-bright) 0 8px, var(--gold-bright) 8px 16px);
+    }
+
   </style>
 </head>
 <body>
@@ -172,35 +201,42 @@
           <div class="game-card-top"><span class="game-emoji">🎄</span><span class="game-tag">30 Clues • Phones</span></div>
           <h2>Christmas Jeopardy</h2>
           <p>6 classic holiday categories, 2 hidden Daily Doubles, Final Jeopardy wager round, True/False phone buttons, and Champion Trophy podium.</p>
-          <span class="game-cta">Play Jeopardy →</span>
+          <span class="game-cta">Play Jeopardy</span>
         </a>
 
         <a class="game-card" href="feud.html">
           <div class="game-card-top"><span class="game-emoji">🔔</span><span class="game-tag">12 Surveys • Buzzers</span></div>
           <h2>Christmas Family Feud</h2>
           <p>Flipping answer boards, animated red X strikes, Fast Face-Off phone buzzers, steal rounds, and Texas holiday survey laughs.</p>
-          <span class="game-cta">Play Family Feud →</span>
+          <span class="game-cta">Play Family Feud</span>
         </a>
 
         <a class="game-card" href="wheel.html">
           <div class="game-card-top"><span class="game-emoji">🎡</span><span class="game-tag">Spin • 15 Phrases</span></div>
           <h2>Holiday Wheel of Fortune</h2>
           <p>Animated spinning wheel with clicking pegs, Bankrupt &amp; Free Spin wedges, D-pad A–Z keyboard, and phone spin/vowel controls.</p>
-          <span class="game-cta">Play Wheel →</span>
+          <span class="game-cta">Spin the Wheel</span>
         </a>
 
         <a class="game-card" href="bingo.html">
           <div class="game-card-top"><span class="game-emoji">⭐</span><span class="game-tag">Unique Phone Cards</span></div>
           <h2>Christmas Bingo</h2>
           <p>Big TV caller board with 25 festive holiday icons. Every phone gets its own unique 5×5 clickable card with gold stamps &amp; BINGO verification!</p>
-          <span class="game-cta">Play Bingo →</span>
+          <span class="game-cta">Call Bingo</span>
         </a>
 
         <a class="game-card" href="draw.html">
           <div class="game-card-top"><span class="game-emoji">🎨</span><span class="game-tag">Live Drawing • Guess</span></div>
           <h2>Draw &amp; Guess</h2>
           <p>Jackbox-style live sketching! One phone draws a secret holiday word while strokes stream live to the TV and everyone else races to guess.</p>
-          <span class="game-cta">Play Draw &amp; Guess →</span>
+          <span class="game-cta">Start Drawing</span>
+        </a>
+
+        <a class="game-card" href="price.html">
+          <div class="game-card-top"><span class="game-emoji">🏷️</span><span class="game-tag">Walmart Prices • Bids</span></div>
+          <h2>The Price Is Right</h2>
+          <p>Guess real Walmart gift prices without going over! Lock in bids from phones or couch, then face the 3-item Showcase Showdown.</p>
+          <span class="game-cta">Guess the Price</span>
         </a>
       </section>
     </main>
@@ -295,7 +331,8 @@
         "feud.html": "Christmas Family Feud",
         "wheel.html": "Holiday Wheel of Fortune",
         "bingo.html": "Christmas Bingo",
-        "draw.html": "Draw & Guess"
+        "draw.html": "Draw & Guess",
+        "price.html": "The Price Is Right"
       };
       const params = new URLSearchParams(window.location.search);
       const roomParam = params.get("room");
