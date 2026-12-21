@@ -22,13 +22,60 @@
       text-decoration: none; color: var(--cream); display: flex; flex-direction: column; gap: clamp(6px, 0.9vh, 10px);
       box-shadow: var(--shadow-lg); min-width: 0; overflow: hidden; transition: transform 0.14s ease, border-color 0.14s ease;
     }
-    .game-card:hover { border-color: var(--gold-bright); transform: translateY(-3px); }
+    .game-card:hover { border-color: var(--gold-bright); box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 16px rgba(248,225,162,0.24); }
     .game-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .game-emoji { font-size: clamp(1.65rem, 2.4vw, 2.5rem); line-height: 1; }
     .game-tag { font-size: clamp(0.58rem, 0.72vw, 0.72rem); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: rgba(223,192,117,0.18); border: 1px solid rgba(223,192,117,0.5); color: var(--gold-bright); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
     .game-card h2 { font-family: var(--font-display); font-size: clamp(1.02rem, 1.55vw, 1.48rem); margin: 2px 0 0; color: var(--gold-bright); line-height: 1.15; }
     .game-card p { margin: 0; color: var(--cream-muted); font-size: clamp(0.72rem, 0.95vw, 0.92rem); line-height: 1.38; flex: 1; }
+    .roster-bar {
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px;
+      margin: 2px auto 6px; padding: 5px 12px; max-width: 1280px; width: 100%;
+      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.35); border-radius: 999px;
+    }
+    .roster-mode-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-bright); padding-right: 4px; }
+    .roster-pill-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(251,245,230,0.1); border: 1px solid rgba(223,192,117,0.42);
+      border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 0.78rem; color: var(--cream);
+    }
+    .roster-row {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center;
+      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.3); border-radius: 12px; padding: 8px 10px;
+    }
+    .roster-avatar-cycle {
+      width: 44px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(223,192,117,0.45);
+      background: rgba(255,255,255,0.08); font-size: 1.4rem; cursor: pointer;
+    }
+    .roster-mode-btns { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
     .game-cta { margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, var(--gold-bright), var(--gold), var(--gold-dark)); color: var(--text-dark); font-weight: 800; border-radius: 10px; padding: clamp(7px, 0.85vw, 10px) 12px; font-size: clamp(0.76rem, 0.96vw, 0.94rem); }
+      @media (orientation: landscape) and (max-height: 760px) {
+      main { flex: 1; min-height: 0; justify-content: space-between; gap: clamp(4px, 0.9vh, 10px); }
+      .hub-hero { gap: clamp(2px, 0.6vh, 6px); padding: 0 4px 2px; flex-shrink: 0; }
+      .hub-hero .sf-crest-svg.lg svg { width: clamp(54px, 13vh, 96px); height: clamp(54px, 13vh, 96px); }
+      .hub-title { font-size: clamp(1.3rem, 4.1vh, 2.3rem); line-height: 1.04; }
+      .hub-subtitle { font-size: clamp(0.68rem, 1.5vh, 0.88rem); line-height: 1.25; max-width: 760px; }
+      .game-grid {
+        flex: 1; min-height: 0; margin: 0 auto;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: clamp(6px, 1.2vh, 12px);
+      }
+      .game-card {
+        min-height: 0; padding: clamp(7px, 1.35vh, 14px) clamp(10px, 1.3vw, 16px);
+        gap: clamp(3px, 0.6vh, 6px); border-radius: 14px;
+      }
+      .game-emoji { font-size: clamp(1.25rem, 3.6vh, 2rem); }
+      .game-tag { font-size: clamp(0.54rem, 1.05vh, 0.66rem); padding: 2px 7px; }
+      .game-card h2 { font-size: clamp(0.88rem, 2.15vh, 1.22rem); margin: 0; }
+      .game-card p {
+        font-size: clamp(0.64rem, 1.4vh, 0.82rem); line-height: 1.24;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .roster-bar { margin: 0 auto 2px; padding: 3px 10px; flex-shrink: 0; }
+      .roster-pill-chip { font-size: 0.68rem; padding: 2px 8px; }
+      .game-cta { margin-top: auto; padding: clamp(4px, 0.85vh, 8px) 10px; font-size: clamp(0.68rem, 1.45vh, 0.86rem); border-radius: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -36,15 +83,22 @@
     <header class="tv-header">
       <div class="tv-brand">
         <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
-        <div><h1>Smith Family Game Night Hub</h1><div class="sub">Pick a holiday game • Use TV Remote D-pad or Phone QR</div></div>
+        <div>
+          <h1>Smith Family Game Night Hub</h1>
+          <div class="sub">Pick a holiday game • Use TV Remote D-pad or Phone QR</div>
+        </div>
       </div>
       <div class="tv-controls">
-        <button id="btn-hub-lobby" class="room-pill" type="button"><span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span>📱 <span id="hub-player-count">0</span></span></button>
+        <button id="btn-roster" class="btn btn-outline btn-sm" type="button">👥 Players</button>
+        <button id="btn-hub-lobby" class="room-pill" type="button">
+          <span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span>📱 <span id="hub-player-count">0</span></span>
+        </button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
       </div>
     </header>
+
     <main style="flex:1; display:flex; flex-direction:column; justify-content:center;">
       <section class="hub-hero">
         <div class="sf-crest-svg lg" data-sf-crest="full" aria-hidden="true"></div>
@@ -52,15 +106,69 @@
         <h2 class="hub-title">Choose Tonight's Game</h2>
         <p class="hub-subtitle">Five living-room TV favorites built for kids &amp; adults—complete with live phone buzzers, holiday themes, twinkle lights, and zero app downloads.</p>
       </section>
+
+      <div id="hub-roster-bar" class="roster-bar"></div>
       <section class="game-grid">
-        <a id="card-jeopardy" class="game-card" href="jeopardy.html"><div class="game-card-top"><span class="game-emoji">🎄</span><span class="game-tag">30 Clues • Phones</span></div><h2>Christmas Jeopardy</h2><p>6 classic holiday categories, 2 hidden Daily Doubles, Final Jeopardy wager round, True/False phone buttons, and Champion Trophy podium.</p><span class="game-cta">Play Jeopardy →</span></a>
-        <a class="game-card" href="feud.html"><div class="game-card-top"><span class="game-emoji">🔔</span><span class="game-tag">12 Surveys • Buzzers</span></div><h2>Christmas Family Feud</h2><p>Flipping answer boards, animated red X strikes, Fast Face-Off phone buzzers, steal rounds, and Texas holiday survey laughs.</p><span class="game-cta">Play Family Feud →</span></a>
-        <a class="game-card" href="wheel.html"><div class="game-card-top"><span class="game-emoji">🎡</span><span class="game-tag">Spin • 15 Phrases</span></div><h2>Holiday Wheel of Fortune</h2><p>Animated spinning wheel with clicking pegs, Bankrupt &amp; Free Spin wedges, D-pad A–Z keyboard, and phone spin/vowel controls.</p><span class="game-cta">Play Wheel →</span></a>
-        <a class="game-card" href="bingo.html"><div class="game-card-top"><span class="game-emoji">⭐</span><span class="game-tag">Unique Phone Cards</span></div><h2>Christmas Bingo</h2><p>Big TV caller board with 25 festive holiday icons. Every phone gets its own unique 5×5 clickable card with gold stamps &amp; BINGO verification!</p><span class="game-cta">Play Bingo →</span></a>
-        <a class="game-card" href="draw.html"><div class="game-card-top"><span class="game-emoji">🎨</span><span class="game-tag">Live Drawing • Guess</span></div><h2>Draw &amp; Guess</h2><p>Jackbox-style live sketching! One phone draws a secret holiday word while strokes stream live to the TV and everyone else races to guess.</p><span class="game-cta">Play Draw &amp; Guess →</span></a>
+        <a id="card-jeopardy" class="game-card" href="jeopardy.html">
+          <div class="game-card-top"><span class="game-emoji">🎄</span><span class="game-tag">30 Clues • Phones</span></div>
+          <h2>Christmas Jeopardy</h2>
+          <p>6 classic holiday categories, 2 hidden Daily Doubles, Final Jeopardy wager round, True/False phone buttons, and Champion Trophy podium.</p>
+          <span class="game-cta">Play Jeopardy →</span>
+        </a>
+
+        <a class="game-card" href="feud.html">
+          <div class="game-card-top"><span class="game-emoji">🔔</span><span class="game-tag">12 Surveys • Buzzers</span></div>
+          <h2>Christmas Family Feud</h2>
+          <p>Flipping answer boards, animated red X strikes, Fast Face-Off phone buzzers, steal rounds, and Texas holiday survey laughs.</p>
+          <span class="game-cta">Play Family Feud →</span>
+        </a>
+
+        <a class="game-card" href="wheel.html">
+          <div class="game-card-top"><span class="game-emoji">🎡</span><span class="game-tag">Spin • 15 Phrases</span></div>
+          <h2>Holiday Wheel of Fortune</h2>
+          <p>Animated spinning wheel with clicking pegs, Bankrupt &amp; Free Spin wedges, D-pad A–Z keyboard, and phone spin/vowel controls.</p>
+          <span class="game-cta">Play Wheel →</span>
+        </a>
+
+        <a class="game-card" href="bingo.html">
+          <div class="game-card-top"><span class="game-emoji">⭐</span><span class="game-tag">Unique Phone Cards</span></div>
+          <h2>Christmas Bingo</h2>
+          <p>Big TV caller board with 25 festive holiday icons. Every phone gets its own unique 5×5 clickable card with gold stamps &amp; BINGO verification!</p>
+          <span class="game-cta">Play Bingo →</span>
+        </a>
+
+        <a class="game-card" href="draw.html">
+          <div class="game-card-top"><span class="game-emoji">🎨</span><span class="game-tag">Live Drawing • Guess</span></div>
+          <h2>Draw &amp; Guess</h2>
+          <p>Jackbox-style live sketching! One phone draws a secret holiday word while strokes stream live to the TV and everyone else races to guess.</p>
+          <span class="game-cta">Play Draw &amp; Guess →</span>
+        </a>
       </section>
     </main>
   </div>
+
+  <!-- Shared Hub Roster Modal -->
+  <div id="hub-roster-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Players &amp; Teams</h2>
+      <p style="margin:0 0 10px; color:var(--cream-muted); font-size:0.88rem;">Set up once here—every game auto-loads your roster!</p>
+      <div class="roster-mode-btns">
+        <button id="btn-mode-teams" class="btn btn-outline btn-sm" type="button">🏆 Teams Mode</button>
+        <button id="btn-mode-players" class="btn btn-outline btn-sm" type="button">🙋 Individual Players</button>
+      </div>
+      <div id="roster-list" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input id="roster-new-name" class="text-input" placeholder="Add team or player name..." maxlength="22" style="padding:8px 12px; font-size:0.94rem;" />
+        <button id="btn-roster-add" class="btn btn-gold btn-sm" type="button">+ Add</button>
+      </div>
+      <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button id="btn-roster-reset-scores" class="btn btn-outline btn-sm" type="button">↺ Reset Night Scores</button>
+        <button id="btn-roster-close" class="btn btn-gold" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Room QR Modal -->
   <div id="hub-lobby-modal" class="modal-backdrop hidden">
     <div class="modal-card compact" style="text-align:center;">
       <div class="sf-crest-svg md" data-sf-crest="full" style="margin:0 auto 8px;" aria-hidden="true"></div>
@@ -70,9 +178,13 @@
       <div id="hub-qr-box" class="qr-box"></div>
       <div id="hub-lobby-status" style="font-size:0.88rem; color:var(--gold-bright); margin:8px 0;"></div>
       <div id="hub-lobby-chips" class="connected-chips"></div>
-      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:12px;"><button id="btn-hub-new-code" class="btn btn-outline btn-sm" type="button">🔀 New Code</button><button id="btn-hub-close-lobby" class="btn btn-gold" type="button">Done</button></div>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:12px;">
+        <button id="btn-hub-new-code" class="btn btn-outline btn-sm" type="button">🔀 New Code</button>
+        <button id="btn-hub-close-lobby" class="btn btn-gold" type="button">Done</button>
+      </div>
     </div>
   </div>
+
   <script>
     window.addEventListener("DOMContentLoaded", () => {
       SF.initDpad();
@@ -81,19 +193,81 @@
           document.getElementById("hub-room-code").textContent = code;
           document.getElementById("hub-lobby-code").textContent = code;
           document.getElementById("hub-lobby-status").textContent = msg;
-          document.getElementById("hub-conn-dot").className = "status-dot " + (status === "online" ? "online" : status === "connecting" ? "warn" : "");
+          const dot = document.getElementById("hub-conn-dot");
+          dot.className = "status-dot " + (status === "online" ? "online" : status === "connecting" ? "warn" : "");
         },
         onPlayers(list) {
           document.getElementById("hub-player-count").textContent = list.length;
-          document.getElementById("hub-lobby-chips").innerHTML = list.length ? list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("") : `<span style="color:var(--cream-muted); font-size:0.9rem;">No phones connected yet — launch a game and scan its QR code!</span>`;
+          list.forEach((p) => SF.Roster.syncPhonePlayer(p));
+          renderHubRoster();
+          const chips = document.getElementById("hub-lobby-chips");
+          chips.innerHTML = list.length
+            ? list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("")
+            : `<span style="color:var(--cream-muted); font-size:0.9rem;">No phones connected yet — launch a game and scan its QR code!</span>`;
         }
       });
       host.start();
       document.getElementById("hub-room-code").textContent = host.getCode();
       document.getElementById("hub-lobby-code").textContent = host.getCode();
-      document.getElementById("btn-hub-lobby").addEventListener("click", () => { document.getElementById("hub-lobby-modal").classList.remove("hidden"); SFRoom.renderQR(document.getElementById("hub-qr-box"), host.getJoinUrl()); setTimeout(() => SF.setFocus(document.getElementById("btn-hub-close-lobby")), 40); });
+      document.getElementById("btn-hub-lobby").addEventListener("click", () => {
+        const m = document.getElementById("hub-lobby-modal");
+        m.classList.remove("hidden");
+        SFRoom.renderQR(document.getElementById("hub-qr-box"), host.getJoinUrl());
+        setTimeout(() => SF.setFocus(document.getElementById("btn-hub-close-lobby")), 40);
+      });
       document.getElementById("btn-hub-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("hub-lobby-modal")));
-      document.getElementById("btn-hub-new-code").addEventListener("click", () => { const c = host.newCode(); document.getElementById("hub-room-code").textContent = c; document.getElementById("hub-lobby-code").textContent = c; SFRoom.renderQR(document.getElementById("hub-qr-box"), host.getJoinUrl()); });
+      document.getElementById("btn-hub-new-code").addEventListener("click", () => {
+        const c = host.newCode();
+        document.getElementById("hub-room-code").textContent = c;
+        document.getElementById("hub-lobby-code").textContent = c;
+        SFRoom.renderQR(document.getElementById("hub-qr-box"), host.getJoinUrl());
+      });
+      const avatarChoices = SF.AVATARS.map((a) => a.emoji);
+      function renderHubRoster() {
+        const r = SF.Roster.load();
+        const bar = document.getElementById("hub-roster-bar");
+        const modeLbl = r.mode === "players" ? "Players" : "Teams";
+        document.getElementById("btn-roster").textContent = `👥 ${modeLbl} (${r.entries.length})`;
+        bar.innerHTML = `<span class="roster-mode-tag">${modeLbl}:</span>` +
+          r.entries.map((e) => `<span class="roster-pill-chip">${SF.escapeHtml(e.avatar)} ${SF.escapeHtml(e.name)}${e.nightScore ? ` · ${e.nightScore}` : ""}</span>`).join("");
+
+        document.getElementById("btn-mode-teams").classList.toggle("active", r.mode === "teams");
+        document.getElementById("btn-mode-players").classList.toggle("active", r.mode === "players");
+
+        const list = document.getElementById("roster-list");
+        list.innerHTML = r.entries.map((e) => `<div class="roster-row">
+          <button class="roster-avatar-cycle" type="button" data-av-id="${SF.escapeHtml(e.id)}" title="Tap to change avatar">${SF.escapeHtml(e.avatar)}</button>
+          <input class="text-input" type="text" maxlength="22" data-rn-id="${SF.escapeHtml(e.id)}" value="${SF.escapeHtml(e.name)}" style="padding:7px 10px; font-size:0.92rem;" />
+          <button class="btn btn-outline btn-sm" type="button" data-rm-id="${SF.escapeHtml(e.id)}" ${r.entries.length <= 1 ? "disabled" : ""}>✕</button>
+        </div>`).join("");
+        list.querySelectorAll("[data-av-id]").forEach((b) => b.addEventListener("click", () => {
+          const cur = r.entries.find((x) => x.id === b.dataset.avId);
+          const next = avatarChoices[(avatarChoices.indexOf(cur.avatar) + 1) % avatarChoices.length];
+          SF.Roster.setAvatar(b.dataset.avId, next); renderHubRoster();
+        }));
+        list.querySelectorAll("[data-rn-id]").forEach((inp) => inp.addEventListener("change", () => {
+          SF.Roster.rename(inp.dataset.rnId, inp.value); renderHubRoster();
+        }));
+        list.querySelectorAll("[data-rm-id]").forEach((b) => b.addEventListener("click", () => {
+          SF.Roster.remove(b.dataset.rmId); renderHubRoster();
+        }));
+      }
+      document.getElementById("btn-roster").addEventListener("click", () => {
+        renderHubRoster();
+        document.getElementById("hub-roster-modal").classList.remove("hidden");
+        setTimeout(() => SF.setFocus(document.getElementById("btn-roster-close")), 40);
+      });
+      document.getElementById("btn-roster-close").addEventListener("click", () => SF.closeModal(document.getElementById("hub-roster-modal")));
+      document.getElementById("btn-mode-teams").addEventListener("click", () => { SF.Roster.setMode("teams"); renderHubRoster(); });
+      document.getElementById("btn-mode-players").addEventListener("click", () => { SF.Roster.setMode("players"); renderHubRoster(); });
+      document.getElementById("btn-roster-add").addEventListener("click", () => {
+        const inp = document.getElementById("roster-new-name");
+        SF.Roster.add(inp.value); inp.value = ""; renderHubRoster();
+      });
+      document.getElementById("btn-roster-reset-scores").addEventListener("click", () => {
+        SF.Roster.resetNightScores(); renderHubRoster(); SF.toast("Game night scores reset!");
+      });
+      renderHubRoster();
       setTimeout(() => SF.setFocus(document.getElementById("card-jeopardy")), 100);
     });
   </script>
