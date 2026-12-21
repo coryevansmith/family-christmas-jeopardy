@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Christmas Bingo — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     .bingo-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
     @media (max-width: 900px) { .bingo-layout { grid-template-columns: 1fr; } }
@@ -86,7 +86,6 @@
       <div class="tv-controls">
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
       </div>
