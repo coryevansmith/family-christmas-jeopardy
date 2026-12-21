@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261221c" />
+  <link rel="stylesheet" href="shared.css?v=20261221e" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js?v=20261221c" defer></script>
-  <script src="shared-room.js?v=20261221c" defer></script>
+  <script src="shared-ui.js?v=20261221e" defer></script>
+  <script src="shared-room.js?v=20261221e" defer></script>
   <style>
     .test-badge {
       display: inline-flex; align-items: center; justify-content: center;
@@ -978,8 +978,10 @@
       document.getElementById("btn-timer").addEventListener("click", startTimer);
       document.getElementById("btn-reveal").addEventListener("click", () => revealPrice(false));
       document.getElementById("btn-rebid").addEventListener("click", () => {
+        stopTimer();
         revealed = false;
         bids = {};
+        document.querySelectorAll("[data-couch-id]").forEach((inp) => { inp.value = ""; });
         document.getElementById("over-banner").classList.add("hidden");
         document.getElementById("btn-reveal").classList.remove("hidden");
         document.getElementById("btn-timer").classList.remove("hidden");
@@ -988,9 +990,11 @@
       });
       document.getElementById("btn-closest-overall").addEventListener("click", () => revealPrice(true));
       document.getElementById("btn-next").addEventListener("click", () => {
+        stopTimer();
         roundIndex += 1;
         revealed = false;
         bids = {};
+        document.querySelectorAll("[data-couch-id]").forEach((inp) => { inp.value = ""; });
         document.getElementById("over-banner").classList.add("hidden");
         document.getElementById("btn-next").classList.add("hidden");
         if (!isPodium()) {
