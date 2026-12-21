@@ -321,14 +321,15 @@
           }
           if (msg.type === "GUESS" && player) {
             const g = String(msg.text || "").trim();
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { displayLabel: player.name, avatar: player.avatar };
             if (roundActive && currentWord && g.toLowerCase() === currentWord.toLowerCase()) {
               roundActive = false; clearInterval(timerId);
               player.score = (player.score || 0) + 100;
               document.getElementById("word-hint").textContent = currentWord.toUpperCase();
-              addFeed(`🎉 ${player.avatar} ${player.name} guessed "${currentWord}"! (+100)`, true);
+              addFeed(`🎉 ${tgt.avatar || player.avatar} ${tgt.displayLabel} guessed "${currentWord}"! (+100)`, true);
               SF.Sound.drawGuess(); SF.launchConfetti(180); renderScores(host.getPlayers());
             } else {
-              addFeed(`${player.avatar} ${player.name}: ${g}`);
+              addFeed(`${tgt.avatar || player.avatar} ${tgt.displayLabel}: ${g}`);
             }
           }
         }
