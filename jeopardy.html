@@ -91,7 +91,7 @@
         </div>
       </div>
       <div id="p-play" class="panel-card hidden" style="text-align:center;">
-        <div style="display:flex; justify-content:space-between; align-items:center;"><span id="p-hud" style="font-weight:800;"></span><span id="p-score" style="font-family:var(--font-display); font-size:1.4rem; font-weight:900; color:var(--gold-bright);">$0</span></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span id="p-hud" style="font-weight:800;"></span><div style="display:flex; align-items:center; gap:8px;"><span id="p-score" style="font-family:var(--font-display); font-size:1.4rem; font-weight:900; color:var(--gold-bright);">$0</span><button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button></div></div>
         <div id="p-msg" style="margin:10px 0; font-weight:800; color:var(--gold-bright);">Waiting for host to open a clue...</div>
         <button id="btn-p-buzz" class="buzzer-btn waiting" type="button" disabled><span id="p-b-ico" style="font-size:2.4rem;">⏳</span><span id="p-b-lbl">WAIT</span></button>
         <div id="p-mc" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -301,10 +301,20 @@
       SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
       const roomParam = new URLSearchParams(window.location.search).get("room");
       if (roomParam) {
-        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden"); document.getElementById("p-room").value = roomParam.toUpperCase();
-        let myAv = "🎅"; SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden");
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅";
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
+        SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const client = SFRoom.createClient("jeopardy", {
-          onError: (e) => document.getElementById("p-status").textContent = e,
+          onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-msg").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: () => { document.getElementById("p-join").classList.add("hidden"); document.getElementById("p-play").classList.remove("hidden"); document.getElementById("p-hud").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`; },
           onMessage: (m) => {
             if (!m || m.type !== "SYNC") return;
@@ -323,7 +333,19 @@
             } else mc.innerHTML = "";
           }
         });
-        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-play").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-play").classList.remove("hidden");
+          document.getElementById("p-hud").textContent = `${myAv} ${autoProf.name}`;
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
         document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
         document.getElementById("btn-p-fj-send").addEventListener("click", () => { client.send({ type: "FJ", wager: Number(document.getElementById("p-fj-wager").value) || 0, ans: document.getElementById("p-fj-ans").value.trim() }); SF.toast("Final answer sent!"); });
         return;
