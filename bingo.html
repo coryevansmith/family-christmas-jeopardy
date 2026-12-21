@@ -122,9 +122,12 @@
         </div>
       </div>
       <div id="p-play" class="panel-card hidden" style="text-align:center;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
           <span id="p-hud" style="font-weight:800; color:var(--gold-bright);"></span>
-          <span id="p-last" style="font-size:0.86rem; color:var(--cream-muted);">Waiting...</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="p-last" style="font-size:0.82rem; color:var(--cream-muted);">Waiting...</span>
+            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
+          </div>
         </div>
         <div id="p-card-grid" class="phone-card-grid"></div>
         <button id="btn-p-bingo" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-top:8px;">🎉 BINGO!</button>
@@ -212,15 +215,24 @@
       if (roomParam) {
         document.getElementById("host-view").classList.add("hidden");
         document.getElementById("phone-view").classList.remove("hidden");
-        document.getElementById("p-room").value = roomParam.toUpperCase();
-        let myAv = "🎅", myCard = makeCard(), marked = new Set(["FREE"]);
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myCard = makeCard(), marked = new Set(["FREE"]);
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const client = SFRoom.createClient("bingo", {
-          onError: (e) => document.getElementById("p-status").textContent = e,
+          onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-last").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: () => {
             document.getElementById("p-join").classList.add("hidden");
             document.getElementById("p-play").classList.remove("hidden");
             document.getElementById("p-hud").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
+            document.getElementById("p-last").textContent = "Waiting...";
             renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
           },
           onMessage: (m) => {
@@ -228,7 +240,20 @@
             if (m && m.type === "RESET") { myCard = makeCard(); marked = new Set(["FREE"]); document.getElementById("p-last").textContent = "New Game!"; renderLocalCard(document.getElementById("p-card-grid"), myCard, marked); }
           }
         });
-        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-play").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-play").classList.remove("hidden");
+          document.getElementById("p-hud").textContent = `${myAv} ${autoProf.name}`;
+          renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
         document.getElementById("btn-p-bingo").addEventListener("click", () => {
           SFRoom.vibrate([60, 40, 60]);
           const valid = hasBingo(marked, myCard);
