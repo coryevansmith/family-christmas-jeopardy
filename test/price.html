@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261221b" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js?v=20261221b" defer></script>
-  <script src="shared-room.js?v=20261221b" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     .test-badge {
       display: inline-flex; align-items: center; justify-content: center;
@@ -322,7 +322,6 @@
           <span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span>
         </button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
       </div>
     </header>
@@ -530,6 +529,8 @@
               if (m.resetBid) {
                 lastBid = null;
                 document.getElementById("p-bid-input").value = "";
+                document.getElementById("p-bid-input").disabled = false;
+                document.getElementById("btn-p-lock").disabled = false;
                 document.getElementById("p-bid-form").classList.remove("hidden");
                 document.getElementById("p-locked-box").classList.add("hidden");
               }
@@ -577,6 +578,9 @@
           const val = parseFloat(document.getElementById("p-bid-input").value);
           if (isNaN(val) || val < 0) { SFRoom.vibrate(60); return; }
           lastBid = Math.round(val * 100) / 100;
+          if (lastBid !== null && document.getElementById("btn-p-lock").disabled) return;
+          document.getElementById("btn-p-lock").disabled = true;
+          document.getElementById("p-bid-input").disabled = true;
           client.send({ type: "BID", amount: lastBid, name: myName, avatar: myAv, teamId: myTeamId });
           document.getElementById("p-bid-form").classList.add("hidden");
           document.getElementById("p-locked-val").textContent = fmt(lastBid);
@@ -699,7 +703,8 @@
           clue: item.clue,
           img: item.isShowcase ? (item.items && item.items[0] ? item.items[0].img || "" : "") : (item.img || ""),
           icon: item.isShowcase ? "🎁" : (item.icon || "🎁"),
-          resetBid: !!resetBid
+          resetBid: !!resetBid,
+          turnPhase: isPodium() ? "gameover" : (revealed ? "reveal" : "bidding")
         });
       }
 
@@ -909,7 +914,7 @@
         onConnect(id) {
           if (!isPodium()) {
             const item = currentItem();
-            host.send(id, { type: "ROUND_STATE", isShowcase: !!item.isShowcase, cat: item.cat, title: item.title, clue: item.clue, img: item.isShowcase ? (item.items && item.items[0] ? item.items[0].img || "" : "") : (item.img || ""), icon: item.isShowcase ? "🎁" : (item.icon || "🎁"), resetBid: !revealed });
+            host.send(id, { type: "ROUND_STATE", isShowcase: !!item.isShowcase, cat: item.cat, title: item.title, clue: item.clue, img: item.isShowcase ? (item.items && item.items[0] ? item.items[0].img || "" : "") : (item.img || ""), icon: item.isShowcase ? "🎁" : (item.icon || "🎁"), resetBid: !revealed && !bids[id], turnPhase: revealed ? "reveal" : (bids[id] ? "locked" : "bidding") });
           }
         },
         onPlayers(list) {
@@ -922,7 +927,7 @@
         },
         onMessage(id, msg, player) {
           if (!msg) return;
-          if (msg.type === "BID" && !revealed && !isPodium()) {
+          if (msg.type === "BID" && !revealed && !isPodium() && !bids[id]) {
             const pName = (player && player.name) || msg.name || "Player";
             const pAv = (player && player.avatar) || msg.avatar || "🎅";
             const amt = Math.round(Math.max(0, Number(msg.amount) || 0) * 100) / 100;
