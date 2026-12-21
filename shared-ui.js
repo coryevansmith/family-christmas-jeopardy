@@ -396,8 +396,12 @@
     if (!confCanvas) { confCanvas = document.createElement("canvas"); confCanvas.id = "confetti-canvas"; document.body.appendChild(confCanvas); }
     snowCtx = snowCanvas.getContext("2d"); confCtx = confCanvas.getContext("2d");
     const resize = () => {
-      snowCanvas.width = confCanvas.width = window.innerWidth;
-      snowCanvas.height = confCanvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth, h = window.innerHeight;
+      snowCanvas.width = confCanvas.width = Math.round(w * dpr);
+      snowCanvas.height = confCanvas.height = Math.round(h * dpr);
+      snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      confCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildLights();
     };
     window.addEventListener("resize", resize);
@@ -407,12 +411,13 @@
       r: Math.random() * 2.6 + 1.1, s: Math.random() * 0.85 + 0.35, d: Math.random() * 0.5 - 0.25, a: Math.random() * 0.5 + 0.22
     }));
     (function loop() {
-      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      const w = window.innerWidth, h = window.innerHeight;
+      snowCtx.clearRect(0, 0, w, h);
       if (prefs.snow) {
         for (const f of snowflakes) {
           f.y += f.s; f.x += f.d + Math.sin(f.y * 0.015) * 0.3;
-          if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
-          if (f.x > snowCanvas.width + 6) f.x = -6; if (f.x < -6) f.x = snowCanvas.width + 6;
+          if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+          if (f.x > w + 6) f.x = -6; if (f.x < -6) f.x = w + 6;
           snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           snowCtx.fillStyle = `rgba(251,245,230,${f.a})`; snowCtx.fill();
         }
@@ -443,12 +448,13 @@
       });
     }
     if (!confRaf) (function step() {
-      confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+      const w = window.innerWidth, h = window.innerHeight;
+      confCtx.clearRect(0, 0, w, h);
       confParticles = confParticles.filter((p) => {
         p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.rot += p.vr; p.life -= 1;
         confCtx.save(); confCtx.translate(p.x, p.y); confCtx.rotate(p.rot * Math.PI / 180);
         confCtx.fillStyle = p.c; confCtx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6); confCtx.restore();
-        return p.life > 0 && p.y < confCanvas.height + 40;
+        return p.life > 0 && p.y < h + 40;
       });
       confRaf = confParticles.length ? requestAnimationFrame(step) : null;
     })();
@@ -606,6 +612,96 @@
     syncLights(); syncSound();
   }
 
+  /* ---- Shared Game Night Roster (localStorage: sf_game_night_roster_v1) ---- */
+  const ROSTER_KEY = "sf_game_night_roster_v1";
+  const ROSTER_COLORS = ["#2ea86b", "#c72c3a", "#d9a441", "#3a7bd5", "#8e44ad", "#e67e22"];
+  const DEFAULT_ROSTER = {
+    mode: "teams",
+    entries: [
+      { id: "t1", name: "Team Elves", avatar: "🧝", color: "#2ea86b", nightScore: 0 },
+      { id: "t2", name: "Team Reindeer", avatar: "🦌", color: "#c72c3a", nightScore: 0 }
+    ]
+  };
+  const Roster = {
+    load() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ROSTER_KEY) || "null");
+        if (raw && (raw.mode === "teams" || raw.mode === "players") && Array.isArray(raw.entries) && raw.entries.length) {
+          return raw;
+        }
+      } catch (_) {}
+      return { mode: DEFAULT_ROSTER.mode, entries: DEFAULT_ROSTER.entries.map((e) => ({ ...e })) };
+    },
+    save(r) {
+      try { localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); } catch (_) {}
+      return r;
+    },
+    setMode(mode) {
+      const r = this.load();
+      r.mode = mode === "players" ? "players" : "teams";
+      return this.save(r);
+    },
+    add(name, avatar) {
+      const r = this.load();
+      const idx = r.entries.length;
+      const cleanName = String(name || "").trim() || (r.mode === "players" ? `Player ${idx + 1}` : `Team ${idx + 1}`);
+      const av = avatar || (AVATARS[idx % AVATARS.length] && AVATARS[idx % AVATARS.length].emoji) || "🎅";
+      r.entries.push({
+        id: `p_${Date.now()}_${idx}`,
+        name: cleanName,
+        avatar: av,
+        color: ROSTER_COLORS[idx % ROSTER_COLORS.length],
+        nightScore: 0
+      });
+      return this.save(r);
+    },
+    rename(id, name) {
+      const r = this.load();
+      const e = r.entries.find((x) => x.id === id);
+      if (e && String(name || "").trim()) e.name = String(name).trim().slice(0, 22);
+      return this.save(r);
+    },
+    setAvatar(id, avatar) {
+      const r = this.load();
+      const e = r.entries.find((x) => x.id === id);
+      if (e && avatar) e.avatar = avatar;
+      return this.save(r);
+    },
+    remove(id) {
+      const r = this.load();
+      if (r.entries.length <= 1) return r;
+      r.entries = r.entries.filter((x) => x.id !== id);
+      return this.save(r);
+    },
+    syncPhonePlayer(p) {
+      if (!p || !p.name) return this.load();
+      const r = this.load();
+      const key = p.name.trim().toLowerCase();
+      const existing = r.entries.find((x) => x.name.trim().toLowerCase() === key);
+      if (existing) {
+        if (p.avatar) existing.avatar = p.avatar;
+        return this.save(r);
+      }
+      r.entries.push({
+        id: p.id || `ph_${Date.now()}`,
+        name: String(p.name).trim().slice(0, 22),
+        avatar: p.avatar || "🎅",
+        color: ROSTER_COLORS[r.entries.length % ROSTER_COLORS.length],
+        nightScore: 0,
+        isPhone: true
+      });
+      return this.save(r);
+    },
+    resetNightScores() {
+      const r = this.load();
+      r.entries.forEach((e) => { e.nightScore = 0; });
+      return this.save(r);
+    },
+    getEntries() {
+      return this.load().entries.map((e) => ({ ...e }));
+    }
+  };
+
   /* ---- Auto-init on DOM ready ---- */
   document.documentElement.setAttribute("data-theme", prefs.theme);
   function boot() {
@@ -617,7 +713,7 @@
   else boot();
 
   window.SF = {
-    THEMES, AVATARS, prefs, Sound, escapeHtml, crestSvg, toast, launchConfetti,
+    THEMES, AVATARS, prefs, Sound, Roster, escapeHtml, crestSvg, toast, launchConfetti,
     applyTheme, openThemeModal, initDpad, setFocus, closeModal, topModal,
     savePrefs, buildLights
   };
