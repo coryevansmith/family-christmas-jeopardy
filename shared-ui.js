@@ -562,9 +562,6 @@
       if ((key === "Enter" || key === "OK") && currentFocus && (currentFocus.tagName === "BUTTON" || currentFocus.tagName === "A") && document.activeElement !== currentFocus) {
         e.preventDefault(); Sound.confirm(); currentFocus.click();
       }
-      if ((key === "Enter" || key === "OK") && currentFocus && currentFocus.tagName === "INPUT" && currentFocus.type === "button") {
-        e.preventDefault(); currentFocus.click();
-      }
     });
     document.addEventListener("focusin", (e) => {
       if (e.target && ["BUTTON", "A", "INPUT", "SELECT"].includes(e.target.tagName)) {
