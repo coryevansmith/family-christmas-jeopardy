@@ -1,2 +1,50 @@
-# family-christmas-jeopardy
-Festive single-file Family Christmas Jeopardy game with Host TV Mode and live PeerJS phone buzzers
+# Smith Family Game Night Hub
+
+Browser-based party game hub built for living-room TV play with live phone controllers over WebRTC. Designed for Android TV / Google TV screens paired with mobile browsers via QR code.
+
+## Live URLs
+
+- **Christmas Hub (live)**: https://coryevansmith.github.io/family-christmas-jeopardy/
+- **Isolated Test Hub**: https://coryevansmith.github.io/family-christmas-jeopardy/test/
+
+Changes in `test/` are completely isolated from the live root pages so games and layout updates can be tested safely before promoting to the main Hub.
+
+## Included games
+
+- **Jeopardy** (`jeopardy.html`): classic trivia board with Host Mode, Daily Doubles, read-first buzz timer, and live phone buzzers.
+- **Family Feud** (`feud.html`): survey-style rounds with TV display and phone buzz-in support.
+- **Wheel of Fortune** (`wheel.html`): holiday puzzle wheel with interactive spins and turn tracking.
+- **Christmas Bingo** (`bingo.html`): synchronized holiday bingo cards and caller view.
+- **Draw & Guess** (`draw.html`): collaborative sketching and phone guessing game.
+- **The Price Is Right** (`price.html`): item pricing rounds, Showcase Showdown, and phone bid submissions.
+- **Cozy Fireplace Intermission** (`fireplace.html`): ambient fireplace screen for breaks between games.
+
+## Key features
+
+- **Android TV and phone QR sync**: `shared-room.js` creates festive room codes over PeerJS WebRTC and renders a scannable QR code on the TV screen so players join straight from their phones. Falls back to Couch Mode if PeerJS is unavailable.
+- **Turn-based phone lockouts and Host Mode**: keeps play fair by locking phone controls outside a player's turn or while a round is paused, with Host Mode controls for managing clues, buzzers, and scores.
+- **Read-first buzz timer**: Jeopardy locks buzzers briefly so everyone can read the clue before buzzing opens (configurable and skippable from the host controls).
+- **Zero-build static site**: plain HTML, CSS, and JavaScript hosted directly on GitHub Pages with no bundler or server required.
+
+## Repository structure
+
+- `index.html`: live Hub launcher
+- `jeopardy.html`, `feud.html`, `wheel.html`, `bingo.html`, `draw.html`, `price.html`, `fireplace.html`: game and intermission pages
+- `shared-room.js`: PeerJS WebRTC room manager and QR generator
+- `shared-ui.js`: shared UI helpers and controls
+- `shared.css`: shared theme and responsive TV/mobile styles
+- `test/`: isolated mirror of the Hub for staging and testing
+
+## Cache busting
+
+Shared assets are referenced with a `?v=` query parameter (currently `?v=20261221c` on `shared.css`, `shared-room.js`, and `shared-ui.js`). When updating shared styles or scripts, bump the `?v=` token across the HTML files so TV WebViews and mobile browsers load the latest version immediately instead of serving cached files.
+
+## License
+
+No `LICENSE` file is currently present in this repository. All rights are reserved by default unless a license is added.
+
+Runtime third-party assets loaded from CDNs (each governed by its respective upstream license):
+
+- [PeerJS](https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js) (`1.5.4`) for WebRTC peer-to-peer room sync
+- [QRCode.js](https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js) (`1.0.0`) for room join QR codes
+- Google Fonts (`Fraunces` and `Plus Jakarta Sans`)
