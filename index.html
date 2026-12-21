@@ -10,6 +10,9 @@
   <script src="shared-ui.js" defer></script>
   <script src="shared-room.js" defer></script>
   <style>
+    .mode-switch-btn { white-space: nowrap; }
+    .mode-switch-btn.test-link { opacity: 0.78; font-size: 0.76rem; padding: 5px 9px; }
+    .mode-switch-btn.test-link:hover, .mode-switch-btn.test-link:focus-visible { opacity: 1; }
     .hub-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(6px, 1.2vh, 12px); padding: clamp(2px, 0.8vh, 10px) 8px clamp(10px, 1.5vh, 16px); max-width: 100%; }
     .hub-title { font-family: var(--font-display); font-size: clamp(1.55rem, 3.6vw, 3.4rem); line-height: 1.06; margin: 0; color: var(--gold-bright); text-shadow: 0 6px 24px rgba(0,0,0,0.65), 0 0 32px rgba(223,192,117,0.28); }
     .hub-subtitle { max-width: min(680px, 92%); margin: 0; font-size: clamp(0.78rem, 1.25vw, 1.06rem); color: var(--cream-muted); line-height: 1.4; }
@@ -124,6 +127,9 @@
       }
       .roster-bar { margin: 0 auto 2px; padding: 3px 10px; flex-shrink: 0; }
       .roster-pill-chip { font-size: 0.68rem; padding: 2px 8px; }
+      .tv-controls { gap: 4px; flex-wrap: nowrap; }
+      .tv-controls .btn, .tv-controls .room-pill { padding: 4px 8px; font-size: 0.7rem; white-space: nowrap; }
+      .mode-switch-btn.test-link { padding: 4px 7px; font-size: 0.66rem; }
       .game-cta { margin-top: auto; padding: clamp(4px, 0.85vh, 8px) 10px; font-size: clamp(0.68rem, 1.45vh, 0.86rem); border-radius: 8px; }
     }
   </style>
@@ -148,6 +154,7 @@
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <a class="btn btn-outline btn-sm mode-switch-btn test-link" href="./test/index.html" title="Switch to Test Mode">🧪 Test Mode</a>
       </div>
     </header>
 
@@ -257,6 +264,7 @@
         <button id="btn-roster-add" class="btn btn-gold btn-sm" type="button">+ Add</button>
       </div>
       <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+        <button id="btn-roster-clear-players" class="btn btn-outline btn-sm" type="button">🧹 Clear Players</button>
         <button id="btn-roster-reset-scores" class="btn btn-outline btn-sm" type="button">↺ Reset Night Scores</button>
         <button id="btn-roster-close" class="btn btn-gold" type="button">Done</button>
       </div>
@@ -457,9 +465,14 @@
       document.getElementById("btn-hub-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("hub-lobby-modal")));
       document.getElementById("btn-hub-new-code").addEventListener("click", () => {
         const c = host.newCode();
+        SF.Roster.clearPhonePlayers();
+        liveConnected = [];
+        document.getElementById("hub-player-count").textContent = "0";
         document.getElementById("hub-room-code").textContent = c;
         document.getElementById("hub-lobby-code").textContent = c;
         SFRoom.renderQR(document.getElementById("hub-qr-box"), host.getJoinUrl());
+        renderHubRoster();
+        renderLobbyChips();
       });
 
       // Notify connected phones when host launches any game card
@@ -473,26 +486,32 @@
       });
 
       const avatarChoices = SF.AVATARS.map((a) => a.emoji);
+      function isPlayerLive(pp) {
+        if (!pp) return false;
+        const nameKey = String(pp.name || "").trim().toLowerCase();
+        return liveConnected.some((lp) => lp.id === pp.id || (nameKey && String(lp.name || "").trim().toLowerCase() === nameKey));
+      }
       function renderHubRoster() {
         const r = SF.Roster.load();
         const bar = document.getElementById("hub-roster-bar");
         const modeLbl = r.mode === "players" ? "Players" : "Teams";
-        const pCount = (r.phonePlayers || []).length;
+        const phonePlayers = r.phonePlayers || [];
+        const liveCount = liveConnected.length;
         document.getElementById("btn-roster").textContent = `👥 ${modeLbl} (${r.entries.length})`;
         bar.innerHTML = `<span class="roster-mode-tag">${modeLbl}:</span>` +
           r.entries.map((e) => {
-            const members = r.mode === "teams" ? (r.phonePlayers || []).filter((pp) => pp.teamId === e.id).map((pp) => pp.name) : [];
+            const members = r.mode === "teams" ? phonePlayers.filter((pp) => pp.teamId === e.id && isPlayerLive(pp)).map((pp) => pp.name) : [];
             const memTxt = members.length ? ` (${members.join(", ")})` : "";
             return `<span class="roster-pill-chip">${SF.escapeHtml(e.avatar)} ${SF.escapeHtml(e.name)}${SF.escapeHtml(memTxt)}${e.nightScore ? ` · ${e.nightScore}` : ""}</span>`;
           }).join("") +
-          (pCount && r.mode === "teams" ? `<span class="roster-pill-chip" style="border-color:rgba(110,247,174,0.6);">📱 ${pCount} joined</span>` : "");
+          (liveCount && r.mode === "teams" ? `<span class="roster-pill-chip" style="border-color:rgba(110,247,174,0.6);">📱 ${liveCount} live</span>` : "");
 
         document.getElementById("btn-mode-teams").classList.toggle("active", r.mode === "teams");
         document.getElementById("btn-mode-players").classList.toggle("active", r.mode === "players");
 
         const list = document.getElementById("roster-list");
         list.innerHTML = r.entries.map((e) => {
-          const members = r.mode === "teams" ? (r.phonePlayers || []).filter((pp) => pp.teamId === e.id) : [];
+          const members = r.mode === "teams" ? phonePlayers.filter((pp) => pp.teamId === e.id && isPlayerLive(pp)) : [];
           const memLine = r.mode === "teams" && members.length
             ? `<div class="roster-team-members">📱 ${members.map((m) => SF.escapeHtml(m.name)).join(", ")}</div>` : "";
           return `<div class="roster-row">
@@ -518,17 +537,30 @@
 
         const assignedWrap = document.getElementById("assigned-players-wrap");
         const assignedList = document.getElementById("assigned-players-list");
-        const phonePlayers = r.phonePlayers || [];
         if (r.mode === "teams" && phonePlayers.length) {
           assignedWrap.classList.remove("hidden");
-          assignedList.innerHTML = phonePlayers.map((pp) => `<div class="assigned-row">
-            <span style="font-weight:700; font-size:0.9rem;">${SF.escapeHtml(pp.avatar || "🎅")} ${SF.escapeHtml(pp.name)}</span>
-            <select class="assigned-select" data-assign-pid="${SF.escapeHtml(pp.id)}">
-              ${r.entries.map((t) => `<option value="${SF.escapeHtml(t.id)}" ${pp.teamId === t.id ? "selected" : ""}>${SF.escapeHtml(t.avatar)} ${SF.escapeHtml(t.name)}</option>`).join("")}
-            </select>
-          </div>`).join("");
+          const sorted = phonePlayers.slice().sort((a, b) => Number(isPlayerLive(b)) - Number(isPlayerLive(a)));
+          assignedList.innerHTML = sorted.map((pp) => {
+            const live = isPlayerLive(pp);
+            const statusTag = live
+              ? `<span style="font-size:0.72rem; color:#6ef7ae; font-weight:800; margin-left:6px;">● Live</span>`
+              : `<span style="font-size:0.72rem; color:var(--cream-muted); opacity:0.75; margin-left:6px;">○ Offline</span>`;
+            return `<div class="assigned-row" style="grid-template-columns: 1fr auto auto;">
+              <span style="font-weight:700; font-size:0.9rem; ${live ? "" : "opacity:0.7;"}">${SF.escapeHtml(pp.avatar || "🎅")} ${SF.escapeHtml(pp.name)}${statusTag}</span>
+              <select class="assigned-select" data-assign-pid="${SF.escapeHtml(pp.id)}">
+                ${r.entries.map((t) => `<option value="${SF.escapeHtml(t.id)}" ${pp.teamId === t.id ? "selected" : ""}>${SF.escapeHtml(t.avatar)} ${SF.escapeHtml(t.name)}</option>`).join("")}
+              </select>
+              <button class="btn btn-outline btn-sm" type="button" data-rm-pp="${SF.escapeHtml(pp.id)}" title="Remove player" style="padding:3px 7px; font-size:0.72rem;">✕</button>
+            </div>`;
+          }).join("");
           assignedList.querySelectorAll("[data-assign-pid]").forEach((sel) => sel.addEventListener("change", () => {
             SF.Roster.assignPlayerToTeam(sel.dataset.assignPid, sel.value);
+            host.broadcast(buildRosterPayload());
+            renderHubRoster();
+            renderLobbyChips();
+          }));
+          assignedList.querySelectorAll("[data-rm-pp]").forEach((btn) => btn.addEventListener("click", () => {
+            SF.Roster.removePhonePlayer(btn.dataset.rmPp);
             host.broadcast(buildRosterPayload());
             renderHubRoster();
             renderLobbyChips();
@@ -549,6 +581,9 @@
       document.getElementById("btn-roster-add").addEventListener("click", () => {
         const inp = document.getElementById("roster-new-name");
         SF.Roster.add(inp.value); inp.value = ""; host.broadcast(buildRosterPayload()); renderHubRoster();
+      });
+      document.getElementById("btn-roster-clear-players").addEventListener("click", () => {
+        SF.Roster.clearPhonePlayers(); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); SF.toast("Saved phone players cleared!");
       });
       document.getElementById("btn-roster-reset-scores").addEventListener("click", () => {
         SF.Roster.resetNightScores(); host.broadcast(buildRosterPayload()); renderHubRoster(); SF.toast("Game night scores reset!");
