@@ -620,25 +620,47 @@
     entries: [
       { id: "t1", name: "Team Elves", avatar: "🧝", color: "#2ea86b", nightScore: 0 },
       { id: "t2", name: "Team Reindeer", avatar: "🦌", color: "#c72c3a", nightScore: 0 }
-    ]
+    ],
+    phonePlayers: []
   };
+  function autoPickTeamId(r) {
+    if (!r.entries || !r.entries.length) return null;
+    const counts = {};
+    r.entries.forEach((e) => { counts[e.id] = 0; });
+    (r.phonePlayers || []).forEach((pp) => {
+      if (pp.teamId && counts[pp.teamId] !== undefined) counts[pp.teamId] += 1;
+    });
+    let bestId = r.entries[0].id;
+    let bestCount = counts[bestId];
+    r.entries.forEach((e) => {
+      if (counts[e.id] < bestCount) { bestId = e.id; bestCount = counts[e.id]; }
+    });
+    return bestId;
+  }
   const Roster = {
     load() {
       try {
         const raw = JSON.parse(localStorage.getItem(ROSTER_KEY) || "null");
         if (raw && (raw.mode === "teams" || raw.mode === "players") && Array.isArray(raw.entries) && raw.entries.length) {
+          if (!Array.isArray(raw.phonePlayers)) raw.phonePlayers = [];
           return raw;
         }
       } catch (_) {}
-      return { mode: DEFAULT_ROSTER.mode, entries: DEFAULT_ROSTER.entries.map((e) => ({ ...e })) };
+      return { mode: DEFAULT_ROSTER.mode, entries: DEFAULT_ROSTER.entries.map((e) => ({ ...e })), phonePlayers: [] };
     },
     save(r) {
+      if (!Array.isArray(r.phonePlayers)) r.phonePlayers = [];
       try { localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); } catch (_) {}
       return r;
     },
     setMode(mode) {
       const r = this.load();
       r.mode = mode === "players" ? "players" : "teams";
+      if (r.mode === "teams") {
+        r.phonePlayers.forEach((pp) => {
+          if (!pp.teamId || !r.entries.some((e) => e.id === pp.teamId)) pp.teamId = autoPickTeamId(r);
+        });
+      }
       return this.save(r);
     },
     add(name, avatar) {
@@ -671,26 +693,100 @@
       const r = this.load();
       if (r.entries.length <= 1) return r;
       r.entries = r.entries.filter((x) => x.id !== id);
+      const fallbackId = r.entries[0] ? r.entries[0].id : null;
+      r.phonePlayers.forEach((pp) => {
+        if (pp.teamId === id) pp.teamId = fallbackId;
+      });
       return this.save(r);
     },
     syncPhonePlayer(p) {
       if (!p || !p.name) return this.load();
       const r = this.load();
-      const key = p.name.trim().toLowerCase();
-      const existing = r.entries.find((x) => x.name.trim().toLowerCase() === key);
-      if (existing) {
-        if (p.avatar) existing.avatar = p.avatar;
-        return this.save(r);
+      const cleanName = String(p.name).trim().slice(0, 22);
+      const key = cleanName.toLowerCase();
+      let pp = r.phonePlayers.find((x) => (p.id && x.id === p.id) || x.name.trim().toLowerCase() === key);
+      const validReqTeam = p.teamId && r.entries.some((e) => e.id === p.teamId) ? p.teamId : null;
+      if (pp) {
+        if (p.id) pp.id = p.id;
+        pp.name = cleanName;
+        if (p.avatar) pp.avatar = p.avatar;
+        if (validReqTeam) pp.teamId = validReqTeam;
+        else if (!pp.teamId || !r.entries.some((e) => e.id === pp.teamId)) pp.teamId = autoPickTeamId(r);
+      } else {
+        pp = {
+          id: p.id || `ph_${Date.now()}`,
+          name: cleanName,
+          avatar: p.avatar || "🎅",
+          teamId: validReqTeam || autoPickTeamId(r)
+        };
+        r.phonePlayers.push(pp);
       }
-      r.entries.push({
-        id: p.id || `ph_${Date.now()}`,
-        name: String(p.name).trim().slice(0, 22),
-        avatar: p.avatar || "🎅",
-        color: ROSTER_COLORS[r.entries.length % ROSTER_COLORS.length],
-        nightScore: 0,
-        isPhone: true
-      });
+      if (r.mode === "players") {
+        const existing = r.entries.find((x) => x.name.trim().toLowerCase() === key);
+        if (existing) {
+          if (p.avatar) existing.avatar = p.avatar;
+          existing.isPhone = true;
+        } else {
+          r.entries.push({
+            id: pp.id,
+            name: cleanName,
+            avatar: pp.avatar,
+            color: ROSTER_COLORS[r.entries.length % ROSTER_COLORS.length],
+            nightScore: 0,
+            isPhone: true
+          });
+        }
+      }
       return this.save(r);
+    },
+    assignPlayerToTeam(playerIdOrName, teamId) {
+      const r = this.load();
+      if (!r.entries.some((e) => e.id === teamId)) return r;
+      const needle = String(playerIdOrName || "").trim().toLowerCase();
+      const pp = r.phonePlayers.find((x) => x.id === playerIdOrName || x.name.trim().toLowerCase() === needle);
+      if (pp) pp.teamId = teamId;
+      return this.save(r);
+    },
+    getPhonePlayers() {
+      return (this.load().phonePlayers || []).map((p) => ({ ...p }));
+    },
+    resolveBuzzerTarget(playerOrIdOrName) {
+      const r = this.load();
+      const isObj = playerOrIdOrName && typeof playerOrIdOrName === "object";
+      const rawId = isObj ? playerOrIdOrName.id : (typeof playerOrIdOrName === "string" ? playerOrIdOrName : "");
+      const rawName = isObj ? String(playerOrIdOrName.name || "").trim() : (typeof playerOrIdOrName === "string" ? playerOrIdOrName.trim() : "");
+      const rawAv = isObj && playerOrIdOrName.avatar ? playerOrIdOrName.avatar : "🔔";
+      const key = rawName.toLowerCase();
+      const pp = r.phonePlayers.find((x) => (rawId && x.id === rawId) || (key && x.name.trim().toLowerCase() === key));
+      const pName = (pp && pp.name) || rawName || "Player";
+      const pAv = (pp && pp.avatar) || rawAv;
+      if (r.mode === "teams") {
+        const tId = (pp && pp.teamId) || (isObj && playerOrIdOrName.teamId) || null;
+        const team = r.entries.find((e) => e.id === tId) || r.entries[0];
+        const tName = team ? team.name : "Team";
+        return {
+          mode: "teams",
+          entry: team,
+          teamId: team ? team.id : null,
+          teamName: tName,
+          playerName: pName,
+          avatar: team ? team.avatar : pAv,
+          playerAvatar: pAv,
+          displayLabel: pName && pName.toLowerCase() !== tName.toLowerCase() ? `${tName} (${pName})` : tName
+        };
+      }
+      const entry = r.entries.find((e) => (rawId && e.id === rawId) || (key && e.name.trim().toLowerCase() === key))
+        || { id: rawId || `p_${Date.now()}`, name: pName, avatar: pAv, nightScore: 0 };
+      return {
+        mode: "players",
+        entry,
+        teamId: entry.id,
+        teamName: entry.name,
+        playerName: entry.name,
+        avatar: entry.avatar,
+        playerAvatar: entry.avatar,
+        displayLabel: entry.name
+      };
     },
     resetNightScores() {
       const r = this.load();
