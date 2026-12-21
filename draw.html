@@ -89,7 +89,11 @@
         </div>
       </div>
       <div id="p-wait" class="panel-card hidden" style="text-align:center;">
-        <h3 style="color:var(--gold-bright); margin:0 0 8px;">Connected!</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <span id="p-hud-wait" style="font-weight:800; color:var(--gold-bright);"></span>
+          <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
+        </div>
+        <h3 id="p-wait-title" style="color:var(--gold-bright); margin:0 0 8px;">Connected!</h3>
         <p style="color:var(--cream-muted); margin:0;">Waiting for the host to start the next drawing round on the TV.</p>
       </div>
       <div id="p-draw" class="panel-card hidden" style="text-align:center;">
@@ -234,8 +238,11 @@
       if (roomParam) {
         document.getElementById("host-view").classList.add("hidden");
         document.getElementById("phone-view").classList.remove("hidden");
-        document.getElementById("p-room").value = roomParam.toUpperCase();
-        let myAv = "🎅", myColor = COLORS[0], strokes = [];
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myColor = COLORS[0], strokes = [];
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const pc = document.getElementById("phone-canvas");
         setupHiDpiCanvas(pc, 420, 320);
@@ -244,10 +251,17 @@
         cr.innerHTML = COLORS.map((c, i) => `<button class="color-dot ${i === 0 ? "active" : ""}" type="button" style="background:${c};" data-c="${c}"></button>`).join("");
         cr.querySelectorAll(".color-dot").forEach((b) => b.addEventListener("click", () => { myColor = b.dataset.c; cr.querySelectorAll(".color-dot").forEach((x) => x.classList.toggle("active", x === b)); }));
         const client = SFRoom.createClient("draw", {
-          onError: (e) => document.getElementById("p-status").textContent = e,
+          onConnecting: (c) => { document.getElementById("p-wait-title").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-wait").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: () => {
             document.getElementById("p-join").classList.add("hidden");
             document.getElementById("p-wait").classList.remove("hidden");
+            document.getElementById("p-hud-wait").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
+            document.getElementById("p-wait-title").textContent = "Connected!";
           },
           onMessage: (m) => {
             if (!m) return;
@@ -276,7 +290,21 @@
           clearCanvas(pc); const ctx = pc.getContext("2d"); const sz = logicalSize(pc); strokes.forEach((s) => drawSegment(ctx, sz.w, sz.h, s));
           client.send({ type: "SYNC_STROKES", strokes });
         });
-        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-wait").classList.add("hidden");
+          document.getElementById("p-draw").classList.add("hidden");
+          document.getElementById("p-guess").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-wait").classList.remove("hidden");
+          document.getElementById("p-hud-wait").textContent = `${myAv} ${autoProf.name}`;
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
         document.getElementById("btn-p-guess").addEventListener("click", () => {
           const inp = document.getElementById("p-guess-input"), val = inp.value.trim();
           if (!val) return;
