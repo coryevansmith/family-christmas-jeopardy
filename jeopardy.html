@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Smith Family Christmas Jeopardy</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     .board-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; width: 100%; }
     @media (max-width: 680px) { .board-scroll { overflow-x: auto; padding-bottom: 6px; } .board-grid { min-width: 680px; } }
@@ -62,7 +62,6 @@
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button id="btn-mc" class="btn btn-outline btn-sm" type="button">MC: Off</button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <button id="btn-fj" class="btn btn-crimson btn-sm" type="button">⭐ Final Jeopardy</button>
         <button id="btn-new" class="btn btn-outline btn-sm" type="button">New Game</button>
@@ -92,6 +91,7 @@
       </div>
       <div id="p-play" class="panel-card hidden" style="text-align:center;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><span id="p-hud" style="font-weight:800;"></span><div style="display:flex; align-items:center; gap:8px;"><span id="p-score" style="font-family:var(--font-display); font-size:1.4rem; font-weight:900; color:var(--gold-bright);">$0</span><button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button></div></div>
+        <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
         <div id="p-msg" style="margin:10px 0; font-weight:800; color:var(--gold-bright);">Waiting for host to open a clue...</div>
         <button id="btn-p-buzz" class="buzzer-btn waiting" type="button" disabled><span id="p-b-ico" style="font-size:2.4rem;">⏳</span><span id="p-b-lbl">WAIT</span></button>
         <div id="p-mc" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -219,16 +219,61 @@
       if (!host) return;
       const connectedPhones = host.getPlayers ? host.getPlayers() : [];
       connectedPhones.forEach((lp) => {
-        const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(lp) : { entry: players.find((x) => x.id === lp.id), displayLabel: lp.name };
+        const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(lp) : { entry: players.find((x) => x.id === lp.id), displayLabel: lp.name, teamId: lp.id, teamName: lp.name };
         const pEntry = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === lp.id);
-        let bs = "WAIT", other = "";
-        if (activeClue && !activeClue.ddWait) {
-          if (activeClue.buzzRawId === lp.id || (activeClue.buzzId && pEntry && activeClue.buzzId === pEntry.id && !activeClue.buzzRawId)) bs = "FIRST";
-          else if (activeClue.buzzId) { bs = "OTHER"; other = activeClue.buzzLabel || (players.find((x) => x.id === activeClue.buzzId) || {}).name || ""; }
-          else if (activeClue.locked.includes(lp.id) || (pEntry && activeClue.locked.includes(pEntry.id))) bs = "LOCKED";
-          else bs = "OPEN";
+        let bs = "WAIT", other = "", turnPhase = "board";
+        let activeTurnTeamId = null, activeTurnTeamName = "", activeTurnPlayerId = null, activeTurnPlayerName = "";
+        if (fjActive) {
+          turnPhase = "final";
+          bs = "FINAL";
+        } else if (activeClue && activeClue.dd) {
+          const ddEntry = players.find((x) => x.id === activeClue.ddPid);
+          activeTurnTeamId = ddEntry ? ddEntry.id : activeClue.ddPid;
+          activeTurnTeamName = ddEntry ? ddEntry.name : "Daily Double Player";
+          activeTurnPlayerName = activeTurnTeamName;
+          turnPhase = activeClue.ddWait ? "daily_double_wager" : "daily_double";
+          if (pEntry && activeClue.ddPid && pEntry.id === activeClue.ddPid) {
+            bs = "DD_YOU";
+          } else {
+            bs = "OTHER";
+            other = activeTurnTeamName;
+          }
+        } else if (activeClue) {
+          if (activeClue.buzzRawId === lp.id || (activeClue.buzzId && pEntry && activeClue.buzzId === pEntry.id)) {
+            bs = "FIRST";
+            turnPhase = "buzz_locked";
+            activeTurnTeamId = activeClue.buzzId;
+            activeTurnTeamName = activeClue.buzzLabel || (players.find((x) => x.id === activeClue.buzzId) || {}).name || "";
+            activeTurnPlayerId = activeClue.buzzRawId || null;
+            activeTurnPlayerName = activeTurnTeamName;
+          } else if (activeClue.buzzId) {
+            bs = "OTHER";
+            turnPhase = "buzz_locked";
+            activeTurnTeamId = activeClue.buzzId;
+            activeTurnTeamName = activeClue.buzzLabel || (players.find((x) => x.id === activeClue.buzzId) || {}).name || "";
+            activeTurnPlayerId = activeClue.buzzRawId || null;
+            activeTurnPlayerName = activeTurnTeamName;
+            other = activeTurnTeamName;
+          } else if (activeClue.locked.includes(lp.id) || (pEntry && activeClue.locked.includes(pEntry.id))) {
+            bs = "LOCKED";
+            turnPhase = "locked";
+          } else {
+            bs = "OPEN";
+            turnPhase = "open";
+          }
         }
-        host.send(lp.id, { type: "SYNC", score: pEntry ? pEntry.score : 0, bs, other, choices: (bs === "OPEN" && mcOn && activeClue && activeClue.clue.choices) || [], fj: fjActive });
+        host.send(lp.id, {
+          type: "SYNC",
+          score: pEntry ? pEntry.score : 0,
+          bs, other,
+          turnPhase,
+          activeTurnTeamId, activeTurnTeamName,
+          activeTurnPlayerId, activeTurnPlayerName,
+          yourTeamId: pEntry ? pEntry.id : lp.id,
+          yourTeamName: pEntry ? pEntry.name : lp.name,
+          choices: (bs === "OPEN" && mcOn && activeClue && activeClue.clue.choices) || [],
+          fj: fjActive
+        });
       });
     }
     function renderBoard() {
@@ -320,13 +365,47 @@
             if (!m || m.type !== "SYNC") return;
             document.getElementById("p-score").textContent = money(m.score || 0);
             const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-msg"), fj = document.getElementById("p-fj"), mc = document.getElementById("p-mc");
+            const banner = document.getElementById("p-turn-banner");
             fj.classList.toggle("hidden", !m.fj); btn.classList.toggle("hidden", !!m.fj);
-            if (m.fj) { msg.textContent = "Final Jeopardy is live!"; mc.innerHTML = ""; return; }
-            btn.className = "buzzer-btn " + (m.bs === "OPEN" ? "" : m.bs === "FIRST" ? "first" : "waiting");
+            if (m.fj) {
+              SFRoom.setTurnBanner(banner, true);
+              msg.textContent = "Final Jeopardy is live! Enter wager & answer.";
+              mc.innerHTML = "";
+              return;
+            }
+            const isDDYou = m.bs === "DD_YOU";
+            const isDDWaitOther = (m.turnPhase === "daily_double" || m.turnPhase === "daily_double_wager") && !isDDYou;
+            btn.className = "buzzer-btn " + (m.bs === "OPEN" ? "" : (m.bs === "FIRST" || isDDYou) ? "first" : "waiting");
             btn.disabled = m.bs !== "OPEN";
-            document.getElementById("p-b-ico").textContent = m.bs === "OPEN" ? "🔔" : m.bs === "FIRST" ? "🎉" : "⏳";
-            document.getElementById("p-b-lbl").textContent = m.bs === "OPEN" ? "BUZZ IN!" : m.bs === "FIRST" ? "FIRST!" : m.bs === "OTHER" ? "LOCKED" : "WAIT";
-            msg.textContent = m.bs === "OPEN" ? "TAP TO BUZZ!" : m.bs === "FIRST" ? "YOU BUZZED FIRST!" : m.bs === "OTHER" ? `${m.other} buzzed first!` : "Waiting for next clue...";
+            document.getElementById("p-b-ico").textContent = m.bs === "OPEN" ? "🔔" : (m.bs === "FIRST" || isDDYou) ? "🎉" : (m.bs === "LOCKED" || m.bs === "OTHER") ? "🔒" : "⏳";
+            document.getElementById("p-b-lbl").textContent = m.bs === "OPEN" ? "BUZZ IN!" : m.bs === "FIRST" ? "FIRST!" : isDDYou ? "YOUR DD!" : (m.bs === "OTHER" || m.bs === "LOCKED") ? "LOCKED" : "WAIT";
+            if (isDDYou) {
+              banner.className = "turn-lock-banner active-turn";
+              banner.innerHTML = `<span>🎯 Daily Double — It's your turn!</span>`;
+              msg.textContent = m.turnPhase === "daily_double_wager" ? "Set your wager with the host!" : "Answer the Daily Double aloud!";
+            } else if (isDDWaitOther) {
+              banner.className = "turn-lock-banner";
+              SFRoom.setTurnBanner(banner, false, `Waiting for ${m.other || "player"}'s Daily Double`, "Buzzers are locked during this turn.");
+              msg.textContent = `${m.other || "Player"} is playing a Daily Double!`;
+            } else if (m.bs === "OTHER") {
+              banner.className = "turn-lock-banner";
+              SFRoom.setTurnBanner(banner, false, `Waiting for ${m.other || "other team"}'s turn`, "They buzzed in first.");
+              msg.textContent = `${m.other} buzzed first!`;
+            } else if (m.bs === "LOCKED") {
+              banner.className = "turn-lock-banner";
+              SFRoom.setTurnBanner(banner, false, "Locked out for this clue", "Wait for the next clue or reset.");
+              msg.textContent = "Locked out for this clue.";
+            } else if (m.bs === "FIRST") {
+              banner.className = "turn-lock-banner active-turn";
+              banner.innerHTML = `<span>🎉 Your turn! Answer aloud on the TV.</span>`;
+              msg.textContent = "YOU BUZZED FIRST!";
+            } else if (m.bs === "OPEN") {
+              SFRoom.setTurnBanner(banner, true);
+              msg.textContent = "TAP TO BUZZ!";
+            } else {
+              SFRoom.setTurnBanner(banner, true);
+              msg.textContent = "Waiting for next clue...";
+            }
             if (m.bs === "OPEN" && m.choices && m.choices.length) {
               mc.innerHTML = m.choices.map((c) => `<button class="btn btn-outline" type="button" data-c="${SF.escapeHtml(c)}">${SF.escapeHtml(c)}</button>`).join("");
               mc.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => { SFRoom.vibrate(30); client.send({ type: "BUZZ", pick: b.dataset.c }); }));
@@ -367,7 +446,7 @@
           renderScores(); broadcast();
         },
         onMessage(id, msg, player) {
-          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.buzzId && !activeClue.locked.includes(id)) {
+          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.dd && !activeClue.ddWait && !activeClue.buzzId && !activeClue.locked.includes(id)) {
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : { entry: players.find((x) => x.id === id), displayLabel: (player && player.name) || "Player", avatar: (player && player.avatar) || "🔔" };
             const targetEntry = (tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id) || players[0];
             if (targetEntry && !activeClue.locked.includes(targetEntry.id)) {
@@ -378,7 +457,7 @@
               SF.Sound.buzz(); renderClue(); renderScores(); broadcast();
             }
           }
-          if (msg && msg.type === "FJ") {
+          if (msg && msg.type === "FJ" && fjActive) {
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : null;
             const p = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id);
             if (p) { p.fjWager = msg.wager; p.fjAns = msg.ans; }
