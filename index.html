@@ -299,19 +299,14 @@
         document.getElementById("phone-view").classList.remove("hidden");
         document.getElementById("p-room-badge").textContent = `Joined Room ${cleanRoom}`;
 
-        const PROF_KEY = "sf_phone_profile_v1";
-        let savedProf = {};
-        try { savedProf = JSON.parse(sessionStorage.getItem(PROF_KEY) || localStorage.getItem(PROF_KEY) || "{}") || {}; } catch (_) {}
-
+        const savedProf = SFRoom.PhoneProfile.load() || {};
         let myAv = savedProf.avatar || "🎅";
         let selectedTeamId = savedProf.teamId || null;
         let lastRoster = null;
         if (savedProf.name) document.getElementById("p-name").value = savedProf.name;
 
         const savePhoneProfile = (name) => {
-          const obj = { name, avatar: myAv, room: cleanRoom, teamId: selectedTeamId };
-          try { sessionStorage.setItem(PROF_KEY, JSON.stringify(obj)); } catch (_) {}
-          try { localStorage.setItem(PROF_KEY, JSON.stringify(obj)); } catch (_) {}
+          SFRoom.PhoneProfile.save({ name, avatar: myAv, roomCode: cleanRoom, teamId: selectedTeamId });
         };
 
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => {
