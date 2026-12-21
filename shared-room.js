@@ -1,6 +1,60 @@
 /* Smith Family Game Night Hub — Reusable PeerJS WebRTC Room Manager & QR Generator */
 (function () {
   const ROOM_KEY = "smith_xmas_room_code_v1";
+  const PHONE_PROF_KEY = "sf_phone_profile_v1";
+
+  /* Persistent Phone Player Profile across Hub & all 5 games */
+  const PhoneProfile = {
+    load() {
+      try {
+        const raw = localStorage.getItem(PHONE_PROF_KEY) || sessionStorage.getItem(PHONE_PROF_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== "object") return null;
+        const name = String(p.name || "").trim().slice(0, 16);
+        if (!name) return null;
+        const roomCode = String(p.roomCode || p.room || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        return {
+          name,
+          avatar: p.avatar || "🎅",
+          teamId: p.teamId || null,
+          roomCode,
+          room: roomCode,
+          joinedAt: Number(p.joinedAt) || 0
+        };
+      } catch (_) { return null; }
+    },
+    save(data = {}) {
+      const prev = this.load() || {};
+      const name = String(data.name != null ? data.name : prev.name || "").trim().slice(0, 16);
+      const roomCode = String(data.roomCode != null ? data.roomCode : (data.room != null ? data.room : prev.roomCode || ""))
+        .trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      const obj = {
+        name,
+        avatar: data.avatar || prev.avatar || "🎅",
+        teamId: data.teamId !== undefined ? data.teamId : (prev.teamId || null),
+        roomCode,
+        room: roomCode,
+        joinedAt: Date.now()
+      };
+      try { localStorage.setItem(PHONE_PROF_KEY, JSON.stringify(obj)); } catch (_) {}
+      try { sessionStorage.setItem(PHONE_PROF_KEY, JSON.stringify(obj)); } catch (_) {}
+      return obj;
+    },
+    clear() {
+      try { localStorage.removeItem(PHONE_PROF_KEY); } catch (_) {}
+      try { sessionStorage.removeItem(PHONE_PROF_KEY); } catch (_) {}
+    },
+    shouldAutoJoin(roomCode) {
+      const p = this.load();
+      if (!p || !p.name) return null;
+      const target = String(roomCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      if (target && p.roomCode && p.roomCode === target) return p;
+      const TWELVE_HOURS = 12 * 60 * 60 * 1000;
+      if (p.joinedAt && (Date.now() - p.joinedAt) < TWELVE_HOURS) return Object.assign({}, p, { teamId: null });
+      return null;
+    }
+  };
   const FESTIVE_CODES = ["SNOW", "YULE", "STAR", "PINE", "BELL", "GIFT", "NOEL", "MINT", "COZY", "HOLLY"];
 
   function randomCode() {
@@ -135,7 +189,11 @@
           conn = peer.connect(peerId(channel, code), { reliable: true });
           conn.on("open", () => {
             clearTimeout(timer);
-            conn.send(Object.assign({ type: "JOIN", name: name.trim().slice(0, 16), avatar: avatar || "🎅" }, extra || {}));
+            const cleanName = name.trim().slice(0, 16);
+            const cleanAv = avatar || "🎅";
+            const cleanTeamId = extra && extra.teamId !== undefined ? extra.teamId : undefined;
+            PhoneProfile.save({ name: cleanName, avatar: cleanAv, teamId: cleanTeamId, roomCode: code });
+            conn.send(Object.assign({ type: "JOIN", name: cleanName, avatar: cleanAv }, extra || {}));
             vibrate([30, 30, 60]);
             opts.onOpen && opts.onOpen(myId, code);
           });
@@ -165,5 +223,6 @@
     }));
   }
 
-  window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker };
+  window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker, PhoneProfile };
+  if (window.SF) window.SF.PhoneProfile = PhoneProfile;
 })();
