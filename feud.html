@@ -13,7 +13,13 @@
     .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
     .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
     @media (max-width: 720px) { .feud-board { grid-template-columns: 1fr; } }
-    .feud-slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 74px; border-radius: 16px; border: 2.5px solid var(--gold); background: linear-gradient(160deg, var(--tile-top), var(--tile-bot)); color: var(--cream); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui); box-shadow: 0 8px 20px rgba(0,0,0,0.38); transition: transform 0.2s ease, background 0.2s ease; }
+    .feud-slot {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 74px; border-radius: 16px; border: 2.5px solid var(--gold);
+      background: linear-gradient(160deg, var(--tile-top), var(--tile-bot));
+      color: var(--cream); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.38); transition: transform 0.2s ease, background 0.2s ease;
+    }
     .feud-slot.revealed { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff6d6; }
     .feud-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.32); color: var(--gold-bright); font-weight: 900; font-size: 1.15rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .feud-slot.revealed .feud-num { background: var(--crimson); color: #fff; }
@@ -35,7 +41,10 @@
 <body>
   <div class="app-shell">
     <header class="tv-header">
-      <div class="tv-brand"><div class="sf-crest-svg sm" data-sf-crest="compact"></div><div><h1>Christmas Family Feud</h1><div class="sub">12 Holiday Surveys • Fast Face-Off Buzzers</div></div></div>
+      <div class="tv-brand">
+        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
+        <div><h1>Christmas Family Feud</h1><div class="sub">12 Holiday Surveys • Fast Face-Off Buzzers</div></div>
+      </div>
       <div class="tv-controls">
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
@@ -44,11 +53,20 @@
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
       </div>
     </header>
+
+    <!-- Host TV View -->
     <main id="host-view" style="flex:1; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px;"><span id="round-badge" class="sf-ribbon" style="font-size:0.84rem; padding:4px 14px;">Round 1 of 12</span><span class="bank-pill">Round Bank: <span id="bank-val">0</span></span></div>
+      <div style="display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px;">
+        <span id="round-badge" class="sf-ribbon" style="font-size:0.84rem; padding:4px 14px;">Round 1 of 12</span>
+        <span class="bank-pill">Round Bank: <span id="bank-val">0</span></span>
+      </div>
       <div id="feud-question" class="feud-prompt">Loading survey...</div>
       <div id="buzz-banner" class="buzz-banner hidden"></div>
-      <div class="strike-bar"><span id="sx1" class="strike-pill">X</span><span id="sx2" class="strike-pill">X</span><span id="sx3" class="strike-pill">X</span></div>
+      <div class="strike-bar">
+        <span id="sx1" class="strike-pill">X</span>
+        <span id="sx2" class="strike-pill">X</span>
+        <span id="sx3" class="strike-pill">X</span>
+      </div>
       <div id="feud-board" class="feud-board"></div>
       <div class="feud-controls">
         <button id="btn-strike" class="btn btn-crimson" type="button">✗ Strike (X)</button>
@@ -62,6 +80,8 @@
       </div>
       <div id="feud-scoreboard" class="scoreboard" style="margin-top:auto;"></div>
     </main>
+
+    <!-- Phone Controller View -->
     <main id="phone-view" class="phone-wrap hidden">
       <div id="p-join" class="panel-card">
         <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Family Feud</h2>
@@ -80,7 +100,19 @@
       </div>
     </main>
   </div>
-  <div id="lobby-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Family Feud Phone Buzzers</h2><div id="lobby-code" class="qr-room-code">SNOW</div><div id="qr-box" class="qr-box"></div><div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div><div id="lobby-chips" class="connected-chips"></div><button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Back to Board</button></div></div>
+
+  <!-- Room Modal -->
+  <div id="lobby-modal" class="modal-backdrop hidden">
+    <div class="modal-card compact" style="text-align:center;">
+      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Family Feud Phone Buzzers</h2>
+      <div id="lobby-code" class="qr-room-code">SNOW</div>
+      <div id="qr-box" class="qr-box"></div>
+      <div id="lobby-status" style="color:var(--gold-bright); font-size:0.88rem; margin:6px 0;"></div>
+      <div id="lobby-chips" class="connected-chips"></div>
+      <button id="btn-close-lobby" class="btn btn-gold" type="button" style="margin-top:10px;">Back to Board</button>
+    </div>
+  </div>
+
   <script>
     const ROUNDS = [
       { q: "Top things kids leave out for Santa on Christmas Eve", a: [["Cookies", 42], ["Milk", 31], ["Carrots for Reindeer", 16], ["Thank-you Note", 6], ["Candy Cane", 3], ["Water", 2]] },
@@ -96,10 +128,18 @@
       { q: "Winter activities families love doing together", a: [["Looking at Christmas Lights", 33], ["Baking Cookies", 23], ["Building a Snowman", 16], ["Board Games / Trivia", 12], ["Drinking Hot Cocoa", 9], ["Holiday Movie Marathon", 7]] },
       { q: "Things you might accidentally run out of while wrapping gifts", a: [["Tape", 44], ["Wrapping Paper", 28], ["Scissors (Lost!)", 12], ["Gift Tags", 8], ["Ribbon / Bows", 5], ["Patience", 3]] }
     ];
+
     let idx = 0, revealed = new Set(), strikes = 0, stealMode = false, buzzWinner = null;
-    let teams = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0 }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }];
+    let teams = [
+      { id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0 },
+      { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }
+    ];
     let host = null;
-    function roundBank() { let s = 0; ROUNDS[idx].a.forEach((row, i) => { if (revealed.has(i)) s += row[1]; }); return s; }
+
+    function roundBank() {
+      let sum = 0; ROUNDS[idx].a.forEach((row, i) => { if (revealed.has(i)) sum += row[1]; });
+      return sum;
+    }
     function renderRound() {
       const r = ROUNDS[idx];
       document.getElementById("round-badge").textContent = `Round ${idx + 1} of ${ROUNDS.length}`;
@@ -109,31 +149,65 @@
       document.getElementById("btn-steal").textContent = `Steal Mode: ${stealMode ? "ON" : "Off"}`;
       document.getElementById("btn-steal").classList.toggle("active", stealMode);
       const b = document.getElementById("feud-board");
-      b.innerHTML = r.a.map(([ans, pts], i) => { const open = revealed.has(i); return `<button class="feud-slot ${open ? "revealed" : ""}" type="button" data-slot="${i}"><span class="feud-num">${i + 1}</span><span class="feud-ans">${open ? SF.escapeHtml(ans) : "Click / OK to Reveal"}</span><span class="feud-pts">${open ? pts : "—"}</span></button>`; }).join("");
-      b.querySelectorAll("[data-slot]").forEach((btn) => btn.addEventListener("click", () => { SF.Sound.unlock(); const s = Number(btn.dataset.slot); if (!revealed.has(s)) { revealed.add(s); SF.Sound.correct(); renderRound(); } }));
+      b.innerHTML = r.a.map(([ans, pts], i) => {
+        const open = revealed.has(i);
+        return `<button class="feud-slot ${open ? "revealed" : ""}" type="button" data-slot="${i}">
+          <span class="feud-num">${i + 1}</span>
+          <span class="feud-ans">${open ? SF.escapeHtml(ans) : "Click / OK to Reveal"}</span>
+          <span class="feud-pts">${open ? pts : "—"}</span>
+        </button>`;
+      }).join("");
+      b.querySelectorAll("[data-slot]").forEach((btn) => btn.addEventListener("click", () => {
+        SF.Sound.unlock();
+        const s = Number(btn.dataset.slot);
+        if (!revealed.has(s)) { revealed.add(s); SF.Sound.feudReveal(); renderRound(); }
+      }));
       const bb = document.getElementById("buzz-banner");
-      if (buzzWinner) { bb.textContent = `🔔 ${buzzWinner.avatar} ${buzzWinner.name} buzzed first!`; bb.classList.remove("hidden"); } else bb.classList.add("hidden");
+      if (buzzWinner) { bb.textContent = `🔔 ${buzzWinner.avatar} ${buzzWinner.name} buzzed first!`; bb.classList.remove("hidden"); }
+      else bb.classList.add("hidden");
       renderScores();
     }
     function renderScores() {
-      const wrap = document.getElementById("feud-scoreboard"), maxS = Math.max(...teams.map((t) => t.score), 1);
-      wrap.innerHTML = teams.map((t, i) => `<div class="score-card ${t.score === maxS && t.score > 0 ? "leading" : ""}"><div class="score-left"><span style="font-size:1.85rem;">${t.avatar}</span><input class="score-name" value="${SF.escapeHtml(t.name)}" data-ren="${i}" /></div><div style="display:flex; align-items:center; gap:8px;"><span class="score-value">${t.score}</span><button class="mini-btn" type="button" data-adj="-10" data-i="${i}">−</button><button class="mini-btn" type="button" data-adj="10" data-i="${i}">+</button></div></div>`).join("");
+      const wrap = document.getElementById("feud-scoreboard");
+      const maxS = Math.max(...teams.map((t) => t.score), 1);
+      wrap.innerHTML = teams.map((t, i) => `<div class="score-card ${t.score === maxS && t.score > 0 ? "leading" : ""}">
+        <div class="score-left"><span style="font-size:1.85rem;">${t.avatar}</span>
+          <input class="score-name" value="${SF.escapeHtml(t.name)}" data-ren="${i}" />
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="score-value">${t.score}</span>
+          <button class="mini-btn" type="button" data-adj="-10" data-i="${i}">−</button>
+          <button class="mini-btn" type="button" data-adj="10" data-i="${i}">+</button>
+        </div>
+      </div>`).join("");
       wrap.querySelectorAll("[data-ren]").forEach((inp) => inp.addEventListener("change", () => { teams[inp.dataset.ren].name = inp.value.trim() || "Team"; }));
       wrap.querySelectorAll("[data-adj]").forEach((b) => b.addEventListener("click", () => { teams[b.dataset.i].score += Number(b.dataset.adj); renderScores(); }));
       document.getElementById("btn-award-1").textContent = `Award ${teams[0].name}`;
       document.getElementById("btn-award-2").textContent = `Award ${teams[1].name}`;
     }
-    function showBigX() { const el = document.createElement("div"); el.className = "strike-overlay"; el.textContent = "X"; document.body.appendChild(el); setTimeout(() => el.remove(), 780); }
+    function showBigX() {
+      const el = document.createElement("div"); el.className = "strike-overlay"; el.textContent = "X";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 780);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       SF.initDpad({ onBack: () => { window.location.href = "index.html"; } });
       const roomParam = new URLSearchParams(window.location.search).get("room");
       if (roomParam) {
-        document.getElementById("host-view").classList.add("hidden"); document.getElementById("phone-view").classList.remove("hidden"); document.getElementById("p-room").value = roomParam.toUpperCase();
-        let myAv = "🎅"; SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
+        document.getElementById("host-view").classList.add("hidden");
+        document.getElementById("phone-view").classList.remove("hidden");
+        document.getElementById("p-room").value = roomParam.toUpperCase();
+        let myAv = "🎅";
+        SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const client = SFRoom.createClient("feud", {
           onConnecting: (c) => document.getElementById("p-status").textContent = `Connecting to ${c}...`,
           onError: (e) => document.getElementById("p-status").textContent = e,
-          onOpen: () => { document.getElementById("p-join").classList.add("hidden"); document.getElementById("p-play").classList.remove("hidden"); document.getElementById("p-hud-av").textContent = myAv; document.getElementById("p-hud-name").textContent = document.getElementById("p-name").value.trim(); },
+          onOpen: () => {
+            document.getElementById("p-join").classList.add("hidden");
+            document.getElementById("p-play").classList.remove("hidden");
+            document.getElementById("p-hud-av").textContent = myAv;
+            document.getElementById("p-hud-name").textContent = document.getElementById("p-name").value.trim();
+          },
           onMessage: (m) => {
             const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-buzz-msg");
             if (m && m.type === "BUZZ_OPEN") { btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!"; }
@@ -144,24 +218,57 @@
         document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
         return;
       }
+
       host = SFRoom.createHost("feud", {
-        onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
-        onPlayers(list) { document.getElementById("player-count").textContent = list.length; document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join(""); },
-        onMessage(id, msg, player) { if (msg && msg.type === "BUZZ" && !buzzWinner && player) { buzzWinner = player; SF.Sound.buzz(); host.broadcast({ type: "BUZZ_LOCK", who: player.name, you: false }); host.send(id, { type: "BUZZ_LOCK", who: player.name, you: true }); renderRound(); } }
+        onStatus(s, msg, code) {
+          document.getElementById("room-code").textContent = code;
+          document.getElementById("lobby-code").textContent = code;
+          document.getElementById("lobby-status").textContent = msg;
+          document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : "");
+        },
+        onPlayers(list) {
+          document.getElementById("player-count").textContent = list.length;
+          document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
+        },
+        onMessage(id, msg, player) {
+          if (msg && msg.type === "BUZZ" && !buzzWinner && player) {
+            buzzWinner = player;
+            SF.Sound.buzz();
+            host.broadcast({ type: "BUZZ_LOCK", who: player.name, you: false });
+            host.send(id, { type: "BUZZ_LOCK", who: player.name, you: true });
+            renderRound();
+          }
+        }
       });
-      host.start(); document.getElementById("room-code").textContent = host.getCode();
-      document.getElementById("btn-room").addEventListener("click", () => { document.getElementById("lobby-modal").classList.remove("hidden"); SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl()); setTimeout(() => SF.setFocus(document.getElementById("btn-close-lobby")), 40); });
+      host.start();
+      document.getElementById("room-code").textContent = host.getCode();
+      document.getElementById("btn-room").addEventListener("click", () => {
+        document.getElementById("lobby-modal").classList.remove("hidden");
+        SFRoom.renderQR(document.getElementById("qr-box"), host.getJoinUrl());
+        setTimeout(() => SF.setFocus(document.getElementById("btn-close-lobby")), 40);
+      });
       document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
-      document.getElementById("btn-strike").addEventListener("click", () => { SF.Sound.unlock(); SF.Sound.wrong(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound(); });
+      document.getElementById("btn-strike").addEventListener("click", () => {
+        SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX(); renderRound();
+      });
       document.getElementById("btn-steal").addEventListener("click", () => { stealMode = !stealMode; renderRound(); });
-      document.getElementById("btn-reveal-all").addEventListener("click", () => { ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound(); });
-      document.getElementById("btn-open-buzz").addEventListener("click", () => { buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); SF.toast("Face-Off buzzers open!"); });
-      const award = (ti) => { const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!"); teams[ti].score += pts; SF.Sound.win(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`); revealed = new Set(); strikes = 0; stealMode = false; renderScores(); };
+      document.getElementById("btn-reveal-all").addEventListener("click", () => {
+        ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound();
+      });
+      document.getElementById("btn-open-buzz").addEventListener("click", () => {
+        buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); SF.Sound.chime(); renderRound(); SF.toast("Face-Off buzzers open!");
+      });
+      const award = (ti) => {
+        const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!");
+        teams[ti].score += pts; SF.Sound.feudWin(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`);
+        revealed = new Set(); strikes = 0; stealMode = false; renderScores();
+      };
       document.getElementById("btn-award-1").addEventListener("click", () => award(0));
       document.getElementById("btn-award-2").addEventListener("click", () => award(1));
       document.getElementById("btn-prev").addEventListener("click", () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; renderRound(); });
       document.getElementById("btn-next").addEventListener("click", () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; host.broadcast({ type: "BUZZ_OPEN" }); renderRound(); });
-      renderRound(); setTimeout(() => SF.setFocus(document.querySelector(".feud-slot")), 80);
+      renderRound();
+      setTimeout(() => SF.setFocus(document.querySelector(".feud-slot")), 80);
     });
   </script>
 </body>
