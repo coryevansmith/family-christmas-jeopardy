@@ -517,10 +517,11 @@
           }
           if (msg.type === "BUZZ" && !buzzWinner && player) {
             if (id === hostPhoneId) return;
-            buzzWinner = player;
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { entry: player, displayLabel: player.name, avatar: player.avatar };
+            buzzWinner = { id: tgt.entry ? tgt.entry.id : id, name: tgt.displayLabel, avatar: tgt.avatar || player.avatar, rawId: id };
             SF.Sound.buzz();
-            host.broadcast({ type: "BUZZ_LOCK", who: player.name, you: false });
-            host.send(id, { type: "BUZZ_LOCK", who: player.name, you: true });
+            host.broadcast({ type: "BUZZ_LOCK", who: buzzWinner.name, you: false });
+            host.send(id, { type: "BUZZ_LOCK", who: buzzWinner.name, you: true });
             renderRound();
           }
         }
