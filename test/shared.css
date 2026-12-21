@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap");
 /* Smith Family Game Night Hub — Shared Styles & 4 Holiday Themes */
 :root, [data-theme="evergreen"] {
   --bg-deep: #061c14; --bg-mid: #0c3123; --bg-end: #061710; --bg-panel: #123f2e;
@@ -11,8 +12,8 @@
   --success: #2ea86b; --danger: #d9434e;
   --bulb-1: #ffcf5c; --bulb-2: #e84552; --bulb-3: #3fd688; --bulb-4: #fff3cf;
   --shadow-lg: 0 18px 45px rgba(0, 0, 0, 0.55); --shadow-gold: 0 0 28px rgba(223, 192, 117, 0.35);
-  --font-display: Georgia, "Times New Roman", "Palatino Linotype", serif;
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", Georgia, "Palatino Linotype", "Times New Roman", serif;
+  --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="candycane"] {
   --bg-deep: #38070d; --bg-mid: #5c101a; --bg-end: #260408; --bg-panel: #6b1520;
@@ -235,4 +236,23 @@ input.tv-focus, select.tv-focus { background: rgba(0,0,0,0.55) !important; }
   .sf-ribbon { padding: 3px 12px; font-size: clamp(0.68rem, 1.4vh, 0.84rem); }
   .modal-backdrop { backdrop-filter: none; background: rgba(3,12,9,0.92); }
   .modal-card { max-height: calc(100dvh - 24px); overflow-y: auto; padding: clamp(12px, 2.2vh, 22px); }
+}
+
+/* Subtle evergreen felt / letterpress grain overlay */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.tv-header {
+  border-radius: 10px;
+  border-top: 2px solid color-mix(in srgb, var(--gold) 65%, transparent);
+  border-bottom: 2px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,244,214,0.14);
+}
+.sf-ribbon {
+  border-radius: 6px;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.42), inset 0 0 0 2px rgba(248,225,162,0.16);
+  letter-spacing: 0.04em;
+  text-transform: none;
 }
