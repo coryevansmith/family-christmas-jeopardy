@@ -134,9 +134,10 @@
       <div id="p-play" class="panel-card hidden">
         <div class="phone-topbar">
           <div style="font-size:1.1rem; font-weight:800;"><span id="p-hud-av"></span> <span id="p-hud-name"></span></div>
-          <div id="p-host-toggle-wrap">
+          <div id="p-host-toggle-wrap" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <button id="btn-p-host-toggle" class="btn btn-outline btn-sm" type="button">🎙️ I'm the Host</button>
             <span id="p-host-taken" class="host-lock-note hidden"></span>
+            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
           </div>
         </div>
 
@@ -351,12 +352,15 @@
       if (roomParam) {
         document.getElementById("host-view").classList.add("hidden");
         document.getElementById("phone-view").classList.remove("hidden");
-        document.getElementById("p-room").value = roomParam.toUpperCase();
-        let myAv = "🎅";
+        const cleanRoom = roomParam.trim().toUpperCase();
+        document.getElementById("p-room").value = cleanRoom;
+        const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
+        let myAv = (autoProf && autoProf.avatar) || "🎅";
         let myPeerId = null;
         let isHost = false;
         let currentHostId = null;
         let currentHostName = "";
+        if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
 
         function updatePhoneModeUI() {
@@ -387,8 +391,12 @@
         }
 
         const client = SFRoom.createClient("feud", {
-          onConnecting: (c) => document.getElementById("p-status").textContent = `Connecting to ${c}...`,
-          onError: (e) => document.getElementById("p-status").textContent = e,
+          onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-buzz-msg").textContent = `Connecting to ${c}...`; },
+          onError: (e) => {
+            document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: (id) => {
             myPeerId = id;
             document.getElementById("p-join").classList.add("hidden");
@@ -415,7 +423,20 @@
           }
         });
 
-        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv));
+        document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
+        document.getElementById("btn-p-leave").addEventListener("click", () => {
+          SFRoom.PhoneProfile.clear(); client.disconnect();
+          document.getElementById("p-play").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
+        });
+        if (autoProf) {
+          document.getElementById("p-join").classList.add("hidden");
+          document.getElementById("p-play").classList.remove("hidden");
+          document.getElementById("p-hud-av").textContent = myAv;
+          document.getElementById("p-hud-name").textContent = autoProf.name;
+          client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
+        }
         document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
         document.getElementById("btn-p-host-toggle").addEventListener("click", () => {
           SFRoom.vibrate(25);
