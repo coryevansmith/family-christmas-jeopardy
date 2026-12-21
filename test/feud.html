@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Test Family Feud — Smith Family Game Night</title>
-  <link rel="stylesheet" href="shared.css" />
+  <link rel="stylesheet" href="shared.css?v=20261221c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-ui.js" defer></script>
-  <script src="shared-room.js" defer></script>
+  <script src="shared-ui.js?v=20261221c" defer></script>
+  <script src="shared-room.js?v=20261221c" defer></script>
   <style>
     .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
     .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
@@ -86,7 +86,6 @@
         <span id="host-phone-badge" class="host-active-badge hidden">🎙️ Host Phone</span>
         <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
         <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-lights>✨ Lights: On</button>
         <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
       </div>
@@ -143,6 +142,7 @@
 
         <!-- Spoiler-Free Player Buzzer Panel -->
         <div id="p-player-panel" style="text-align:center;">
+          <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
           <div id="p-buzz-msg" style="color:var(--gold-bright); margin:10px 0; font-weight:700;">Tap BUZZ when the Face-Off starts!</div>
           <button id="btn-p-buzz" class="buzzer-btn" type="button"><span id="p-buzz-ico" style="font-size:2.4rem;">🔔</span><span id="p-buzz-lbl">BUZZ IN!</span></button>
         </div>
@@ -246,6 +246,50 @@
       }
     }
 
+    function feudTurnPayload() {
+      let turnPhase = "faceoff";
+      let teamObj = null;
+      let activePlayerId = null;
+      let activePlayerName = "";
+      if (stealMode) {
+        turnPhase = "steal";
+        if (buzzWinner && buzzWinner.id) {
+          const bwIdx = teams.findIndex((t) => t.id === buzzWinner.id);
+          teamObj = bwIdx >= 0 ? teams[(bwIdx + 1) % teams.length] : teams[1] || teams[0];
+        } else {
+          teamObj = teams[1] || teams[0];
+        }
+        activePlayerName = teamObj ? teamObj.name : "Stealing Team";
+      } else if (buzzWinner) {
+        turnPhase = "control";
+        teamObj = teams.find((t) => t.id === buzzWinner.id) || null;
+        activePlayerId = buzzWinner.rawId || null;
+        activePlayerName = buzzWinner.name || (teamObj ? teamObj.name : "");
+      }
+      return {
+        turnPhase,
+        activeTurnTeamId: teamObj ? teamObj.id : null,
+        activeTurnTeamName: teamObj ? teamObj.name : "",
+        activeTurnPlayerId: activePlayerId,
+        activeTurnPlayerName: activePlayerName
+      };
+    }
+
+    function sendFeudIdentity(id, player) {
+      if (!host) return;
+      const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
+      host.send(id, {
+        type: "YOUR_IDENTITY",
+        teamId: tgt ? tgt.teamId : null,
+        teamName: tgt ? tgt.teamName : ((player && player.name) || "")
+      });
+    }
+
+    function broadcastFeudTurnState() {
+      if (!host) return;
+      host.broadcast(Object.assign({ type: "TURN_STATE" }, feudTurnPayload()));
+    }
+
     function broadcastHostStatus() {
       if (host) host.broadcast({ type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
       updateHostBadge();
@@ -277,6 +321,7 @@
       if (buzzWinner) { bb.textContent = `🔔 ${buzzWinner.avatar} ${buzzWinner.name} buzzed first!`; bb.classList.remove("hidden"); }
       else bb.classList.add("hidden");
       renderScores();
+      broadcastFeudTurnState();
       sendHostState();
     }
 
@@ -360,6 +405,46 @@
         let isHost = false;
         let currentHostId = null;
         let currentHostName = "";
+        let myTeamId = (autoProf && autoProf.teamId) || null;
+        let myTeamName = "";
+        let lastTurnState = { turnPhase: "faceoff", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
+
+        function applyFeudTurnLock() {
+          const banner = document.getElementById("p-turn-banner");
+          const btn = document.getElementById("btn-p-buzz");
+          const msg = document.getElementById("p-buzz-msg");
+          if (isHost) { SFRoom.setTurnBanner(banner, true); return; }
+          const phase = lastTurnState.turnPhase || "faceoff";
+          if (phase === "faceoff") {
+            SFRoom.setTurnBanner(banner, true);
+            return;
+          }
+          const allowed = SFRoom.canActOnTurn({
+            isHost,
+            turnPhase: phase,
+            activeTurnTeamId: lastTurnState.activeTurnTeamId,
+            activeTurnTeamName: lastTurnState.activeTurnTeamName,
+            activeTurnPlayerId: lastTurnState.activeTurnPlayerId,
+            activeTurnPlayerName: lastTurnState.activeTurnPlayerName,
+            myTeamId,
+            myPlayerId: myPeerId,
+            myName: document.getElementById("p-name").value.trim() || myTeamName
+          });
+          const who = lastTurnState.activeTurnTeamName || lastTurnState.activeTurnPlayerName || "other team";
+          if (allowed) {
+            banner.className = "turn-lock-banner active-turn";
+            banner.innerHTML = phase === "steal"
+              ? `<span>⚡ STEAL CHANCE — ${SF.escapeHtml(who)} has control!</span>`
+              : `<span>✅ ${SF.escapeHtml(who)} has control! Answer aloud.</span>`;
+            btn.disabled = true;
+            msg.textContent = phase === "steal" ? "Your team can STEAL!" : "Your team has control!";
+          } else {
+            banner.className = "turn-lock-banner";
+            SFRoom.setTurnBanner(banner, false, `Waiting for ${who}'s turn`, phase === "steal" ? "Steal round in progress." : "Only the active team or host can act.");
+            btn.disabled = true;
+            btn.className = "buzzer-btn locked";
+          }
+        }
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
 
@@ -417,9 +502,42 @@
               renderHostPhoneState(m, client);
               return;
             }
+            if (m.type === "YOUR_IDENTITY") {
+              if (m.teamId) myTeamId = m.teamId;
+              if (m.teamName) myTeamName = m.teamName;
+              applyFeudTurnLock();
+              return;
+            }
+            if (m.type === "TURN_STATE") {
+              lastTurnState = {
+                turnPhase: m.turnPhase || "faceoff",
+                activeTurnTeamId: m.activeTurnTeamId || null,
+                activeTurnTeamName: m.activeTurnTeamName || "",
+                activeTurnPlayerId: m.activeTurnPlayerId || null,
+                activeTurnPlayerName: m.activeTurnPlayerName || ""
+              };
+              applyFeudTurnLock();
+              return;
+            }
             const btn = document.getElementById("btn-p-buzz"), msg = document.getElementById("p-buzz-msg");
-            if (m.type === "BUZZ_OPEN") { btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!"; }
-            if (m.type === "BUZZ_LOCK") { btn.disabled = true; btn.className = "buzzer-btn " + (m.you ? "first" : "locked"); document.getElementById("p-buzz-ico").textContent = m.you ? "🎉" : "🔒"; document.getElementById("p-buzz-lbl").textContent = m.you ? "FIRST!" : "LOCKED"; msg.textContent = m.you ? "YOU BUZZED FIRST!" : `${m.who} buzzed first!`; }
+            if (m.type === "BUZZ_OPEN") {
+              lastTurnState = { turnPhase: "faceoff", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
+              btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!";
+              applyFeudTurnLock();
+            }
+            if (m.type === "BUZZ_LOCK") {
+              btn.disabled = true; btn.className = "buzzer-btn " + (m.you ? "first" : "locked"); document.getElementById("p-buzz-ico").textContent = m.you ? "🎉" : "🔒"; document.getElementById("p-buzz-lbl").textContent = m.you ? "FIRST!" : "LOCKED"; msg.textContent = m.you ? "YOU BUZZED FIRST!" : `${m.who} buzzed first!`;
+              if (m.turnPhase) {
+                lastTurnState = {
+                  turnPhase: m.turnPhase,
+                  activeTurnTeamId: m.activeTurnTeamId || null,
+                  activeTurnTeamName: m.activeTurnTeamName || "",
+                  activeTurnPlayerId: m.activeTurnPlayerId || null,
+                  activeTurnPlayerName: m.activeTurnPlayerName || m.who || ""
+                };
+              }
+              applyFeudTurnLock();
+            }
           }
         });
 
@@ -494,6 +612,8 @@
           if (!msg) return;
           if (msg.type === "JOIN") {
             host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
+            sendFeudIdentity(id, player);
+            host.send(id, Object.assign({ type: "TURN_STATE" }, feudTurnPayload()));
             return;
           }
           if (msg.type === "HOST_CLAIM") {
@@ -536,13 +656,14 @@
             if (msg.type === "HOST_PREV") { prevSurvey(); return; }
             if (msg.type === "HOST_NEXT") { nextSurvey(); return; }
           }
-          if (msg.type === "BUZZ" && !buzzWinner && player) {
+          if (msg.type === "BUZZ" && !buzzWinner && !stealMode && player) {
             if (id === hostPhoneId) return;
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { entry: player, displayLabel: player.name, avatar: player.avatar };
             buzzWinner = { id: tgt.entry ? tgt.entry.id : id, name: tgt.displayLabel, avatar: tgt.avatar || player.avatar, rawId: id };
             SF.Sound.buzz();
-            host.broadcast({ type: "BUZZ_LOCK", who: buzzWinner.name, you: false });
-            host.send(id, { type: "BUZZ_LOCK", who: buzzWinner.name, you: true });
+            const tp = feudTurnPayload();
+            host.broadcast(Object.assign({ type: "BUZZ_LOCK", who: buzzWinner.name, you: false }, tp));
+            host.send(id, Object.assign({ type: "BUZZ_LOCK", who: buzzWinner.name, you: true }, tp));
             renderRound();
           }
         }
