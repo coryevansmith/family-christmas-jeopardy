@@ -21,7 +21,7 @@
     .call-cell { background: rgba(0,0,0,0.28); border: 2px solid rgba(223,192,117,0.3); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; opacity: 0.42; transition: all 0.25s ease; }
     .call-cell .emo { font-size: 1.9rem; line-height: 1; }
     .call-cell .lbl { font-size: 0.78rem; font-weight: 700; color: var(--cream); }
-    .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff; box-shadow: 0 0 16px rgba(248,225,162,0.45); transform: scale(1.03); }
+    .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.45); }
     .call-cell.called .lbl { color: var(--text-dark); }
     /* Phone 5x5 Card */
     .phone-card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
@@ -31,6 +31,49 @@
     .p-cell.marked { background: radial-gradient(circle, #fff3c2, #dfc075); color: #1b1404; border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.65); }
     .p-cell.free { background: linear-gradient(135deg, var(--crimson-bright), var(--crimson-dark)); border-color: var(--gold-bright); color: var(--gold-bright); }
     .bingo-banner { background: linear-gradient(135deg, #2ea86b, #1d7548); border: 2px solid #fff; border-radius: 16px; padding: 12px 18px; text-align: center; font-weight: 900; font-size: 1.25rem; margin-bottom: 12px; box-shadow: 0 0 24px rgba(60,230,141,0.5); }
+      @media (orientation: landscape) and (max-height: 760px) {
+      #host-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+      .bingo-banner { padding: 6px 14px; font-size: clamp(0.9rem, 2.1vh, 1.15rem); margin-bottom: 4px; flex-shrink: 0; }
+      .bingo-layout {
+        flex: 1; min-height: 0; height: 100%;
+        grid-template-columns: clamp(210px, 25vw, 300px) minmax(0, 1fr);
+        gap: clamp(8px, 1.3vw, 16px); align-items: stretch;
+      }
+      .caller-box {
+        min-height: 0; justify-content: space-between; gap: clamp(4px, 0.9vh, 8px);
+        padding: clamp(8px, 1.4vh, 14px);
+      }
+      .caller-orb {
+        width: clamp(104px, 27vh, 180px); height: clamp(104px, 27vh, 180px);
+        border-width: 4px; gap: 2px;
+      }
+      .caller-orb .emo { font-size: clamp(2.5rem, 8.2vh, 4.2rem); }
+      .caller-orb .lbl { font-size: clamp(0.84rem, 2vh, 1.1rem); }
+      #drawn-count { font-size: clamp(0.76rem, 1.7vh, 0.96rem); }
+      .caller-box .btn { padding: clamp(6px, 1.25vh, 11px) 10px; font-size: clamp(0.74rem, 1.65vh, 0.96rem); border-radius: 10px; }
+      .bingo-layout > .panel-card:last-child {
+        display: flex; flex-direction: column; min-height: 0; padding: clamp(8px, 1.3vh, 14px);
+      }
+      .bingo-layout > .panel-card:last-child > div:first-child {
+        font-size: clamp(0.92rem, 2.2vh, 1.24rem) !important;
+        margin-bottom: clamp(4px, 0.9vh, 8px) !important; flex-shrink: 0;
+      }
+      .caller-grid {
+        flex: 1; min-height: 0;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: clamp(4px, 0.9vh, 9px);
+      }
+      .call-cell {
+        min-height: 0; padding: clamp(2px, 0.5vh, 6px) 3px; gap: 1px;
+        border-radius: 10px; border-width: 1.5px; overflow: hidden;
+      }
+      .call-cell .emo { font-size: clamp(1.15rem, 4.2vh, 2rem); line-height: 1; }
+      .call-cell .lbl {
+        font-size: clamp(0.58rem, 1.45vh, 0.78rem); line-height: 1.05;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
