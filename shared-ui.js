@@ -750,6 +750,27 @@
     getPhonePlayers() {
       return (this.load().phonePlayers || []).map((p) => ({ ...p }));
     },
+    removePhonePlayer(playerIdOrName) {
+      const r = this.load();
+      const needle = String(playerIdOrName || "").trim().toLowerCase();
+      const removed = r.phonePlayers.filter((x) => x.id === playerIdOrName || x.name.trim().toLowerCase() === needle);
+      r.phonePlayers = r.phonePlayers.filter((x) => !(x.id === playerIdOrName || x.name.trim().toLowerCase() === needle));
+      if (r.mode === "players" && removed.length && r.entries.length > 1) {
+        const names = new Set(removed.map((x) => x.name.trim().toLowerCase()));
+        const nextEntries = r.entries.filter((e) => !(e.isPhone && names.has(e.name.trim().toLowerCase())));
+        if (nextEntries.length) r.entries = nextEntries;
+      }
+      return this.save(r);
+    },
+    clearPhonePlayers() {
+      const r = this.load();
+      r.phonePlayers = [];
+      if (r.mode === "players") {
+        const nextEntries = r.entries.filter((e) => !e.isPhone);
+        if (nextEntries.length) r.entries = nextEntries;
+      }
+      return this.save(r);
+    },
     resolveBuzzerTarget(playerOrIdOrName) {
       const r = this.load();
       const isObj = playerOrIdOrName && typeof playerOrIdOrName === "object";
