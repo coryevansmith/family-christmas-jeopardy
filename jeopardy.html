@@ -506,7 +506,7 @@
             fill.style.width = `${Math.max(0, Math.min(100, (rem / (totalMs || 4000)) * 100))}%`;
           };
           tick();
-          pReadTimer = setInterval(tick, 100);
+          if (opensAt > Date.now()) pReadTimer = setInterval(tick, 100);
         }
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
