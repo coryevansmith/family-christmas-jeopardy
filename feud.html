@@ -393,7 +393,7 @@
         const open = revealed.has(i);
         return `<button class="feud-slot ${open ? "revealed" : ""}" type="button" data-slot="${i}">
           <span class="feud-num">${i + 1}</span>
-          <span class="feud-ans">${open ? SF.escapeHtml(ans) : "Click / OK to Reveal"}</span>
+          <span class="feud-ans">${open ? SF.escapeHtml(ans) : "Press OK to Reveal"}</span>
           <span class="feud-pts">${open ? pts : "—"}</span>
         </button>`;
       }).join("");
