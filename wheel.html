@@ -452,6 +452,7 @@
     let pendingSolve = null;
     let hostPhoneId = null, hostPhoneName = "";
     let phaseTimer = null;
+    let spinFrame = null;
     let revealTimers = [];
     let pendingReveal = new Set();
     let vowelMode = false;
@@ -545,6 +546,11 @@
 
     function clearPhaseTimer() {
       if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; }
+    }
+    function cancelSpin() {
+      if (spinFrame !== null) cancelAnimationFrame(spinFrame);
+      spinFrame = null;
+      spinning = false;
     }
     function clearElfReveal() {
       while (revealTimers.length) clearTimeout(revealTimers.pop());
@@ -760,8 +766,9 @@
         const peg = Math.floor(((angle % (Math.PI * 2)) / (Math.PI * 2)) * WEDGES.length);
         if (peg !== lastPeg) { lastPeg = peg; SF.Sound.peg(); }
         if (t < 1) {
-          requestAnimationFrame(frame);
+          spinFrame = requestAnimationFrame(frame);
         } else {
+          spinFrame = null;
           spinning = false;
           const step = (Math.PI * 2) / WEDGES.length;
           const norm = ((Math.PI * 1.5 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
@@ -801,7 +808,7 @@
           }
         }
       }
-      requestAnimationFrame(frame);
+      spinFrame = requestAnimationFrame(frame);
     }
 
     function guessLetter(ch) {
@@ -859,6 +866,7 @@
     }
 
     function openVowelPurchase() {
+      if (spinning) return;
       if (teams[turn].score < 250) {
         SF.toast("Vowels cost $250!");
         SF.Sound.wrong();
@@ -874,6 +882,7 @@
     }
 
     function openSolveModal(prefillName = "", prefillGuess = "") {
+      if (spinning) return;
       const modal = document.getElementById("solve-modal");
       const meta = document.getElementById("solve-meta");
       const inp = document.getElementById("solve-input");
@@ -892,6 +901,7 @@
     }
 
     function acceptSolve(solverLabel = "") {
+      cancelSpin();
       clearPhaseTimer();
       clearElfReveal();
       closeSolveModal();
@@ -911,10 +921,12 @@
     }
 
     function rejectSolve(guessText = "") {
+      cancelSpin();
       clearPhaseTimer();
       closeSolveModal();
       SF.Sound.wrong();
       pendingSolve = null;
+      vowelMode = false;
       const prev = teams[turn].name;
       turn = (turn + 1) % teams.length;
       currentWedge = null;
@@ -943,6 +955,7 @@
     }
 
     function revealFullPuzzle() {
+      cancelSpin();
       clearPhaseTimer();
       clearElfReveal();
       closeSolveModal();
@@ -956,6 +969,7 @@
     }
 
     function nextPuzzle() {
+      cancelSpin();
       clearPhaseTimer();
       clearElfReveal();
       closeSolveModal();
@@ -968,6 +982,18 @@
       flashReadout("Tap SPIN!");
       setFeedback("Pick a consonant on the board — vowels cost $250!", "");
       if (host) host.broadcast({ type: "USED", used: [] });
+      setPhase("spin", "btn-spin");
+    }
+
+    function nextTurn() {
+      cancelSpin();
+      clearPhaseTimer();
+      closeSolveModal();
+      pendingSolve = null;
+      currentWedge = null;
+      vowelMode = false;
+      turn = (turn + 1) % teams.length;
+      flashReadout(`${teams[turn].name} — Tap SPIN!`);
       setPhase("spin", "btn-spin");
     }
 
@@ -1280,14 +1306,11 @@
             if (msg.type === "HOST_REVEAL_ALL") { revealFullPuzzle(); return; }
             if (msg.type === "HOST_SOLVE_ACCEPT") { acceptSolve(pendingSolve ? pendingSolve.name : ""); return; }
             if (msg.type === "HOST_SOLVE_REJECT") { rejectSolve(pendingSolve ? pendingSolve.guess : ""); return; }
-            if (msg.type === "HOST_NEXT_TURN") {
-              clearPhaseTimer(); turn = (turn + 1) % teams.length;
-              flashReadout(`${teams[turn].name} — Tap SPIN!`); renderAll(); return;
-            }
+            if (msg.type === "HOST_NEXT_TURN") { nextTurn(); return; }
             if (msg.type === "HOST_NEXT_PUZZLE") { nextPuzzle(); return; }
           }
           if (msg.type === "SPIN" || msg.type === "LETTER" || msg.type === "SOLVE_GUESS") {
-            if (!isSenderOnActiveTurn(id, player)) {
+            if (spinning || !isSenderOnActiveTurn(id, player)) {
               host.send(id, { type: "TURN_DENIED", who: teams[turn] ? teams[turn].name : "active player" });
               return;
             }
@@ -1338,18 +1361,8 @@
         if (e.key === "Enter") { e.preventDefault(); checkSolveGuess(e.target.value); }
       });
 
-      document.getElementById("btn-spin-next-turn").addEventListener("click", () => {
-        clearPhaseTimer();
-        turn = (turn + 1) % teams.length;
-        flashReadout(`${teams[turn].name} — Tap SPIN!`);
-        renderAll();
-      });
-      document.getElementById("btn-switch-turn").addEventListener("click", () => {
-        clearPhaseTimer();
-        turn = (turn + 1) % teams.length;
-        setFeedback(`Turn passed to ${teams[turn].name}.`, "");
-        renderAll();
-      });
+      document.getElementById("btn-spin-next-turn").addEventListener("click", nextTurn);
+      document.getElementById("btn-switch-turn").addEventListener("click", nextTurn);
       document.getElementById("btn-next-phrase").addEventListener("click", nextPuzzle);
 
       window.addEventListener("resize", () => { if (phase === "spin") drawWheel(); });
