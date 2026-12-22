@@ -1,7 +1,9 @@
 /* Smith Family Game Night Hub — Reusable PeerJS WebRTC Room Manager & QR Generator */
 (function () {
-  const ROOM_KEY = "smith_xmas_room_code_v1";
-  const PHONE_PROF_KEY = "sf_phone_profile_v1";
+  const IS_TEST_MODE = new URLSearchParams(window.location.search).get("mode") === "test";
+  const TEST_PREFIX = IS_TEST_MODE ? "test_" : "";
+  const ROOM_KEY = TEST_PREFIX + "smith_xmas_room_code_v1";
+  const PHONE_PROF_KEY = TEST_PREFIX + "sf_phone_profile_v1";
 
   /* Persistent Phone Player Profile across Hub & all 5 games */
   const PhoneProfile = {
@@ -55,11 +57,9 @@
       return null;
     }
   };
-  const FESTIVE_CODES = ["SNOW", "YULE", "STAR", "PINE", "BELL", "GIFT", "NOEL", "MINT", "COZY", "HOLLY"];
-
   function randomCode() {
-    if (Math.random() < 0.7) return FESTIVE_CODES[Math.floor(Math.random() * FESTIVE_CODES.length)];
-    const c = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let out = "";
+    const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
     for (let i = 0; i < 4; i++) out += c[Math.floor(Math.random() * c.length)];
     return out;
   }
@@ -149,10 +149,17 @@
             emitPlayers();
           });
         });
+        let retriedSameCode = false;
         peer.on("error", (err) => {
           if (err && err.type === "unavailable-id") {
-            code = setRoomCode(randomCode());
-            setTimeout(start, 250);
+            if (!retriedSameCode) {
+              retriedSameCode = true;
+              setTimeout(start, 600);
+            } else {
+              retriedSameCode = false;
+              code = setRoomCode(randomCode());
+              setTimeout(start, 250);
+            }
           } else {
             emitStatus("offline", "Offline / Couch Mode active.");
           }

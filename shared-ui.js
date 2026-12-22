@@ -1,6 +1,8 @@
 /* Smith Family Game Night Hub — Shared UI, Themes, SF Crest, SFX, Snow, Confetti & D-Pad Navigation */
 (function () {
-  const PREFS_KEY = "smith_xmas_prefs_v1";
+  const IS_TEST_MODE = new URLSearchParams(window.location.search).get("mode") === "test";
+  const TEST_PREFIX = IS_TEST_MODE ? "test_" : "";
+  const PREFS_KEY = TEST_PREFIX + "smith_xmas_prefs_v1";
   const THEMES = [
     { id: "evergreen", name: "Evergreen & Gold", swatches: ["#0c3123", "#dfc075", "#8f1d28", "#fbf5e6"], confetti: ["#f8e1a2", "#dfc075", "#b82534", "#2ea86b", "#fbf5e6"] },
     { id: "candycane", name: "Candy Cane Red", swatches: ["#5c101a", "#df3246", "#ffffff", "#ffe8a3"], confetti: ["#ff4757", "#ffffff", "#ff99a4", "#ffe8a3", "#b51f30"] },
@@ -589,7 +591,7 @@
   }
 
   /* ---- Shared Game Night Roster (localStorage: sf_game_night_roster_v1) ---- */
-  const ROSTER_KEY = "sf_game_night_roster_v1";
+  const ROSTER_KEY = TEST_PREFIX + "sf_game_night_roster_v1";
   const ROSTER_COLORS = ["#2ea86b", "#c72c3a", "#d9a441", "#3a7bd5", "#8e44ad", "#e67e22"];
   const DEFAULT_ROSTER = {
     mode: "teams",
@@ -805,9 +807,37 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
+  function confirmLeaveGame(targetUrl = "index.html") {
+    let modal = document.getElementById("sf-leave-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sf-leave-modal";
+      modal.className = "modal-backdrop hidden";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width: 420px; text-align: center;">
+          <h2 style="margin-top:0;">Leave game?</h2>
+          <p class="muted" style="margin-bottom: 1.25rem;">Your current round progress may be lost.</p>
+          <div style="display:flex; gap:0.75rem; justify-content:center;">
+            <button type="button" class="btn btn-gold" id="sf-leave-stay">Stay</button>
+            <button type="button" class="btn btn-ghost" id="sf-leave-go">Leave</button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      modal.querySelector("#sf-leave-stay").addEventListener("click", () => {
+        modal.classList.add("hidden");
+      });
+      modal.querySelector("#sf-leave-go").addEventListener("click", () => {
+        window.location.replace(targetUrl);
+      });
+    }
+    modal.classList.remove("hidden");
+    const stayBtn = modal.querySelector("#sf-leave-stay");
+    if (stayBtn) stayBtn.focus();
+  }
+
   window.SF = {
     THEMES, AVATARS, prefs, Sound, Roster, escapeHtml, crestSvg, toast, launchConfetti,
     applyTheme, openThemeModal, initDpad, setFocus, closeModal, topModal,
-    savePrefs
+    savePrefs, confirmLeaveGame
   };
 })();
