@@ -37,7 +37,11 @@ Changes in `test/` are completely isolated from the live root pages so games and
 
 ## Cache busting
 
-Shared assets are referenced with a `?v=` query parameter (currently `?v=20261221c` on `shared.css`, `shared-room.js`, and `shared-ui.js`). When updating shared styles or scripts, bump the `?v=` token across the HTML files so TV WebViews and mobile browsers load the latest version immediately instead of serving cached files.
+Shared assets are referenced with a `?v=` query parameter. When updating shared styles or scripts, bump the token for that asset across the HTML files so TV WebViews and mobile browsers load the latest version immediately instead of serving cached files.
+
+## Smoke check
+
+Run `node smoke-check.js` with Node.js to check local script and link paths, shared asset cache-busting consistency, and shared JavaScript syntax. The check needs no installed packages and does not test external assets or browser behavior.
 
 ## License
 
