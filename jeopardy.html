@@ -234,7 +234,25 @@
 
     function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ used, mcOn, readSec, boardControllerId, players: players.filter((p) => !p.isPhone) })); } catch (_) {} }
     function seedFromRoster() { if (window.SF && SF.Roster) { players = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0, fjWager: 0, fjAns: "" })); } }
-    function load() { seedFromRoster(); try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) { if (s.used) used = s.used; if (typeof s.mcOn === "boolean") mcOn = s.mcOn; if (typeof s.readSec === "number") readSec = s.readSec; if (s.boardControllerId) boardControllerId = s.boardControllerId; } } catch (_) {} }
+    function load() {
+      seedFromRoster();
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (s) {
+          if (s.used && typeof s.used === "object" && !Array.isArray(s.used)) used = s.used;
+          if (typeof s.mcOn === "boolean") mcOn = s.mcOn;
+          if (Number.isFinite(s.readSec)) readSec = s.readSec;
+          if (s.boardControllerId) boardControllerId = s.boardControllerId;
+          if (Array.isArray(s.players)) players.forEach((p) => {
+            const saved = s.players.find((entry) => entry && !entry.isPhone && entry.id === p.id);
+            if (!saved) return;
+            if (Number.isFinite(saved.score)) p.score = saved.score;
+            if (typeof saved.name === "string" && saved.name.trim()) p.name = saved.name;
+            if (typeof saved.avatar === "string" && saved.avatar.trim() && !/[<>&]/.test(saved.avatar)) p.avatar = saved.avatar;
+          });
+        }
+      } catch (_) {}
+    }
     function getBoardController() {
       if (boardControllerId) {
         const found = players.find((p) => p.id === boardControllerId);
