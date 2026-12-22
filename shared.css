@@ -79,10 +79,18 @@ html, body {
   padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.36);
 }
 .tv-brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: inherit; flex: 1 1 auto; }
+.tv-brand > div:last-child { min-width: 0; }
 .tv-brand h1 { font-family: var(--font-display); font-size: clamp(0.95rem, 1.55vw, 1.45rem); margin: 0; color: var(--gold-bright); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-brand .sub { font-size: clamp(0.66rem, 0.9vw, 0.78rem); color: var(--cream-muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; justify-content: flex-end; }
+[data-sf-icon] { display: inline-flex; align-items: center; vertical-align: middle; flex-shrink: 0; }
+.sf-ico { display: block; flex-shrink: 0; }
 button, a, input, select { scroll-margin-top: 90px; }
+
+@media (max-width: 520px) {
+  .tv-brand h1, .tv-brand .sub { white-space: normal; overflow-wrap: anywhere; }
+  .tv-controls { justify-content: flex-start; }
+}
 
 /* SF Crest SVG */
 .sf-crest-svg { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.5)); }
@@ -143,7 +151,7 @@ input.tv-focus, select.tv-focus { background: rgba(0,0,0,0.55) !important; }
   color: var(--cream); font-size: 1.05rem; padding: 11px 14px; width: 100%; font-family: var(--font-ui);
 }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(3,12,9,0.88); backdrop-filter: blur(3px); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
-.modal-card { width: 100%; max-width: 960px; background: linear-gradient(155deg, var(--card-top), var(--card-bot)); border: 3px solid var(--gold); border-radius: 26px; padding: clamp(20px, 3vw, 34px); box-shadow: var(--shadow-lg), var(--shadow-gold); position: relative; animation: cardPop 0.25s cubic-bezier(0.2, 0.9, 0.25, 1.08); }
+.modal-card { width: 100%; max-width: 960px; max-height: calc(100dvh - 36px); overflow-y: auto; background: linear-gradient(155deg, var(--card-top), var(--card-bot)); border: 3px solid var(--gold); border-radius: 26px; padding: clamp(20px, 3vw, 34px); box-shadow: var(--shadow-lg), var(--shadow-gold); position: relative; animation: cardPop 0.25s cubic-bezier(0.2, 0.9, 0.25, 1.08); }
 .modal-card.compact { max-width: 580px; }
 @keyframes cardPop { 0% { opacity: 0; transform: scale(0.88); } 100% { opacity: 1; transform: scale(1); } }
 
@@ -208,7 +216,7 @@ input.tv-focus, select.tv-focus { background: rgba(0,0,0,0.55) !important; }
   .mini-btn { width: 22px; height: 20px; font-size: 0.76rem; }
   .sf-ribbon { padding: 3px 12px; font-size: clamp(0.68rem, 1.4vh, 0.84rem); }
   .modal-backdrop { backdrop-filter: none; background: rgba(3,12,9,0.92); }
-  .modal-card { max-height: calc(100dvh - 24px); overflow-y: auto; padding: clamp(12px, 2.2vh, 22px); }
+  .modal-card { padding: clamp(12px, 2.2vh, 22px); }
 }
 
 /* Subtle evergreen felt / letterpress grain overlay */
