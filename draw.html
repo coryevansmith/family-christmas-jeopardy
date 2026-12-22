@@ -149,7 +149,7 @@
       "Elf", "Polar Bear", "Cookie", "Ornaments", "Icicle", "Grinch", "Turtle", "Tamale"
     ];
     const COLORS = ["#1a1a1a", "#b82534", "#1d6b47", "#2b5b8c", "#d49b24", "#7a3b18"];
-    let host = null, drawerIdx = 0, lastDrawerId = null, currentWord = "", roundActive = false, timer = 60, timerId = null, currentDrawerId = null, currentDrawerName = "";
+    let host = null, drawerIdx = 0, lastDrawerId = null, nextDrawerId = null, previousPlayers = [], currentWord = "", roundActive = false, timer = 60, timerId = null, currentDrawerId = null, currentDrawerName = "";
     let tvCtx = null;
 
     function maskedWord(w, revealLetters = 0) {
@@ -185,7 +185,7 @@
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.beginPath(); ctx.moveTo(seg.x0 * w, seg.y0 * h); ctx.lineTo(seg.x1 * w, seg.y1 * h); ctx.stroke();
     }
-    function attachLocalDrawing(canvas, onSeg, colorRef) {
+    function attachLocalDrawing(canvas, onSeg, colorRef, canDraw = () => true) {
       const ctx = canvas.getContext("2d");
       let down = false, last = null;
       const pos = (e) => {
@@ -193,9 +193,10 @@
         const pt = e.touches ? e.touches[0] : e;
         return { x: (pt.clientX - r.left) / r.width, y: (pt.clientY - r.top) / r.height };
       };
-      const start = (e) => { e.preventDefault(); SF.Sound.drawPop(); down = true; last = pos(e); };
+      const start = (e) => { if (!canDraw()) return; e.preventDefault(); SF.Sound.drawPop(); down = true; last = pos(e); };
       const move = (e) => {
         if (!down || !last) return;
+        if (!canDraw()) { down = false; last = null; return; }
         e.preventDefault();
         const p = pos(e);
         const { w, h } = logicalSize(canvas);
@@ -252,16 +253,26 @@
         const pc = document.getElementById("phone-canvas");
         setupHiDpiCanvas(pc, 420, 320);
         clearCanvas(pc);
+        const updateStrokeControls = () => {
+          document.getElementById("btn-p-undo").disabled = !isDrawer || !strokes.length;
+          document.getElementById("btn-p-clear").disabled = !isDrawer || !strokes.length;
+        };
+        const showJoin = (message) => {
+          isDrawer = false; updateStrokeControls();
+          document.getElementById("p-status").textContent = message;
+          document.getElementById("p-wait").classList.add("hidden");
+          document.getElementById("p-draw").classList.add("hidden");
+          document.getElementById("p-guess").classList.add("hidden");
+          document.getElementById("p-join").classList.remove("hidden");
+        };
+        updateStrokeControls();
         const cr = document.getElementById("p-colors");
         cr.innerHTML = COLORS.map((c, i) => `<button class="color-dot ${i === 0 ? "active" : ""}" type="button" style="background:${c};" data-c="${c}"></button>`).join("");
         cr.querySelectorAll(".color-dot").forEach((b) => b.addEventListener("click", () => { myColor = b.dataset.c; cr.querySelectorAll(".color-dot").forEach((x) => x.classList.toggle("active", x === b)); }));
         const client = SFRoom.createClient("draw", {
           onConnecting: (c) => { document.getElementById("p-wait-title").textContent = `Connecting to ${c}...`; },
-          onError: (e) => {
-            document.getElementById("p-status").textContent = e;
-            document.getElementById("p-wait").classList.add("hidden");
-            document.getElementById("p-join").classList.remove("hidden");
-          },
+          onError: (e) => showJoin(e),
+          onClose: () => showJoin("Connection lost — join again."),
           onOpen: () => {
             document.getElementById("p-join").classList.add("hidden");
             document.getElementById("p-wait").classList.remove("hidden");
@@ -272,10 +283,8 @@
             if (!m) return;
             if (m.type === "ROLE_DRAW") {
               isDrawer = true;
-              document.getElementById("btn-p-undo").disabled = false;
-              document.getElementById("btn-p-clear").disabled = false;
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-guess").classList.add("hidden"); document.getElementById("p-draw").classList.remove("hidden");
-              clearCanvas(pc); strokes = [];
+              clearCanvas(pc); strokes = []; updateStrokeControls();
               const wc = document.getElementById("p-word-choices");
               wc.innerHTML = `<div style="font-size:0.85rem; color:var(--cream-muted); margin-bottom:6px;">Pick your secret word:</div>` +
                 m.choices.map((w) => `<button class="btn btn-gold btn-sm" style="margin:3px;" type="button" data-pick-word="${SF.escapeHtml(w)}">${SF.escapeHtml(w)}</button>`).join("");
@@ -286,8 +295,7 @@
             }
             if (m.type === "ROLE_GUESS") {
               isDrawer = false;
-              document.getElementById("btn-p-undo").disabled = true;
-              document.getElementById("btn-p-clear").disabled = true;
+              updateStrokeControls();
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-draw").classList.add("hidden"); document.getElementById("p-guess").classList.remove("hidden");
               document.getElementById("p-guess-hint").textContent = m.hint;
               const tb = document.getElementById("p-turn-banner");
@@ -299,8 +307,7 @@
             if (m.type === "HINT") document.getElementById("p-guess-hint").textContent = m.hint;
             if (m.type === "ROUND_CANCELLED") {
               isDrawer = false;
-              document.getElementById("btn-p-undo").disabled = true;
-              document.getElementById("btn-p-clear").disabled = true;
+              updateStrokeControls();
               document.getElementById("p-draw").classList.add("hidden");
               document.getElementById("p-guess").classList.add("hidden");
               document.getElementById("p-wait").classList.remove("hidden");
@@ -308,21 +315,18 @@
             }
           }
         });
-        attachLocalDrawing(pc, (seg) => { if (!isDrawer) return; strokes.push(seg); client.send({ type: "STROKE", seg }); }, () => myColor);
-        document.getElementById("btn-p-clear").addEventListener("click", () => { if (!isDrawer) return; clearCanvas(pc); strokes = []; client.send({ type: "CLEAR" }); });
-        document.getElementById("btn-p-undo").addEventListener("click", () => { if (!isDrawer) return;
+        attachLocalDrawing(pc, (seg) => { strokes.push(seg); updateStrokeControls(); client.send({ type: "STROKE", seg }); }, () => myColor, () => isDrawer);
+        document.getElementById("btn-p-clear").addEventListener("click", () => { if (!isDrawer || !strokes.length) return; clearCanvas(pc); strokes = []; updateStrokeControls(); client.send({ type: "CLEAR" }); });
+        document.getElementById("btn-p-undo").addEventListener("click", () => { if (!isDrawer || !strokes.length) return;
           for (let i = 0; i < 8 && strokes.length; i++) strokes.pop();
           clearCanvas(pc); const ctx = pc.getContext("2d"); const sz = logicalSize(pc); strokes.forEach((s) => drawSegment(ctx, sz.w, sz.h, s));
+          updateStrokeControls();
           client.send({ type: "SYNC_STROKES", strokes });
         });
         document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
         document.getElementById("btn-p-leave").addEventListener("click", () => {
           SFRoom.PhoneProfile.clear(); client.disconnect();
-          document.getElementById("p-wait").classList.add("hidden");
-          document.getElementById("p-draw").classList.add("hidden");
-          document.getElementById("p-guess").classList.add("hidden");
-          document.getElementById("p-join").classList.remove("hidden");
-          document.getElementById("p-status").textContent = "";
+          showJoin("");
         });
         if (autoProf) {
           document.getElementById("p-join").classList.add("hidden");
@@ -342,7 +346,7 @@
       const tvCanvas = document.getElementById("tv-canvas");
       tvCtx = setupHiDpiCanvas(tvCanvas, 900, 520);
       clearCanvas(tvCanvas);
-      attachLocalDrawing(tvCanvas, null, () => "#1a1a1a");
+      attachLocalDrawing(tvCanvas, null, () => "#1a1a1a", () => roundActive && !currentDrawerId);
 
       if (window.SF && SF.Roster) {
         renderScores(SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: e.nightScore || 0 })));
@@ -358,6 +362,17 @@
           document.getElementById("player-count").textContent = list.length;
           document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
           renderScores(list);
+          if ((currentDrawerId && !list.some((p) => p.id === currentDrawerId)) ||
+              (nextDrawerId && !list.some((p) => p.id === nextDrawerId))) {
+            const departed = nextDrawerId || currentDrawerId;
+            const index = previousPlayers.findIndex((p) => p.id === departed);
+            nextDrawerId = null;
+            for (let i = 1; i <= previousPlayers.length; i++) {
+              const candidate = previousPlayers[(index + i) % previousPlayers.length];
+              if (list.some((p) => p.id === candidate.id)) { nextDrawerId = candidate.id; break; }
+            }
+          }
+          previousPlayers = list.slice();
           if (currentDrawerId && !list.some((p) => p.id === currentDrawerId)) {
             clearInterval(timerId);
             roundActive = false;
@@ -365,6 +380,9 @@
             const oldName = currentDrawerName || "Drawer";
             currentDrawerId = null;
             currentDrawerName = "";
+            clearCanvas(tvCanvas);
+            document.getElementById("word-hint").textContent = "_ _ _ _ _";
+            document.getElementById("draw-timer").textContent = "60s";
             document.getElementById("round-status").textContent = `${oldName} disconnected — start next round!`;
             if (host) host.broadcast({ type: "ROUND_CANCELLED", msg: `${oldName} disconnected — host will start the next round!` });
             SF.toast(`${oldName} disconnected — ready for next drawer.`);
@@ -409,14 +427,19 @@
         const list = host.getPlayers();
         if (!list.length) return SF.toast("No phones connected — try Couch Draw Mode!");
         clearInterval(timerId); roundActive = false; currentWord = "";
+        document.getElementById("couch-word-modal").classList.add("hidden");
+        document.getElementById("draw-timer").textContent = "60s";
         clearCanvas(tvCanvas); document.getElementById("guess-feed").innerHTML = "";
         document.getElementById("word-hint").textContent = "_ _ _ _ _";
         let nextIdx = drawerIdx % list.length;
-        if (lastDrawerId && list.length > 1) {
+        if (nextDrawerId && list.some((p) => p.id === nextDrawerId)) {
+          nextIdx = list.findIndex((p) => p.id === nextDrawerId);
+        } else if (lastDrawerId && list.length > 1) {
           const prevIdx = list.findIndex((p) => p.id === lastDrawerId);
           if (prevIdx >= 0) nextIdx = (prevIdx + 1) % list.length;
         }
         const drawer = list[nextIdx];
+        nextDrawerId = null;
         drawerIdx = (nextIdx + 1) % list.length;
         lastDrawerId = drawer.id;
         currentDrawerId = drawer.id;
@@ -428,15 +451,19 @@
         SF.Sound.chime();
       });
       document.getElementById("btn-couch-mode").addEventListener("click", () => {
+        clearInterval(timerId);
         currentDrawerId = null; currentDrawerName = "TV Couch Drawer";
         clearCanvas(tvCanvas);
+        document.getElementById("guess-feed").innerHTML = "";
+        document.getElementById("draw-timer").textContent = "60s";
         currentWord = WORDS[Math.floor(Math.random() * WORDS.length)]; roundActive = true;
         document.getElementById("round-status").textContent = "Couch Draw Mode — Sketch on TV/Screen!";
         document.getElementById("word-hint").textContent = maskedWord(currentWord, 0);
+        host.broadcast({ type: "ROLE_GUESS", hint: maskedWord(currentWord, 0), activeTurnPlayerName: currentDrawerName });
         document.getElementById("couch-word-text").textContent = currentWord.toUpperCase();
         document.getElementById("couch-word-modal").classList.remove("hidden");
       });
-      document.getElementById("btn-close-couch-word").addEventListener("click", () => { SF.closeModal(document.getElementById("couch-word-modal")); startTimer(); });
+      document.getElementById("btn-close-couch-word").addEventListener("click", () => { SF.closeModal(document.getElementById("couch-word-modal")); if (roundActive && !currentDrawerId) startTimer(); });
       document.getElementById("btn-reveal-word").addEventListener("click", () => {
         if (!currentWord) return;
         clearInterval(timerId); roundActive = false;

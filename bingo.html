@@ -179,7 +179,7 @@
       { id: "sparkle", emo: "✨", lbl: "Lights" }, { id: "fire", emo: "🔥", lbl: "Fireplace" },
       { id: "pie", emo: "🥧", lbl: "Holiday Pie" }
     ];
-    let called = [], host = null;
+    let called = [], host = null, winners = new Set();
 
     function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
     function makeCard() {
@@ -281,10 +281,11 @@
         onMessage(id, msg, player) {
           if (msg && msg.type === "BINGO" && player) {
             const b = document.getElementById("winner-banner");
-            if (msg.valid) {
+            if (msg.valid && !winners.has(id)) {
+              winners.add(id);
               b.textContent = `🎉 BINGO! ${player.avatar} ${player.name} claims victory!`;
               b.classList.remove("hidden"); SF.Sound.bingoWin(); SF.launchConfetti(220, true);
-            } else {
+            } else if (!msg.valid) {
               SF.toast(`${player.name} called Bingo early — keep playing!`);
             }
           }
@@ -309,12 +310,14 @@
         host.broadcast({ type: "CALL", id: pick.id, emo: pick.emo, lbl: pick.lbl });
         renderCaller();
       });
+      let couchCard = makeCard(), couchMarked = new Set(["FREE"]);
       document.getElementById("btn-reset").addEventListener("click", () => {
-        called = []; document.getElementById("winner-banner").classList.add("hidden");
+        called = []; winners.clear(); document.getElementById("winner-banner").classList.add("hidden");
         document.getElementById("caller-orb").innerHTML = `<span class="emo">🎄</span><span class="lbl">Ready!</span>`;
+        couchCard = makeCard(); couchMarked = new Set(["FREE"]);
+        renderLocalCard(document.getElementById("couch-card-grid"), couchCard, couchMarked);
         host.broadcast({ type: "RESET" }); renderCaller(); SF.toast("New Bingo game ready!");
       });
-      let couchCard = makeCard(), couchMarked = new Set(["FREE"]);
       document.getElementById("btn-couch-card").addEventListener("click", () => {
         document.getElementById("couch-modal").classList.remove("hidden");
         renderLocalCard(document.getElementById("couch-card-grid"), couchCard, couchMarked);
