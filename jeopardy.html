@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="shared.css?v=20261221e" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-icons.js?v=20261221e" defer></script>
   <script src="shared-ui.js?v=20261221e" defer></script>
   <script src="shared-room.js?v=20261221e" defer></script>
   <style>
@@ -74,11 +75,11 @@
     <header class="tv-header">
       <div class="tv-brand"><div class="sf-crest-svg sm" data-sf-crest="compact"></div><div><h1>Smith Family Christmas Jeopardy</h1><div class="sub">6 Categories • 30 Clues • 2 Daily Doubles • Final Jeopardy</div></div></div>
       <div class="tv-controls">
-        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span>📱 <span id="player-count">0</span></span></button>
+        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="player-count">0</span></span></button>
         <button id="btn-read-sec" class="btn btn-outline btn-sm" type="button" title="Read-first countdown before buzzing">⏳ Read: 4s</button>
         <button id="btn-mc" class="btn btn-outline btn-sm" type="button">MC: Off</button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
         <button id="btn-fj" class="btn btn-crimson btn-sm" type="button">⭐ Final Jeopardy</button>
         <button id="btn-new" class="btn btn-outline btn-sm" type="button">New Game</button>
         <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>

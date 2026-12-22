@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="shared.css?v=20261221e" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="shared-icons.js?v=20261221e" defer></script>
   <script src="shared-ui.js?v=20261221e" defer></script>
   <script src="shared-room.js?v=20261221e" defer></script>
   <style>
@@ -290,10 +291,10 @@
         <a class="btn btn-crimson btn-sm" href="fireplace.html">🔥 Fireplace</a>
         <button id="btn-roster" class="btn btn-outline btn-sm" type="button">👥 Players</button>
         <button id="btn-hub-lobby" class="room-pill" type="button">
-          <span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span>📱 <span id="hub-player-count">0</span></span>
+          <span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="hub-player-count">0</span></span>
         </button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open>🎨 Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound>🔊 Sound</button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
+        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
         <a class="btn btn-outline btn-sm mode-switch-btn test-link" href="./test/index.html" title="Switch to Test Mode">🧪 Test Mode</a>
       </div>
     </header>
