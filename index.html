@@ -177,24 +177,24 @@
       text-shadow: 0 4px 0 rgba(70, 14, 20, 0.72), 0 8px 26px rgba(0,0,0,0.62);
     }
     .game-card {
-      background: linear-gradient(165deg, var(--parchment-top) 0%, var(--parchment-bot) 100%) !important;
-      color: var(--parchment-ink) !important;
-      border: 2.5px solid var(--brass) !important;
-      border-radius: 14px !important;
-      padding: 0 !important;
-      gap: 0 !important;
+      background: linear-gradient(165deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
+      color: var(--parchment-ink);
+      border: 2.5px solid var(--brass);
+      border-radius: 14px;
+      padding: 0;
+      gap: 0;
       position: relative;
-      overflow: hidden !important;
-      box-shadow: 0 12px 26px rgba(0,0,0,0.48), inset 0 0 0 4px rgba(255,250,238,0.65), inset 0 0 0 5px rgba(184,138,46,0.42) !important;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;
+      overflow: hidden;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.48), inset 0 0 0 4px rgba(255,250,238,0.65), inset 0 0 0 5px rgba(184,138,46,0.42);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     }
     .game-card::before, .game-card::after {
-      display: none !important;
+      display: none;
     }
     .game-card:hover {
-      border-color: var(--gold-bright) !important;
+      border-color: var(--gold-bright);
       transform: translateY(-2px);
-      box-shadow: 0 16px 32px rgba(0,0,0,0.58), 0 0 20px rgba(248,225,162,0.38), inset 0 0 0 4px rgba(255,252,242,0.8) !important;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.58), 0 0 20px rgba(248,225,162,0.38), inset 0 0 0 4px rgba(255,252,242,0.8);
     }
     .card-ribbon {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -236,22 +236,22 @@
       font-size: clamp(1.35rem, 2.2vw, 1.95rem); line-height: 1;
     }
     .game-card p {
-      margin: 0 !important;
-      color: var(--parchment-muted) !important;
-      font-size: clamp(0.68rem, 0.9vw, 0.86rem) !important;
+      margin: 0;
+      color: var(--parchment-muted);
+      font-size: clamp(0.68rem, 0.9vw, 0.86rem);
       font-weight: 600;
-      line-height: 1.32 !important;
+      line-height: 1.32;
       flex: 1;
     }
     .game-cta {
-      margin-top: auto !important;
-      background: var(--ribbon-bg, #164c37) !important;
-      color: #fff8e6 !important;
-      border: 1.5px solid var(--brass-bright) !important;
-      border-radius: 7px !important;
-      font-weight: 800 !important;
+      margin-top: auto;
+      background: var(--ribbon-bg, #164c37);
+      color: #fff8e6;
+      border: 1.5px solid var(--brass-bright);
+      border-radius: 7px;
+      font-weight: 800;
       letter-spacing: 0.02em;
-      padding: clamp(5px, 0.85vh, 8px) 12px !important;
+      padding: clamp(5px, 0.85vh, 8px) 12px;
       box-shadow: 0 3px 8px rgba(0,0,0,0.22);
     }
     .card-j { --ribbon-bg: #154d36; }
@@ -261,17 +261,17 @@
     .card-d { --ribbon-bg: #5a2654; }
     .card-p { --ribbon-bg: #a82030; }
     .test-hub-ribbon {
-      background: linear-gradient(135deg, #243b55, #102a43) !important;
-      border-color: #ffcf40 !important;
-      color: #ffefb8 !important;
+      background: linear-gradient(135deg, #243b55, #102a43);
+      border-color: #ffcf40;
+      color: #ffefb8;
     }
     @media (orientation: landscape) and (max-height: 760px) {
       .card-ribbon { padding: clamp(4px, 0.85vh, 7px) 10px; }
       .card-ribbon-title { font-size: clamp(0.8rem, 1.95vh, 1.05rem); }
       .card-body { padding: clamp(6px, 1.1vh, 10px) 10px clamp(7px, 1.1vh, 11px); gap: clamp(4px, 0.6vh, 6px); }
       .card-emblem { width: clamp(32px, 6.4vh, 46px); height: clamp(32px, 6.4vh, 46px); font-size: clamp(1.15rem, 3.1vh, 1.7rem); }
-      .game-card p { font-size: clamp(0.62rem, 1.32vh, 0.78rem) !important; line-height: 1.24 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .game-cta { padding: clamp(4px, 0.72vh, 6px) 10px !important; font-size: clamp(0.66rem, 1.38vh, 0.82rem) !important; }
+      .game-card p { font-size: clamp(0.62rem, 1.32vh, 0.78rem); line-height: 1.24; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .game-cta { padding: clamp(4px, 0.72vh, 6px) 10px; font-size: clamp(0.66rem, 1.38vh, 0.82rem); }
     }
 
   </style>
