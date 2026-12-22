@@ -827,7 +827,7 @@
                 <div class="bundle-photo-box">${it.img ? `<img src="${SF.escapeHtml(it.img)}" alt="${SF.escapeHtml(it.title)}" referrerpolicy="no-referrer" loading="eager" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="b-emo" style="display:none;">${it.icon}</span>` : `<span class="b-emo">${it.icon}</span>`}</div>
                 <div class="b-title">${SF.escapeHtml(it.title)}</div>
                 <div class="b-price">${revealed ? fmt(it.price) : "$??.??"}</div>
-                ${revealed && it.url ? `<a class="walmart-link" href="${SF.escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">Walmart ↗</a>` : ""}
+                ${revealed && it.url ? `<button type="button" class="walmart-link" onclick="showWalmartQR('${SF.escapeHtml(it.url)}', '${SF.escapeHtml(it.title)}')">Scan on Phone (QR)</button>` : ""}
               </div>`).join("")}
             </div>
             <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${revealed ? fmt(item.price) : "$???.??"}</span></div>
@@ -839,10 +839,35 @@
             <h2 class="product-title">${SF.escapeHtml(item.title)}</h2>
             <p class="product-clue">${SF.escapeHtml(item.clue)}</p>
             <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${revealed ? fmt(item.price) : "$???.??"}</span></div>
-            ${revealed && item.url ? `<a class="walmart-link" href="${SF.escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Check on Walmart ↗</a>` : ""}
+            ${revealed && item.url ? `<button type="button" class="walmart-link" onclick="showWalmartQR('${SF.escapeHtml(item.url)}', '${SF.escapeHtml(item.title)}')">Scan on Phone (QR)</button>` : ""}
           `;
         }
       }
+
+      window.showWalmartQR = function (url, title) {
+        let modal = document.getElementById("sf-walmart-qr-modal");
+        if (!modal) {
+          modal = document.createElement("div");
+          modal.id = "sf-walmart-qr-modal";
+          modal.className = "modal-backdrop hidden";
+          modal.innerHTML = `
+            <div class="modal-card" style="max-width: 380px; text-align: center;">
+              <h2 id="sf-wqr-title" style="margin-top:0; font-size:1.15rem;">Scan on Phone</h2>
+              <div id="sf-wqr-box" style="display:flex; justify-content:center; margin:16px auto; background:#fff; padding:12px; border-radius:12px; width:fit-content;"></div>
+              <button type="button" class="btn btn-gold" id="sf-wqr-close">Close</button>
+            </div>`;
+          document.body.appendChild(modal);
+          modal.querySelector("#sf-wqr-close").addEventListener("click", () => {
+            modal.classList.add("hidden");
+          });
+        }
+        modal.querySelector("#sf-wqr-title").textContent = title ? `Scan: ${title}` : "Scan on Phone";
+        const box = modal.querySelector("#sf-wqr-box");
+        box.innerHTML = "";
+        if (window.SFRoom && SFRoom.renderQR) SFRoom.renderQR(box, url, 200);
+        modal.classList.remove("hidden");
+        modal.querySelector("#sf-wqr-close").focus();
+      };
 
       function renderBids(evalRes) {
         const listEl = document.getElementById("bid-list");
