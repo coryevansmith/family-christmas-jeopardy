@@ -228,7 +228,9 @@
     const FJ = { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" };
     const STORE_KEY = "smith_family_jeopardy_hub_v1";
     const money = (n) => (n < 0 ? `-$${Math.abs(Math.round(n))}` : `$${Math.round(n)}`);
+    const safeWager = (value) => { const n = Number(value); return Number.isFinite(n) ? Math.max(0, n) : 0; };
     let used = {}, mcOn = false, readSec = 4, boardControllerId = null, activeClue = null, fjActive = false, fjTimerId = null, readTimerId = null, readFlashTimer = null, host = null;
+    let fjWagerOpen = false, fjScored = new Set();
     const READ_SEC_OPTIONS = [4, 5, 0, 3];
     let players = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, fjWager: 0, fjAns: "" }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, fjWager: 0, fjAns: "" }];
 
@@ -332,6 +334,9 @@
         if (fjActive) {
           turnPhase = "final";
           bs = "FINAL";
+        } else if (activeClue && (activeClue.settled || (activeClue.rev && !activeClue.buzzId && !activeClue.dd))) {
+          turnPhase = "locked";
+          bs = "LOCKED";
         } else if (activeClue && activeClue.dd) {
           const ddEntry = players.find((x) => x.id === activeClue.ddPid);
           activeTurnTeamId = ddEntry ? ddEntry.id : activeClue.ddPid;
@@ -430,7 +435,7 @@
       const cat = CATEGORIES[col], clue = cat.clues[row];
       const ctrl = getBoardController();
       const ddDefaultId = ctrl ? ctrl.id : (players[0] ? players[0].id : null);
-      activeClue = { cat: cat.title, clue, wager: clue.value, dd: !!clue.dailyDouble, ddWait: !!clue.dailyDouble, ddPid: ddDefaultId, buzzId: null, locked: [], rev: false, buzzOpensAt: 0, readTotalMs: 0 };
+      activeClue = { cat: cat.title, clue, wager: clue.value, dd: !!clue.dailyDouble, ddWait: !!clue.dailyDouble, ddPid: ddDefaultId, buzzId: null, locked: [], rev: false, settled: false, buzzOpensAt: 0, readTotalMs: 0 };
       document.getElementById("clue-modal").classList.remove("hidden");
       if (clue.dailyDouble) {
         clearReadTimer();
@@ -457,14 +462,16 @@
       const bp = players.find((x) => x.id === ac.buzzId);
       const bb = document.getElementById("c-buzz");
       if (bp) { bb.classList.remove("hidden"); bb.textContent = `🔔 ${ac.buzzAvatar || bp.avatar} ${ac.buzzLabel || bp.name} buzzed first!`; } else bb.classList.add("hidden");
-      const showRuling = !!bp || ac.dd;
+      const showRuling = !ac.settled && (!!bp || ac.dd);
       document.getElementById("btn-c-right").classList.toggle("hidden", !showRuling);
       document.getElementById("btn-c-wrong").classList.toggle("hidden", !showRuling);
       document.getElementById("c-award").innerHTML = players.map((p) => `<span class="player-chip">${p.avatar} ${SF.escapeHtml(p.name)} <button class="mini-btn" type="button" data-aw="1" data-pid="${p.id}">+</button><button class="mini-btn" type="button" data-aw="-1" data-pid="${p.id}">−</button></span>`).join("");
       document.getElementById("c-award").querySelectorAll("[data-aw]").forEach((b) => b.addEventListener("click", () => {
-        const p = players.find((x) => x.id === b.dataset.pid); if (!p) return;
+        const p = players.find((x) => x.id === b.dataset.pid); if (!p || activeClue !== ac || ac.settled || ac.locked.includes(p.id)) return;
         const s = Number(b.dataset.aw); p.score += s * ac.wager;
-        if (s > 0) { setBoardController(p); clearReadTimer(); ac.buzzOpensAt = 0; SF.Sound.correct(); ac.rev = true; if (ac.wager >= 400 || ac.dd) SF.launchConfetti(80); } else SF.Sound.wrong();
+        clearReadTimer(); ac.buzzOpensAt = 0;
+        if (s > 0) { setBoardController(p); SF.Sound.correct(); ac.rev = true; ac.settled = true; if (ac.wager >= 400 || ac.dd) SF.launchConfetti(80); }
+        else { SF.Sound.wrong(); ac.locked.push(p.id); if (ac.dd) { ac.settled = true; ac.rev = true; } if (ac.buzzId === p.id) { if (ac.buzzRawId) ac.locked.push(ac.buzzRawId); ac.buzzId = null; ac.buzzRawId = null; ac.buzzLabel = ""; } }
         save(); renderScores(); renderClue(); broadcast();
       }));
     }
@@ -518,6 +525,7 @@
             const banner = document.getElementById("p-turn-banner");
             fj.classList.toggle("hidden", !m.fj); btn.classList.toggle("hidden", !!m.fj);
             if (m.fj) {
+              stopPhoneReadTimer(); document.getElementById("p-read-wrap").classList.add("hidden");
               SFRoom.setTurnBanner(banner, true);
               msg.textContent = "Final Jeopardy is live! Enter wager & answer.";
               mc.innerHTML = "";
@@ -597,7 +605,7 @@
           client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
         }
         document.getElementById("btn-p-buzz").addEventListener("click", () => { SFRoom.vibrate([50, 20, 40]); client.send({ type: "BUZZ" }); });
-        document.getElementById("btn-p-fj-send").addEventListener("click", () => { client.send({ type: "FJ", wager: Number(document.getElementById("p-fj-wager").value) || 0, ans: document.getElementById("p-fj-ans").value.trim() }); SF.toast("Final answer sent!"); });
+        document.getElementById("btn-p-fj-send").addEventListener("click", () => { client.send({ type: "FJ", wager: safeWager(document.getElementById("p-fj-wager").value), ans: document.getElementById("p-fj-ans").value.trim() }); SF.toast("Final answer sent!"); });
         return;
       }
       load(); renderBoard(); renderScores();
@@ -617,7 +625,7 @@
           renderScores(); broadcast();
         },
         onMessage(id, msg, player) {
-          if (msg && msg.type === "BUZZ" && activeClue && !activeClue.dd && !activeClue.ddWait && !isReadLocked() && !activeClue.buzzId && !activeClue.locked.includes(id)) {
+          if (msg && msg.type === "BUZZ" && activeClue && !fjActive && !activeClue.rev && !activeClue.settled && !activeClue.dd && !activeClue.ddWait && !isReadLocked() && !activeClue.buzzId && !activeClue.locked.includes(id)) {
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : { entry: players.find((x) => x.id === id), displayLabel: (player && player.name) || "Player", avatar: (player && player.avatar) || "🔔" };
             const targetEntry = (tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id) || players[0];
             if (targetEntry && !activeClue.locked.includes(targetEntry.id)) {
@@ -631,7 +639,7 @@
           if (msg && msg.type === "FJ" && fjActive) {
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : null;
             const p = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id);
-            if (p) { p.fjWager = msg.wager; p.fjAns = msg.ans; }
+            if (p) { if (fjWagerOpen) { p.fjWager = safeWager(msg.wager); const input = Array.from(document.querySelectorAll("[data-fw]")).find((i) => i.dataset.fw === p.id); if (input) input.value = p.fjWager; } p.fjAns = typeof msg.ans === "string" ? msg.ans : ""; }
           }
         }
       });
@@ -645,20 +653,24 @@
         const nextIdx = (READ_SEC_OPTIONS.indexOf(readSec) + 1) % READ_SEC_OPTIONS.length;
         readSec = READ_SEC_OPTIONS[nextIdx];
         save(); syncReadSecBtn();
+        if (readSec === 0) {
+          if (isReadLocked()) openBuzzEarly();
+          else { clearReadTimer(); if (activeClue) { activeClue.buzzOpensAt = 0; activeClue.readTotalMs = 0; } updateTvReadBar(); broadcast(); }
+        }
         SF.toast(readSec === 0 ? "Read-first timer disabled" : `Read-first timer set to ${readSec}s`);
       });
       document.getElementById("c-read-wrap").addEventListener("click", openBuzzEarly);
-      document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue) return; activeClue.wager = Math.max(0, Number(document.getElementById("dd-wager").value) || 0); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
+      document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue || !activeClue.ddWait) return; activeClue.wager = Math.min(1000, safeWager(document.getElementById("dd-wager").value)); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
       document.getElementById("btn-c-reveal").addEventListener("click", () => { if (activeClue) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; renderClue(); broadcast(); } });
-      document.getElementById("btn-c-right").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score += activeClue.wager; setBoardController(p); SF.Sound.correct(); SF.launchConfetti(80); SF.toast(`🎯 ${p.name} has board control!`); } clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-wrong").addEventListener("click", () => { const p = players.find((x) => x.id === (activeClue.buzzId || activeClue.ddPid)); if (p) { p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); } if (activeClue.buzzRawId) activeClue.locked.push(activeClue.buzzRawId); activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; clearReadTimer(); activeClue.buzzOpensAt = 0; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
+      document.getElementById("btn-c-right").addEventListener("click", () => { if (!activeClue || activeClue.settled || activeClue.ddWait) return; const p = players.find((x) => x.id === (activeClue.buzzId || (activeClue.dd && activeClue.ddPid))); if (!p) return; p.score += activeClue.wager; setBoardController(p); SF.Sound.correct(); SF.launchConfetti(80); SF.toast(`🎯 ${p.name} has board control!`); clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; activeClue.settled = true; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-wrong").addEventListener("click", () => { if (!activeClue || activeClue.settled || activeClue.ddWait) return; const p = players.find((x) => x.id === (activeClue.buzzId || (activeClue.dd && activeClue.ddPid))); if (!p) return; p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); if (activeClue.dd) { activeClue.settled = true; activeClue.rev = true; } if (activeClue.buzzRawId) activeClue.locked.push(activeClue.buzzRawId); activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; clearReadTimer(); activeClue.buzzOpensAt = 0; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue && !activeClue.settled) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
       document.getElementById("btn-c-close").addEventListener("click", () => { clearReadTimer(); SF.closeModal(document.getElementById("clue-modal")); activeClue = null; renderScores(); broadcast(); });
       document.getElementById("btn-add-team").addEventListener("click", () => { const defs = [{ name: "Team Smith Snowmen", avatar: "⛄" }, { name: "Team Smith Penguins", avatar: "🐧" }, { name: "Team Smith Gingerbread", avatar: "🍪" }, { name: "Team Smith Turtles", avatar: "🐢" }]; const d = defs[players.length % defs.length]; players.push({ id: `t${Date.now()}`, name: d.name, avatar: d.avatar, score: 0, fjWager: 0, fjAns: "" }); save(); renderScores(); });
-      document.getElementById("btn-new").addEventListener("click", () => { used = {}; boardControllerId = players[0] ? players[0].id : null; players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; }); save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!"); });
-      document.getElementById("btn-fj").addEventListener("click", () => { fjActive = true; document.getElementById("fj-modal").classList.remove("hidden"); document.getElementById("fj-wager-view").classList.remove("hidden"); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.add("hidden"); document.getElementById("fj-wagers").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)} (${money(p.score)})</div><input class="wager-input" type="number" min="0" value="${p.fjWager || 0}" data-fw="${p.id}" style="margin-top:6px;" /></div>`).join(""); document.querySelectorAll("[data-fw]").forEach((i) => i.addEventListener("change", () => { const p = players.find((x) => x.id === i.dataset.fw); if (p) p.fjWager = Number(i.value) || 0; })); broadcast(); });
-      document.getElementById("btn-fj-cancel").addEventListener("click", () => { fjActive = false; clearInterval(fjTimerId); SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
-      document.getElementById("btn-fj-go").addEventListener("click", () => { document.getElementById("fj-wager-view").classList.add("hidden"); document.getElementById("fj-clue-view").classList.remove("hidden"); document.getElementById("fj-text").textContent = FJ.clue; document.getElementById("fj-ans").textContent = FJ.answer; document.getElementById("fj-ans-box").classList.add("hidden"); document.getElementById("fj-score-grid").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)}</div><div style="font-size:0.85rem; color:var(--gold);">Wager: ${money(p.fjWager || 0)}</div><div style="display:flex; gap:6px; justify-content:center; margin-top:6px;"><button class="btn btn-green btn-sm" data-fg="1" data-pid="${p.id}">✓ Right</button><button class="btn btn-crimson btn-sm" data-fg="-1" data-pid="${p.id}">✗ Wrong</button></div></div>`).join(""); document.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => { const p = players.find((x) => x.id === b.dataset.pid); if (p) { p.score += Number(b.dataset.fg) * (p.fjWager || 0); SF.Sound[Number(b.dataset.fg) > 0 ? "correct" : "wrong"](); save(); renderScores(); } })); });
+      document.getElementById("btn-new").addEventListener("click", () => { clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal")); used = {}; fjScored.clear(); boardControllerId = players[0] ? players[0].id : null; players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; }); save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!"); });
+      document.getElementById("btn-fj").addEventListener("click", () => { clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal")); fjActive = true; fjWagerOpen = true; document.getElementById("fj-modal").classList.remove("hidden"); document.getElementById("fj-wager-view").classList.remove("hidden"); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.add("hidden"); document.getElementById("fj-wagers").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)} (${money(p.score)})</div><input class="wager-input" type="number" min="0" value="${p.fjWager || 0}" data-fw="${p.id}" style="margin-top:6px;" /></div>`).join(""); document.querySelectorAll("[data-fw]").forEach((i) => i.addEventListener("change", () => { const p = players.find((x) => x.id === i.dataset.fw); if (p) { p.fjWager = safeWager(i.value); i.value = p.fjWager; } })); broadcast(); });
+      document.getElementById("btn-fj-cancel").addEventListener("click", () => { fjActive = false; fjWagerOpen = false; clearInterval(fjTimerId); SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
+      document.getElementById("btn-fj-go").addEventListener("click", () => { if (!fjActive || !fjWagerOpen) return; document.querySelectorAll("[data-fw]").forEach((i) => { const p = players.find((x) => x.id === i.dataset.fw); if (p) p.fjWager = safeWager(i.value); }); fjWagerOpen = false; document.getElementById("fj-wager-view").classList.add("hidden"); document.getElementById("fj-clue-view").classList.remove("hidden"); document.getElementById("fj-text").textContent = FJ.clue; document.getElementById("fj-ans").textContent = FJ.answer; document.getElementById("fj-ans-box").classList.add("hidden"); document.getElementById("fj-score-grid").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)}</div><div style="font-size:0.85rem; color:var(--gold);">Wager: ${money(p.fjWager || 0)}</div><div style="display:flex; gap:6px; justify-content:center; margin-top:6px;"><button class="btn btn-green btn-sm" data-fg="1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✓ Right</button><button class="btn btn-crimson btn-sm" data-fg="-1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✗ Wrong</button></div></div>`).join(""); document.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => { const p = players.find((x) => x.id === b.dataset.pid); if (fjActive && !fjWagerOpen && p && !fjScored.has(p.id)) { fjScored.add(p.id); document.querySelectorAll("[data-fg]").forEach((button) => { if (button.dataset.pid === p.id) button.disabled = true; }); p.score += Number(b.dataset.fg) * safeWager(p.fjWager); SF.Sound[Number(b.dataset.fg) > 0 ? "correct" : "wrong"](); save(); renderScores(); broadcast(); } })); });
       document.getElementById("btn-fj-timer").addEventListener("click", () => { clearInterval(fjTimerId); let t = 30; document.getElementById("fj-timer").textContent = t; fjTimerId = setInterval(() => { t -= 1; document.getElementById("fj-timer").textContent = Math.max(0, t); if (t <= 10 && t > 0) SF.Sound.tick(); if (t <= 0) { clearInterval(fjTimerId); SF.Sound.buzz(); } }, 1000); });
       document.getElementById("btn-fj-ans").addEventListener("click", () => { document.getElementById("fj-ans-box").classList.remove("hidden"); SF.Sound.chime(); });
       document.getElementById("btn-fj-podium").addEventListener("click", () => { clearInterval(fjTimerId); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.remove("hidden"); document.getElementById("trophy-svg").innerHTML = trophySvg(); const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3); const order = []; if (top[1]) order.push({ p: top[1], cls: "second", m: "🥈 2nd" }); if (top[0]) order.push({ p: top[0], cls: "first", m: "🥇 Champion!" }); if (top[2]) order.push({ p: top[2], cls: "third", m: "🥉 3rd" }); document.getElementById("podium").innerHTML = order.map((o) => `<div class="podium-slot ${o.cls}"><div style="font-weight:800; color:var(--gold-bright);">${o.m}</div><div style="font-size:3rem;">${o.p.avatar}</div><div style="font-family:var(--font-display); font-weight:900;">${SF.escapeHtml(o.p.name)}</div><div style="font-family:var(--font-display); font-size:1.5rem; font-weight:900; color:var(--gold-bright);">${money(o.p.score)}</div></div>`).join(""); SF.Sound.win(); SF.launchConfetti(220, true); });
