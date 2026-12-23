@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .draw-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
     .draw-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: stretch; flex: 1; min-height: 0; }
@@ -264,6 +264,14 @@
       if (!players.length) { s.innerHTML = ""; return; }
       s.innerHTML = players.map((p) => `<div style="display:flex; justify-content:space-between; font-weight:700; margin:3px 0;"><span>${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span><span style="color:var(--gold-bright);">${p.score || 0} pts</span></div>`).join("");
     }
+    function endRoundBroadcast(msgText, revealedWord) {
+      clearInterval(timerId);
+      timerId = null;
+      roundActive = false;
+      if (revealedWord) document.getElementById("word-hint").textContent = revealedWord.toUpperCase();
+      currentWord = "";
+      if (host) host.broadcast({ type: "ROUND_END", msg: msgText, word: revealedWord || "" });
+    }
     function startTimer() {
       clearInterval(timerId); timer = 60;
       document.getElementById("draw-timer").textContent = "60s";
@@ -276,9 +284,9 @@
           if (host) host.broadcast({ type: "HINT", hint: h });
         }
         if (timer <= 0) {
-          clearInterval(timerId); roundActive = false;
-          document.getElementById("word-hint").textContent = currentWord.toUpperCase();
-          SF.Sound.drawEnd(); SF.toast(`Time's up! Word was ${currentWord}`);
+          const wordWas = currentWord;
+          endRoundBroadcast(`⏰ Time's up! Word was "${wordWas}"`, wordWas);
+          SF.Sound.drawEnd(); SF.toast(`Time's up! Word was ${wordWas}`);
         }
       }, 1000);
     }
@@ -292,18 +300,19 @@
         const cleanRoom = roomParam.trim().toUpperCase();
         document.getElementById("p-room").value = cleanRoom;
         const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
-        let myAv = (autoProf && autoProf.avatar) || "🎅", myColor = COLORS[0], strokes = [], isDrawer = false;
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myColor = COLORS[0], strokes = [], isDrawer = false, wordPicked = false;
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const pc = document.getElementById("phone-canvas");
         setupHiDpiCanvas(pc, 420, 320);
         clearCanvas(pc);
         const updateStrokeControls = () => {
-          document.getElementById("btn-p-undo").disabled = !isDrawer || !strokes.length;
-          document.getElementById("btn-p-clear").disabled = !isDrawer || !strokes.length;
+          const activeDraw = isDrawer && wordPicked;
+          document.getElementById("btn-p-undo").disabled = !activeDraw || !strokes.length;
+          document.getElementById("btn-p-clear").disabled = !activeDraw || !strokes.length;
         };
         const showJoin = (message) => {
-          isDrawer = false; updateStrokeControls();
+          isDrawer = false; wordPicked = false; updateStrokeControls();
           document.getElementById("p-status").textContent = message;
           document.getElementById("p-wait").classList.add("hidden");
           document.getElementById("p-draw").classList.add("hidden");
@@ -327,19 +336,21 @@
           onMessage: (m) => {
             if (!m) return;
             if (m.type === "ROLE_DRAW") {
-              isDrawer = true;
+              isDrawer = true; wordPicked = false;
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-guess").classList.add("hidden"); document.getElementById("p-draw").classList.remove("hidden");
               clearCanvas(pc); strokes = []; updateStrokeControls();
               const wc = document.getElementById("p-word-choices");
-              wc.innerHTML = `<div style="font-size:0.85rem; color:var(--cream-muted); margin-bottom:6px;">Pick your secret word:</div>` +
+              wc.innerHTML = `<div style="font-size:0.85rem; color:var(--cream-muted); margin-bottom:6px;">Pick your secret word to unlock drawing:</div>` +
                 m.choices.map((w) => `<button class="btn btn-gold btn-sm" style="margin:3px;" type="button" data-pick-word="${SF.escapeHtml(w)}">${SF.escapeHtml(w)}</button>`).join("");
               wc.querySelectorAll("[data-pick-word]").forEach((b) => b.addEventListener("click", () => {
+                wordPicked = true;
+                updateStrokeControls();
                 wc.innerHTML = `<div style="font-weight:900; color:var(--gold-bright); font-size:1.25rem;">Draw: ${SF.escapeHtml(b.dataset.pickWord)}</div>`;
                 client.send({ type: "WORD_PICK", word: b.dataset.pickWord });
               }));
             }
             if (m.type === "ROLE_GUESS") {
-              isDrawer = false;
+              isDrawer = false; wordPicked = false;
               updateStrokeControls();
               document.getElementById("p-wait").classList.add("hidden"); document.getElementById("p-draw").classList.add("hidden"); document.getElementById("p-guess").classList.remove("hidden");
               document.getElementById("p-guess-hint").textContent = m.hint;
@@ -350,8 +361,8 @@
               }
             }
             if (m.type === "HINT") document.getElementById("p-guess-hint").textContent = m.hint;
-            if (m.type === "ROUND_CANCELLED") {
-              isDrawer = false;
+            if (m.type === "ROUND_CANCELLED" || m.type === "ROUND_END") {
+              isDrawer = false; wordPicked = false;
               updateStrokeControls();
               document.getElementById("p-draw").classList.add("hidden");
               document.getElementById("p-guess").classList.add("hidden");
@@ -360,9 +371,9 @@
             }
           }
         });
-        attachLocalDrawing(pc, (seg) => { strokes.push(seg); updateStrokeControls(); client.send({ type: "STROKE", seg }); }, () => myColor, () => isDrawer);
-        document.getElementById("btn-p-clear").addEventListener("click", () => { if (!isDrawer || !strokes.length) return; clearCanvas(pc); strokes = []; updateStrokeControls(); client.send({ type: "CLEAR" }); });
-        document.getElementById("btn-p-undo").addEventListener("click", () => { if (!isDrawer || !strokes.length) return;
+        attachLocalDrawing(pc, (seg) => { strokes.push(seg); updateStrokeControls(); client.send({ type: "STROKE", seg }); }, () => myColor, () => isDrawer && wordPicked);
+        document.getElementById("btn-p-clear").addEventListener("click", () => { if (!isDrawer || !wordPicked || !strokes.length) return; clearCanvas(pc); strokes = []; updateStrokeControls(); client.send({ type: "CLEAR" }); });
+        document.getElementById("btn-p-undo").addEventListener("click", () => { if (!isDrawer || !wordPicked || !strokes.length) return;
           for (let i = 0; i < 8 && strokes.length; i++) strokes.pop();
           clearCanvas(pc); const ctx = pc.getContext("2d"); const sz = logicalSize(pc); strokes.forEach((s) => drawSegment(ctx, sz.w, sz.h, s));
           updateStrokeControls();
@@ -393,6 +404,26 @@
       clearCanvas(tvCanvas);
       attachLocalDrawing(tvCanvas, null, () => "#1a1a1a", () => roundActive && !currentDrawerId);
 
+      // Persist player scores across disconnects/reconnects by clientId or normalized name
+      const savedScores = new Map();
+      function scoreKey(p) {
+        return (p && p.clientId) ? p.clientId : String((p && p.name) || "").trim().toLowerCase();
+      }
+      function syncScoreBoard(list) {
+        const merged = new Map();
+        savedScores.forEach((entry, key) => merged.set(key, { ...entry }));
+        list.forEach((p) => {
+          const k = scoreKey(p);
+          const prev = savedScores.get(k);
+          if (prev && (prev.score || 0) > (p.score || 0)) p.score = prev.score;
+          const rec = { id: p.id, clientId: p.clientId, name: p.name, avatar: p.avatar, score: p.score || 0 };
+          savedScores.set(k, rec);
+          merged.set(k, rec);
+        });
+        const rows = Array.from(merged.values()).sort((a, b) => (b.score || 0) - (a.score || 0));
+        renderScores(rows);
+      }
+
       if (window.SF && SF.Roster) {
         renderScores(SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: e.nightScore || 0 })));
       }
@@ -406,7 +437,7 @@
         onPlayers(list) {
           document.getElementById("player-count").textContent = list.length;
           document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
-          renderScores(list);
+          syncScoreBoard(list);
           if ((currentDrawerId && !list.some((p) => p.id === currentDrawerId)) ||
               (nextDrawerId && !list.some((p) => p.id === nextDrawerId))) {
             const departed = nextDrawerId || currentDrawerId;
@@ -420,6 +451,7 @@
           previousPlayers = list.slice();
           if (currentDrawerId && !list.some((p) => p.id === currentDrawerId)) {
             clearInterval(timerId);
+            timerId = null;
             roundActive = false;
             currentWord = "";
             const oldName = currentDrawerName || "Drawer";
@@ -435,27 +467,39 @@
         },
         onMessage(id, msg, player) {
           if (!msg) return;
-          if (msg.type === "WORD_PICK" && id === currentDrawerId) {
-            currentWord = msg.word; roundActive = true;
+          if (msg.type === "JOIN" && player) {
+            if (SF.Roster) SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+            syncScoreBoard(host.getPlayers());
+            if (roundActive && currentWord && id !== currentDrawerId) {
+              host.send(id, { type: "ROLE_GUESS", hint: document.getElementById("word-hint").textContent, turnPhase: "drawing", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
+            } else if (currentDrawerId && !currentWord && id !== currentDrawerId) {
+              host.send(id, { type: "ROLE_GUESS", hint: "Drawer is picking...", turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
+            }
+            return;
+          }
+          if (msg.type === "WORD_PICK" && id === currentDrawerId && !currentWord && msg.word) {
+            currentWord = String(msg.word); roundActive = true;
             document.getElementById("word-hint").textContent = maskedWord(currentWord, 0);
             host.broadcast({ type: "HINT", hint: maskedWord(currentWord, 0), turnPhase: "drawing", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
             startTimer();
           }
-          if (msg.type === "STROKE" && msg.seg && id === currentDrawerId) { const sz = logicalSize(tvCanvas); drawSegment(tvCtx, sz.w, sz.h, msg.seg); }
-          if (msg.type === "CLEAR" && id === currentDrawerId) clearCanvas(tvCanvas);
-          if (msg.type === "SYNC_STROKES" && Array.isArray(msg.strokes) && id === currentDrawerId) {
+          if (msg.type === "STROKE" && msg.seg && roundActive && currentWord && id === currentDrawerId) { const sz = logicalSize(tvCanvas); drawSegment(tvCtx, sz.w, sz.h, msg.seg); }
+          if (msg.type === "CLEAR" && roundActive && currentWord && id === currentDrawerId) clearCanvas(tvCanvas);
+          if (msg.type === "SYNC_STROKES" && Array.isArray(msg.strokes) && roundActive && currentWord && id === currentDrawerId) {
             clearCanvas(tvCanvas); const sz = logicalSize(tvCanvas); msg.strokes.forEach((s) => drawSegment(tvCtx, sz.w, sz.h, s));
           }
           if (msg.type === "GUESS" && player && id !== currentDrawerId) {
             const g = String(msg.text || "").trim();
+            if (!g) return;
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player) : { displayLabel: player.name, avatar: player.avatar };
             if (roundActive && currentWord && g.toLowerCase() === currentWord.toLowerCase()) {
-              roundActive = false; clearInterval(timerId);
+              const wordWas = currentWord;
               player.score = (player.score || 0) + 100;
-              document.getElementById("word-hint").textContent = currentWord.toUpperCase();
-              addFeed(`🎉 ${tgt.avatar || player.avatar} ${tgt.displayLabel} guessed "${currentWord}"! (+100)`, true);
-              SF.Sound.drawGuess(); SF.launchConfetti(180); renderScores(host.getPlayers());
-            } else {
+              savedScores.set(scoreKey(player), { id: player.id, clientId: player.clientId, name: player.name, avatar: player.avatar, score: player.score });
+              addFeed(`🎉 ${tgt.avatar || player.avatar} ${tgt.displayLabel} guessed "${wordWas}"! (+100)`, true);
+              endRoundBroadcast(`🎉 ${tgt.displayLabel} guessed "${wordWas}"!`, wordWas);
+              SF.Sound.drawGuess(); SF.launchConfetti(180); syncScoreBoard(host.getPlayers());
+            } else if (roundActive) {
               addFeed(`${tgt.avatar || player.avatar} ${tgt.displayLabel}: ${g}`);
             }
           }
@@ -471,7 +515,7 @@
       document.getElementById("btn-start-round").addEventListener("click", () => {
         const list = host.getPlayers();
         if (!list.length) return SF.toast("No phones connected — try Couch Draw Mode!");
-        clearInterval(timerId); roundActive = false; currentWord = "";
+        clearInterval(timerId); timerId = null; roundActive = false; currentWord = "";
         document.getElementById("couch-word-modal").classList.add("hidden");
         document.getElementById("draw-timer").textContent = "60s";
         clearCanvas(tvCanvas); document.getElementById("guess-feed").innerHTML = "";
@@ -490,29 +534,41 @@
         currentDrawerId = drawer.id;
         currentDrawerName = drawer.name;
         document.getElementById("round-status").textContent = `🎨 Drawer: ${drawer.avatar} ${drawer.name}`;
-        const picks = [WORDS[Math.floor(Math.random() * WORDS.length)], WORDS[Math.floor(Math.random() * WORDS.length)], WORDS[Math.floor(Math.random() * WORDS.length)]];
+        // Pick 3 distinct words
+        const pool = WORDS.slice();
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        const picks = pool.slice(0, 3);
         host.broadcast({ type: "ROLE_GUESS", hint: "Drawer is picking...", turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
-        host.send(drawer.id, { type: "ROLE_DRAW", choices: Array.from(new Set(picks)), turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
+        host.send(drawer.id, { type: "ROLE_DRAW", choices: picks, turnPhase: "picking", activeTurnPlayerId: currentDrawerId, activeTurnPlayerName: currentDrawerName });
         SF.Sound.chime();
       });
+      function closeCouchWordModal() {
+        SF.closeModal(document.getElementById("couch-word-modal"));
+        if (currentWord && !currentDrawerId && !roundActive) {
+          roundActive = true;
+          host.broadcast({ type: "ROLE_GUESS", hint: maskedWord(currentWord, 0), turnPhase: "drawing", activeTurnPlayerName: currentDrawerName });
+          startTimer();
+        }
+      }
+      SF.registerModalClose("couch-word-modal", closeCouchWordModal);
       document.getElementById("btn-couch-mode").addEventListener("click", () => {
-        clearInterval(timerId);
+        clearInterval(timerId); timerId = null;
         currentDrawerId = null; currentDrawerName = "TV Couch Drawer";
         clearCanvas(tvCanvas);
         document.getElementById("guess-feed").innerHTML = "";
         document.getElementById("draw-timer").textContent = "60s";
-        currentWord = WORDS[Math.floor(Math.random() * WORDS.length)]; roundActive = true;
+        currentWord = WORDS[Math.floor(Math.random() * WORDS.length)]; roundActive = false;
         document.getElementById("round-status").textContent = "Couch Draw Mode — Sketch on TV/Screen!";
         document.getElementById("word-hint").textContent = maskedWord(currentWord, 0);
-        host.broadcast({ type: "ROLE_GUESS", hint: maskedWord(currentWord, 0), activeTurnPlayerName: currentDrawerName });
         document.getElementById("couch-word-text").textContent = currentWord.toUpperCase();
         document.getElementById("couch-word-modal").classList.remove("hidden");
+        setTimeout(() => SF.setFocus(document.getElementById("btn-close-couch-word")), 40);
       });
-      document.getElementById("btn-close-couch-word").addEventListener("click", () => { SF.closeModal(document.getElementById("couch-word-modal")); if (roundActive && !currentDrawerId) startTimer(); });
+      document.getElementById("btn-close-couch-word").addEventListener("click", closeCouchWordModal);
       document.getElementById("btn-reveal-word").addEventListener("click", () => {
         if (!currentWord) return;
-        clearInterval(timerId); roundActive = false;
-        document.getElementById("word-hint").textContent = currentWord.toUpperCase();
+        const wordWas = currentWord;
+        endRoundBroadcast(`Word revealed: "${wordWas}"`, wordWas);
         SF.Sound.chime();
       });
       SF.createSettingsDrawer({

@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .hub-main {
       flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
@@ -422,6 +422,14 @@
         const client = SFRoom.createClient("hub", {
           onConnecting: () => { document.getElementById("p-status").style.color = "var(--accent-bright)"; document.getElementById("p-status").textContent = "Connecting to TV Hub..."; },
           onError: (err) => { document.getElementById("p-status").style.color = "#ff9ea8"; document.getElementById("p-status").textContent = err; },
+          onClose: () => {
+            const launchVis = !document.getElementById("p-launch-banner").classList.contains("hidden");
+            if (launchVis) return;
+            document.getElementById("p-waiting").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+            document.getElementById("p-status").style.color = "#ff9ea8";
+            document.getElementById("p-status").textContent = "Disconnected from TV Hub — tap Join to reconnect.";
+          },
           onOpen: () => {
             const nm = document.getElementById("p-name").value.trim();
             savePhoneProfile(nm);
@@ -435,8 +443,13 @@
             if (!m) return;
             if (m.type === "ROSTER_STATE") {
               lastRoster = m;
-              if (m.yourTeamId) selectedTeamId = m.yourTeamId;
-              else if (!selectedTeamId && m.mode === "teams" && m.entries && m.entries.length) selectedTeamId = m.entries[0].id;
+              if (m.mode === "teams") {
+                const validIds = new Set((m.entries || []).map((e) => e.id));
+                if (m.yourTeamId && validIds.has(m.yourTeamId)) selectedTeamId = m.yourTeamId;
+                else if ((!selectedTeamId || !validIds.has(selectedTeamId)) && m.entries && m.entries.length) selectedTeamId = m.entries[0].id;
+              } else {
+                selectedTeamId = null;
+              }
               savePhoneProfile(document.getElementById("p-name").value.trim());
               renderTeamButtons("p-team-pills", "p-team-picker-wrap", lastRoster, (tid) => {
                 client.send({ type: "SET_TEAM", teamId: tid });
@@ -462,6 +475,7 @@
           client.connect(cleanRoom, nm, myAv, { teamId: selectedTeamId });
         });
         document.getElementById("btn-p-edit").addEventListener("click", () => {
+          client.disconnect();
           document.getElementById("p-waiting").classList.add("hidden");
           document.getElementById("p-join").classList.remove("hidden");
         });
@@ -502,6 +516,17 @@
         const r = SF.Roster.load();
         return { type: "ROSTER_STATE", mode: r.mode, entries: r.entries, yourTeamId: extraTeamId || null };
       }
+      function broadcastRosterState() {
+        const r = SF.Roster.load();
+        liveConnected.forEach((p) => {
+          const pp = (r.phonePlayers || []).find((x) =>
+            (p.clientId && x.clientId && x.clientId === p.clientId) ||
+            x.id === p.id ||
+            x.name.toLowerCase() === String(p.name || "").toLowerCase()
+          );
+          host.send(p.id, buildRosterPayload(r.mode === "teams" && pp ? pp.teamId : null));
+        });
+      }
 
       const host = SFRoom.createHost("hub", {
         onStatus(status, msg, code) {
@@ -523,18 +548,17 @@
         onMessage(id, msg, player) {
           if (!msg) return;
           if (msg.type === "JOIN" && player) {
-            const updated = SF.Roster.syncPhonePlayer({ id, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
-            const pp = (updated.phonePlayers || []).find((x) => x.id === id || x.name.toLowerCase() === player.name.toLowerCase());
+            const updated = SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+            const pp = (updated.phonePlayers || []).find((x) => (player.clientId && x.clientId === player.clientId) || x.id === id || x.name.toLowerCase() === player.name.toLowerCase());
             const team = updated.mode === "teams" ? updated.entries.find((e) => pp && e.id === pp.teamId) : null;
-            host.send(id, buildRosterPayload(pp ? pp.teamId : null));
-            host.broadcast(buildRosterPayload());
+            broadcastRosterState();
             renderHubRoster();
             renderLobbyChips();
             SF.toast(team ? `${player.name} joined ${team.name}!` : `${player.name} joined Game Night!`);
           }
           if (msg.type === "SET_TEAM" && msg.teamId) {
-            SF.Roster.assignPlayerToTeam(id, msg.teamId);
-            host.broadcast(buildRosterPayload());
+            SF.Roster.assignPlayerToTeam((player && player.clientId) || id, msg.teamId);
+            broadcastRosterState();
             renderHubRoster();
             renderLobbyChips();
           }
@@ -552,7 +576,7 @@
           return;
         }
         chips.innerHTML = liveConnected.map((p) => {
-          const pp = (r.phonePlayers || []).find((x) => x.id === p.id || x.name.toLowerCase() === p.name.toLowerCase());
+          const pp = (r.phonePlayers || []).find((x) => (p.clientId && x.clientId === p.clientId) || x.id === p.id || x.name.toLowerCase() === p.name.toLowerCase());
           const t = r.mode === "teams" && pp ? r.entries.find((e) => e.id === pp.teamId) : null;
           return `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}${t ? ` · ${SF.escapeHtml(t.name)}` : ""}</span>`;
         }).join("");
@@ -578,12 +602,16 @@
         renderLobbyChips();
       });
 
-      // Notify connected phones when host launches any game card
+      // Notify connected phones before navigating when host launches any game card
       document.querySelectorAll(".game-card").forEach((card) => {
-        card.addEventListener("click", () => {
+        card.addEventListener("click", (e) => {
           const href = card.getAttribute("href");
           if (href && GAME_NAMES[href]) {
             host.broadcast({ type: "NAVIGATE", game: href, room: host.getCode() });
+            if (liveConnected.length && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+              e.preventDefault();
+              setTimeout(() => { window.location.href = href; }, 160);
+            }
           }
         });
       });
@@ -592,7 +620,7 @@
       function isPlayerLive(pp) {
         if (!pp) return false;
         const nameKey = String(pp.name || "").trim().toLowerCase();
-        return liveConnected.some((lp) => lp.id === pp.id || (nameKey && String(lp.name || "").trim().toLowerCase() === nameKey));
+        return liveConnected.some((lp) => (pp.clientId && lp.clientId === pp.clientId) || lp.id === pp.id || (nameKey && String(lp.name || "").trim().toLowerCase() === nameKey));
       }
       function renderHubRoster() {
         const r = SF.Roster.load();
@@ -630,13 +658,13 @@
         list.querySelectorAll("[data-av-id]").forEach((b) => b.addEventListener("click", () => {
           const cur = r.entries.find((x) => x.id === b.dataset.avId);
           const next = avatarChoices[(avatarChoices.indexOf(cur.avatar) + 1) % avatarChoices.length];
-          SF.Roster.setAvatar(b.dataset.avId, next); host.broadcast(buildRosterPayload()); renderHubRoster();
+          SF.Roster.setAvatar(b.dataset.avId, next); broadcastRosterState(); renderHubRoster();
         }));
         list.querySelectorAll("[data-rn-id]").forEach((inp) => inp.addEventListener("change", () => {
-          SF.Roster.rename(inp.dataset.rnId, inp.value); host.broadcast(buildRosterPayload()); renderHubRoster();
+          SF.Roster.rename(inp.dataset.rnId, inp.value); broadcastRosterState(); renderHubRoster();
         }));
         list.querySelectorAll("[data-rm-id]").forEach((b) => b.addEventListener("click", () => {
-          SF.Roster.remove(b.dataset.rmId); host.broadcast(buildRosterPayload()); renderHubRoster();
+          SF.Roster.remove(b.dataset.rmId); broadcastRosterState(); renderHubRoster();
         }));
 
         const assignedWrap = document.getElementById("assigned-players-wrap");
@@ -649,23 +677,24 @@
             const statusTag = live
               ? `<span style="font-size:0.74rem; color:var(--state-live); font-weight:800; margin-left:6px;">● Live</span>`
               : `<span style="font-size:0.74rem; color:var(--text-muted); opacity:0.75; margin-left:6px;">○ Offline</span>`;
+            const pidKey = pp.clientId || pp.id;
             return `<div class="assigned-row">
               <span style="font-weight:700; font-size:0.9rem; ${live ? "" : "opacity:0.7;"}">${SF.escapeHtml(pp.avatar || "🎅")} ${SF.escapeHtml(pp.name)}${statusTag}</span>
-              <select class="assigned-select" data-assign-pid="${SF.escapeHtml(pp.id)}">
+              <select class="assigned-select" data-assign-pid="${SF.escapeHtml(pidKey)}">
                 ${r.entries.map((t) => `<option value="${SF.escapeHtml(t.id)}" ${pp.teamId === t.id ? "selected" : ""}>${SF.escapeHtml(t.avatar)} ${SF.escapeHtml(t.name)}</option>`).join("")}
               </select>
-              <button class="btn btn-outline btn-sm" type="button" data-rm-pp="${SF.escapeHtml(pp.id)}" aria-label="Remove player">✕</button>
+              <button class="btn btn-outline btn-sm" type="button" data-rm-pp="${SF.escapeHtml(pidKey)}" aria-label="Remove player">✕</button>
             </div>`;
           }).join("");
           assignedList.querySelectorAll("[data-assign-pid]").forEach((sel) => sel.addEventListener("change", () => {
             SF.Roster.assignPlayerToTeam(sel.dataset.assignPid, sel.value);
-            host.broadcast(buildRosterPayload());
+            broadcastRosterState();
             renderHubRoster();
             renderLobbyChips();
           }));
           assignedList.querySelectorAll("[data-rm-pp]").forEach((btn) => btn.addEventListener("click", () => {
             SF.Roster.removePhonePlayer(btn.dataset.rmPp);
-            host.broadcast(buildRosterPayload());
+            broadcastRosterState();
             renderHubRoster();
             renderLobbyChips();
           }));
@@ -680,17 +709,17 @@
         setTimeout(() => SF.setFocus(document.getElementById("btn-roster-close")), 40);
       });
       document.getElementById("btn-roster-close").addEventListener("click", () => SF.closeModal(document.getElementById("hub-roster-modal")));
-      document.getElementById("btn-mode-teams").addEventListener("click", () => { SF.Roster.setMode("teams"); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); });
-      document.getElementById("btn-mode-players").addEventListener("click", () => { SF.Roster.setMode("players"); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); });
+      document.getElementById("btn-mode-teams").addEventListener("click", () => { SF.Roster.setMode("teams"); broadcastRosterState(); renderHubRoster(); renderLobbyChips(); });
+      document.getElementById("btn-mode-players").addEventListener("click", () => { SF.Roster.setMode("players"); broadcastRosterState(); renderHubRoster(); renderLobbyChips(); });
       document.getElementById("btn-roster-add").addEventListener("click", () => {
         const inp = document.getElementById("roster-new-name");
-        SF.Roster.add(inp.value); inp.value = ""; host.broadcast(buildRosterPayload()); renderHubRoster();
+        SF.Roster.add(inp.value); inp.value = ""; broadcastRosterState(); renderHubRoster();
       });
       document.getElementById("btn-roster-clear-players").addEventListener("click", () => {
-        SF.Roster.clearPhonePlayers(); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); SF.toast("Saved phone players cleared.");
+        SF.Roster.clearPhonePlayers(); broadcastRosterState(); renderHubRoster(); renderLobbyChips(); SF.toast("Saved phone players cleared.");
       });
       document.getElementById("btn-roster-reset-scores").addEventListener("click", () => {
-        SF.Roster.resetNightScores(); host.broadcast(buildRosterPayload()); renderHubRoster(); SF.toast("Game night scores reset.");
+        SF.Roster.resetNightScores(); broadcastRosterState(); renderHubRoster(); SF.toast("Game night scores reset.");
       });
       renderHubRoster();
       setTimeout(() => SF.setFocus(document.getElementById("card-jeopardy")), 100);

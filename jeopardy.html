@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .board-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
     .board-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; width: 100%; }
@@ -494,6 +494,7 @@
           bs, other,
           turnPhase,
           buzzOpensAt: (activeClue && isReadLocked()) ? activeClue.buzzOpensAt : 0,
+          readRemainingMs: (activeClue && isReadLocked()) ? Math.max(0, activeClue.buzzOpensAt - Date.now()) : 0,
           readTotalMs: (activeClue && isReadLocked()) ? (activeClue.readTotalMs || readSec * 1000) : 0,
           activeTurnTeamId, activeTurnTeamName,
           activeTurnPlayerId, activeTurnPlayerName,
@@ -540,7 +541,7 @@
       const cat = CATEGORIES[col], clue = cat.clues[row];
       const ctrl = getBoardController();
       const ddDefaultId = ctrl ? ctrl.id : (players[0] ? players[0].id : null);
-      activeClue = { cat: cat.title, clue, wager: clue.value, dd: !!clue.dailyDouble, ddWait: !!clue.dailyDouble, ddPid: ddDefaultId, buzzId: null, locked: [], rev: false, settled: false, buzzOpensAt: 0, readTotalMs: 0 };
+      activeClue = { cat: cat.title, clue, wager: clue.value, dd: !!clue.dailyDouble, ddWait: !!clue.dailyDouble, ddPid: ddDefaultId, buzzId: null, buzzPick: "", locked: [], rev: false, settled: false, buzzOpensAt: 0, readTotalMs: 0 };
       document.getElementById("clue-modal").classList.remove("hidden");
       if (clue.dailyDouble) {
         clearReadTimer();
@@ -562,11 +563,28 @@
       document.getElementById("c-text").textContent = ac.clue.q; document.getElementById("c-ans").textContent = ac.clue.a;
       document.getElementById("c-ans-box").classList.toggle("hidden", !ac.rev); updateTvReadBar();
       const mc = document.getElementById("c-mc");
-      if (mcOn && ac.clue.choices) { const L = ["A","B","C","D"]; mc.classList.remove("hidden"); mc.innerHTML = ac.clue.choices.map((c, i) => `<div class="mc-opt ${ac.rev && c === ac.clue.correctChoice ? "correct" : ""}"><span class="ltr">${L[i]}</span><span>${SF.escapeHtml(c)}</span></div>`).join(""); }
-      else mc.classList.add("hidden");
+      if (mcOn && ac.clue.choices) {
+        const L = ["A","B","C","D"];
+        mc.classList.remove("hidden");
+        mc.innerHTML = ac.clue.choices.map((c, i) => {
+          const isCorrect = ac.rev && c === ac.clue.correctChoice;
+          const isPicked = !!ac.buzzPick && c === ac.buzzPick;
+          const pickStyle = isPicked && !isCorrect ? ' style="border-color:var(--accent-bright); background:rgba(217,178,95,0.16);"' : "";
+          const tag = isPicked ? ` <span style="margin-left:auto; font-size:0.78rem; font-weight:800; color:var(--accent-bright);">Picked</span>` : "";
+          return `<div class="mc-opt ${isCorrect ? "correct" : ""}"${pickStyle}><span class="ltr">${L[i]}</span><span>${SF.escapeHtml(c)}</span>${tag}</div>`;
+        }).join("");
+      } else {
+        mc.classList.add("hidden");
+      }
       const bp = players.find((x) => x.id === ac.buzzId);
       const bb = document.getElementById("c-buzz");
-      if (bp) { bb.classList.remove("hidden"); bb.textContent = `🔔 ${ac.buzzAvatar || bp.avatar} ${ac.buzzLabel || bp.name} buzzed first!`; } else bb.classList.add("hidden");
+      if (bp) {
+        bb.classList.remove("hidden");
+        const pickSuffix = ac.buzzPick ? ` — Picked: "${ac.buzzPick}"` : "";
+        bb.textContent = `🔔 ${ac.buzzAvatar || bp.avatar} ${ac.buzzLabel || bp.name} buzzed first!${pickSuffix}`;
+      } else {
+        bb.classList.add("hidden");
+      }
       const showRuling = !ac.settled && (!!bp || ac.dd);
       document.getElementById("btn-c-right").classList.toggle("hidden", !showRuling);
       document.getElementById("btn-c-wrong").classList.toggle("hidden", !showRuling);
@@ -576,7 +594,7 @@
         const s = Number(b.dataset.aw); p.score += s * ac.wager;
         clearReadTimer(); ac.buzzOpensAt = 0;
         if (s > 0) { setBoardController(p); SF.Sound.correct(); ac.rev = true; ac.settled = true; if (ac.wager >= 400 || ac.dd) SF.launchConfetti(80); }
-        else { SF.Sound.wrong(); ac.locked.push(p.id); if (ac.dd) { ac.settled = true; ac.rev = true; } if (ac.buzzId === p.id) { if (ac.buzzRawId) ac.locked.push(ac.buzzRawId); ac.buzzId = null; ac.buzzRawId = null; ac.buzzLabel = ""; } }
+        else { SF.Sound.wrong(); ac.locked.push(p.id); if (ac.dd) { ac.settled = true; ac.rev = true; } if (ac.buzzId === p.id) { if (ac.buzzRawId) ac.locked.push(ac.buzzRawId); ac.buzzId = null; ac.buzzRawId = null; ac.buzzLabel = ""; ac.buzzPick = ""; } }
         save(); renderScores(); renderClue(); broadcast();
       }));
     }
@@ -618,7 +636,14 @@
         const client = SFRoom.createClient("jeopardy", {
           onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-msg").textContent = `Connecting to ${c}...`; },
           onError: (e) => {
+            stopPhoneReadTimer();
             document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
+          onClose: () => {
+            stopPhoneReadTimer();
+            document.getElementById("p-status").textContent = "Disconnected from TV — tap Join Game to reconnect.";
             document.getElementById("p-play").classList.add("hidden");
             document.getElementById("p-join").classList.remove("hidden");
           },
@@ -640,8 +665,9 @@
             const isReading = m.bs === "READING" || m.turnPhase === "reading";
             const isDDWaitOther = (m.turnPhase === "daily_double" || m.turnPhase === "daily_double_wager") && !isDDYou;
             const readWrap = document.getElementById("p-read-wrap");
-            if (isReading && m.buzzOpensAt) {
-              startPhoneReadTimer(m.buzzOpensAt, m.readTotalMs || 4000);
+            const localOpensAt = m.readRemainingMs > 0 ? (Date.now() + m.readRemainingMs) : m.buzzOpensAt;
+            if (isReading && localOpensAt) {
+              startPhoneReadTimer(localOpensAt, m.readTotalMs || 4000);
             } else {
               stopPhoneReadTimer();
               if (readWrap) readWrap.classList.add("hidden");
@@ -713,14 +739,70 @@
         document.getElementById("btn-p-fj-send").addEventListener("click", () => { client.send({ type: "FJ", wager: safeWager(document.getElementById("p-fj-wager").value), ans: document.getElementById("p-fj-ans").value.trim() }); SF.toast("Final answer sent!"); });
         return;
       }
+      let fjRevealed = false;
+      function renderFjScoreGrid() {
+        const grid = document.getElementById("fj-score-grid");
+        if (!grid) return;
+        grid.innerHTML = players.map((p) => {
+          const hasAns = !!(p.fjAns && p.fjAns.trim());
+          const ansBlock = fjRevealed
+            ? `<div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:rgba(0,0,0,0.28); font-size:0.86rem; color:var(--text-primary);">${hasAns ? `“${SF.escapeHtml(p.fjAns)}”` : `<span style="color:var(--text-muted); font-style:italic;">No phone answer submitted</span>`}</div>`
+            : (hasAns ? `<div style="margin-top:4px; font-size:0.78rem; color:var(--state-live); font-weight:700;">✓ Phone answer locked in</div>` : "");
+          return `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)}</div><div style="font-size:0.85rem; color:var(--gold);">Wager: ${money(p.fjWager || 0)}</div>${ansBlock}<div style="display:flex; gap:6px; justify-content:center; margin-top:8px;"><button class="btn btn-green btn-sm" data-fg="1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✓ Right</button><button class="btn btn-crimson btn-sm" data-fg="-1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✗ Wrong</button></div></div>`;
+        }).join("");
+        grid.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => {
+          const p = players.find((x) => x.id === b.dataset.pid);
+          if (fjActive && !fjWagerOpen && p && !fjScored.has(p.id)) {
+            fjScored.add(p.id);
+            document.querySelectorAll("[data-fg]").forEach((button) => { if (button.dataset.pid === p.id) button.disabled = true; });
+            p.score += Number(b.dataset.fg) * safeWager(p.fjWager);
+            SF.Sound[Number(b.dataset.fg) > 0 ? "correct" : "wrong"]();
+            save(); renderScores(); broadcast();
+          }
+        }));
+      }
+      function closeClueModal() {
+        clearReadTimer();
+        SF.closeModal(document.getElementById("clue-modal"));
+        activeClue = null;
+        renderScores();
+        broadcast();
+      }
+      function closeFjModal() {
+        fjActive = false;
+        fjWagerOpen = false;
+        fjRevealed = false;
+        clearInterval(fjTimerId);
+        fjTimerId = null;
+        SF.closeModal(document.getElementById("fj-modal"));
+        broadcast();
+      }
+      SF.registerModalClose("clue-modal", closeClueModal);
+      SF.registerModalClose("fj-modal", closeFjModal);
+
       load(); renderBoard(); renderScores();
       host = SFRoom.createHost("jeopardy", {
         onStatus(s, msg, code) { document.getElementById("room-code").textContent = code; document.getElementById("lobby-code").textContent = code; document.getElementById("lobby-status").textContent = msg; document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : ""); },
         onPlayers(list) {
           const isTeams = SF.Roster && SF.Roster.load().mode === "teams";
           if (!isTeams) {
-            list.forEach((lp) => { if (!players.some((p) => p.id === lp.id)) players.push({ ...lp, isPhone: true, score: 0, fjWager: 0, fjAns: "" }); });
-            players = players.filter((p) => !p.isPhone || list.some((lp) => lp.id === p.id));
+            list.forEach((lp) => {
+              const nameKey = String(lp.name || "").trim().toLowerCase();
+              const existing = players.find((p) =>
+                (lp.clientId && p.clientId && p.clientId === lp.clientId) ||
+                p.id === lp.id ||
+                (nameKey && String(p.name || "").trim().toLowerCase() === nameKey)
+              );
+              if (existing) {
+                existing.peerId = lp.id;
+                if (lp.clientId) existing.clientId = lp.clientId;
+                existing.name = lp.name;
+                existing.avatar = lp.avatar || existing.avatar;
+                existing.isPhone = true;
+              } else {
+                players.push({ id: lp.clientId || lp.id, peerId: lp.id, clientId: lp.clientId || null, name: lp.name, avatar: lp.avatar || "🎅", isPhone: true, score: 0, fjWager: 0, fjAns: "" });
+              }
+            });
           }
           document.getElementById("player-count").textContent = list.length;
           document.getElementById("lobby-chips").innerHTML = list.map((p) => {
@@ -730,21 +812,35 @@
           renderScores(); broadcast();
         },
         onMessage(id, msg, player) {
+          if (msg && msg.type === "JOIN" && player && SF.Roster) {
+            SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+            broadcast();
+            return;
+          }
           if (msg && msg.type === "BUZZ" && activeClue && !fjActive && !activeClue.rev && !activeClue.settled && !activeClue.dd && !activeClue.ddWait && !isReadLocked() && !activeClue.buzzId && !activeClue.locked.includes(id)) {
-            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : { entry: players.find((x) => x.id === id), displayLabel: (player && player.name) || "Player", avatar: (player && player.avatar) || "🔔" };
-            const targetEntry = (tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id) || players[0];
+            const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : { entry: players.find((x) => x.id === id || x.peerId === id), displayLabel: (player && player.name) || "Player", avatar: (player && player.avatar) || "🔔" };
+            const targetEntry = (tgt.entry && players.find((x) => x.id === tgt.entry.id || (tgt.entry.clientId && x.clientId === tgt.entry.clientId))) || players.find((x) => x.id === id || x.peerId === id) || players[0];
             if (targetEntry && !activeClue.locked.includes(targetEntry.id)) {
               activeClue.buzzId = targetEntry.id;
               activeClue.buzzRawId = id;
               activeClue.buzzLabel = tgt.displayLabel;
               activeClue.buzzAvatar = tgt.avatar || targetEntry.avatar;
+              activeClue.buzzPick = typeof msg.pick === "string" ? msg.pick.trim() : "";
               clearReadTimer(); activeClue.buzzOpensAt = 0; SF.Sound.buzz(); renderClue(); renderScores(); broadcast();
             }
           }
           if (msg && msg.type === "FJ" && fjActive) {
             const tgt = SF.Roster ? SF.Roster.resolveBuzzerTarget(player || id) : null;
-            const p = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id)) || players.find((x) => x.id === id);
-            if (p) { if (fjWagerOpen) { p.fjWager = safeWager(msg.wager); const input = Array.from(document.querySelectorAll("[data-fw]")).find((i) => i.dataset.fw === p.id); if (input) input.value = p.fjWager; } p.fjAns = typeof msg.ans === "string" ? msg.ans : ""; }
+            const p = (tgt && tgt.entry && players.find((x) => x.id === tgt.entry.id || (tgt.entry.clientId && x.clientId === tgt.entry.clientId))) || players.find((x) => x.id === id || x.peerId === id);
+            if (p) {
+              if (fjWagerOpen) {
+                p.fjWager = safeWager(msg.wager);
+                const input = Array.from(document.querySelectorAll("[data-fw]")).find((i) => i.dataset.fw === p.id);
+                if (input) input.value = p.fjWager;
+              }
+              p.fjAns = typeof msg.ans === "string" ? msg.ans.trim().slice(0, 140) : "";
+              if (!fjWagerOpen) renderFjScoreGrid();
+            }
           }
         }
       });
@@ -765,13 +861,14 @@
       };
       const startNewGame = () => {
         clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal"));
+        fjActive = false; fjWagerOpen = false; fjRevealed = false; clearInterval(fjTimerId); fjTimerId = null; SF.closeModal(document.getElementById("fj-modal"));
         used = {}; fjScored.clear(); boardControllerId = players[0] ? players[0].id : null;
         players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; });
         save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!");
       };
       const openFinalJeopardy = () => {
         clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal"));
-        fjActive = true; fjWagerOpen = true;
+        fjActive = true; fjWagerOpen = true; fjRevealed = false;
         document.getElementById("fj-modal").classList.remove("hidden");
         document.getElementById("fj-wager-view").classList.remove("hidden");
         document.getElementById("fj-clue-view").classList.add("hidden");
@@ -799,17 +896,17 @@
       document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue || !activeClue.ddWait) return; activeClue.wager = Math.min(1000, safeWager(document.getElementById("dd-wager").value)); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
       document.getElementById("btn-c-reveal").addEventListener("click", () => { if (activeClue) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; renderClue(); broadcast(); } });
       document.getElementById("btn-c-right").addEventListener("click", () => { if (!activeClue || activeClue.settled || activeClue.ddWait) return; const p = players.find((x) => x.id === (activeClue.buzzId || (activeClue.dd && activeClue.ddPid))); if (!p) return; p.score += activeClue.wager; setBoardController(p); SF.Sound.correct(); SF.launchConfetti(80); SF.toast(`🎯 ${p.name} has board control!`); clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; activeClue.settled = true; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-wrong").addEventListener("click", () => { if (!activeClue || activeClue.settled || activeClue.ddWait) return; const p = players.find((x) => x.id === (activeClue.buzzId || (activeClue.dd && activeClue.ddPid))); if (!p) return; p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); if (activeClue.dd) { activeClue.settled = true; activeClue.rev = true; } if (activeClue.buzzRawId) activeClue.locked.push(activeClue.buzzRawId); activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; clearReadTimer(); activeClue.buzzOpensAt = 0; save(); renderScores(); renderClue(); broadcast(); });
-      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue && !activeClue.settled) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
-      document.getElementById("btn-c-close").addEventListener("click", () => { clearReadTimer(); SF.closeModal(document.getElementById("clue-modal")); activeClue = null; renderScores(); broadcast(); });
+      document.getElementById("btn-c-wrong").addEventListener("click", () => { if (!activeClue || activeClue.settled || activeClue.ddWait) return; const p = players.find((x) => x.id === (activeClue.buzzId || (activeClue.dd && activeClue.ddPid))); if (!p) return; p.score -= activeClue.wager; if (activeClue.buzzId) activeClue.locked.push(activeClue.buzzId); SF.Sound.wrong(); if (activeClue.dd) { activeClue.settled = true; activeClue.rev = true; } if (activeClue.buzzRawId) activeClue.locked.push(activeClue.buzzRawId); activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.buzzPick = ""; clearReadTimer(); activeClue.buzzOpensAt = 0; save(); renderScores(); renderClue(); broadcast(); });
+      document.getElementById("btn-c-reset").addEventListener("click", () => { if (activeClue && !activeClue.settled) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.buzzId = null; activeClue.buzzRawId = null; activeClue.buzzLabel = ""; activeClue.buzzPick = ""; activeClue.locked = []; renderClue(); renderScores(); broadcast(); } });
+      document.getElementById("btn-c-close").addEventListener("click", closeClueModal);
       document.getElementById("btn-add-team").addEventListener("click", () => { const defs = [{ name: "Team Smith Snowmen", avatar: "⛄" }, { name: "Team Smith Penguins", avatar: "🐧" }, { name: "Team Smith Gingerbread", avatar: "🍪" }, { name: "Team Smith Turtles", avatar: "🐢" }]; const d = defs[players.length % defs.length]; players.push({ id: `t${Date.now()}`, name: d.name, avatar: d.avatar, score: 0, fjWager: 0, fjAns: "" }); save(); renderScores(); });
-      document.getElementById("btn-fj-cancel").addEventListener("click", () => { fjActive = false; fjWagerOpen = false; clearInterval(fjTimerId); SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
-      document.getElementById("btn-fj-go").addEventListener("click", () => { if (!fjActive || !fjWagerOpen) return; document.querySelectorAll("[data-fw]").forEach((i) => { const p = players.find((x) => x.id === i.dataset.fw); if (p) p.fjWager = safeWager(i.value); }); fjWagerOpen = false; document.getElementById("fj-wager-view").classList.add("hidden"); document.getElementById("fj-clue-view").classList.remove("hidden"); document.getElementById("fj-text").textContent = FJ.clue; document.getElementById("fj-ans").textContent = FJ.answer; document.getElementById("fj-ans-box").classList.add("hidden"); document.getElementById("fj-score-grid").innerHTML = players.map((p) => `<div class="panel-card" style="padding:12px;"><div style="font-weight:800;">${p.avatar} ${SF.escapeHtml(p.name)}</div><div style="font-size:0.85rem; color:var(--gold);">Wager: ${money(p.fjWager || 0)}</div><div style="display:flex; gap:6px; justify-content:center; margin-top:6px;"><button class="btn btn-green btn-sm" data-fg="1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✓ Right</button><button class="btn btn-crimson btn-sm" data-fg="-1" data-pid="${p.id}" ${fjScored.has(p.id) ? "disabled" : ""}>✗ Wrong</button></div></div>`).join(""); document.querySelectorAll("[data-fg]").forEach((b) => b.addEventListener("click", () => { const p = players.find((x) => x.id === b.dataset.pid); if (fjActive && !fjWagerOpen && p && !fjScored.has(p.id)) { fjScored.add(p.id); document.querySelectorAll("[data-fg]").forEach((button) => { if (button.dataset.pid === p.id) button.disabled = true; }); p.score += Number(b.dataset.fg) * safeWager(p.fjWager); SF.Sound[Number(b.dataset.fg) > 0 ? "correct" : "wrong"](); save(); renderScores(); broadcast(); } })); });
+      document.getElementById("btn-fj-cancel").addEventListener("click", closeFjModal);
+      document.getElementById("btn-fj-go").addEventListener("click", () => { if (!fjActive || !fjWagerOpen) return; document.querySelectorAll("[data-fw]").forEach((i) => { const p = players.find((x) => x.id === i.dataset.fw); if (p) p.fjWager = safeWager(i.value); }); fjWagerOpen = false; fjRevealed = false; document.getElementById("fj-wager-view").classList.add("hidden"); document.getElementById("fj-clue-view").classList.remove("hidden"); document.getElementById("fj-text").textContent = FJ.clue; document.getElementById("fj-ans").textContent = FJ.answer; document.getElementById("fj-ans-box").classList.add("hidden"); renderFjScoreGrid(); });
       document.getElementById("btn-fj-timer").addEventListener("click", () => { clearInterval(fjTimerId); let t = 30; document.getElementById("fj-timer").textContent = t; fjTimerId = setInterval(() => { t -= 1; document.getElementById("fj-timer").textContent = Math.max(0, t); if (t <= 10 && t > 0) SF.Sound.tick(); if (t <= 0) { clearInterval(fjTimerId); SF.Sound.buzz(); } }, 1000); });
-      document.getElementById("btn-fj-ans").addEventListener("click", () => { document.getElementById("fj-ans-box").classList.remove("hidden"); SF.Sound.chime(); });
-      document.getElementById("btn-fj-podium").addEventListener("click", () => { clearInterval(fjTimerId); document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.remove("hidden"); document.getElementById("trophy-svg").innerHTML = trophySvg(); const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3); const order = []; if (top[1]) order.push({ p: top[1], cls: "second", m: "🥈 2nd" }); if (top[0]) order.push({ p: top[0], cls: "first", m: "🥇 Champion!" }); if (top[2]) order.push({ p: top[2], cls: "third", m: "🥉 3rd" }); document.getElementById("podium").innerHTML = order.map((o) => `<div class="podium-slot ${o.cls}"><div style="font-weight:800; color:var(--gold-bright);">${o.m}</div><div style="font-size:3rem;">${o.p.avatar}</div><div style="font-family:var(--font-display); font-weight:900;">${SF.escapeHtml(o.p.name)}</div><div style="font-family:var(--font-display); font-size:1.5rem; font-weight:900; color:var(--gold-bright);">${money(o.p.score)}</div></div>`).join(""); SF.Sound.win(); SF.launchConfetti(220, true); });
+      document.getElementById("btn-fj-ans").addEventListener("click", () => { fjRevealed = true; document.getElementById("fj-ans-box").classList.remove("hidden"); renderFjScoreGrid(); SF.Sound.chime(); });
+      document.getElementById("btn-fj-podium").addEventListener("click", () => { clearInterval(fjTimerId); fjTimerId = null; document.getElementById("fj-clue-view").classList.add("hidden"); document.getElementById("fj-podium-view").classList.remove("hidden"); document.getElementById("trophy-svg").innerHTML = trophySvg(); const top = [...players].sort((a, b) => b.score - a.score).slice(0, 3); const order = []; if (top[1]) order.push({ p: top[1], cls: "second", m: "🥈 2nd" }); if (top[0]) order.push({ p: top[0], cls: "first", m: "🥇 Champion!" }); if (top[2]) order.push({ p: top[2], cls: "third", m: "🥉 3rd" }); document.getElementById("podium").innerHTML = order.map((o) => `<div class="podium-slot ${o.cls}"><div style="font-weight:800; color:var(--gold-bright);">${o.m}</div><div style="font-size:3rem;">${o.p.avatar}</div><div style="font-family:var(--font-display); font-weight:900;">${SF.escapeHtml(o.p.name)}</div><div style="font-family:var(--font-display); font-size:1.5rem; font-weight:900; color:var(--gold-bright);">${money(o.p.score)}</div></div>`).join(""); SF.Sound.win(); SF.launchConfetti(220, true); });
       document.getElementById("btn-pod-conf").addEventListener("click", () => SF.launchConfetti(200, true));
-      document.getElementById("btn-pod-close").addEventListener("click", () => { fjActive = false; SF.closeModal(document.getElementById("fj-modal")); broadcast(); });
+      document.getElementById("btn-pod-close").addEventListener("click", closeFjModal);
       setTimeout(() => SF.setFocus(document.querySelector(".tile-cell:not(.used)")), 80);
     });
   </script>

@@ -5,8 +5,24 @@
   const ROOM_KEY = TEST_PREFIX + "smith_xmas_room_code_v1";
   const PHONE_PROF_KEY = TEST_PREFIX + "sf_phone_profile_v1";
 
-  /* Persistent Phone Player Profile across Hub & all 5 games */
+  const CLIENT_ID_KEY = TEST_PREFIX + "sf_phone_client_id_v1";
+
+  function getOrCreateClientId() {
+    try {
+      let id = localStorage.getItem(CLIENT_ID_KEY) || sessionStorage.getItem(CLIENT_ID_KEY);
+      if (id && id.length >= 6) return id;
+      id = "ph_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem(CLIENT_ID_KEY, id); } catch (_) {}
+      try { sessionStorage.setItem(CLIENT_ID_KEY, id); } catch (_) {}
+      return id;
+    } catch (_) {
+      return "ph_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+    }
+  }
+
+  /* Persistent Phone Player Profile across Hub & all games */
   const PhoneProfile = {
+    getClientId: getOrCreateClientId,
     load() {
       try {
         const raw = localStorage.getItem(PHONE_PROF_KEY) || sessionStorage.getItem(PHONE_PROF_KEY);
@@ -17,6 +33,7 @@
         if (!name) return null;
         const roomCode = String(p.roomCode || p.room || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
         return {
+          clientId: p.clientId || getOrCreateClientId(),
           name,
           avatar: p.avatar || "🎅",
           teamId: p.teamId || null,
@@ -32,6 +49,7 @@
       const roomCode = String(data.roomCode != null ? data.roomCode : (data.room != null ? data.room : prev.roomCode || ""))
         .trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
       const obj = {
+        clientId: data.clientId || prev.clientId || getOrCreateClientId(),
         name,
         avatar: data.avatar || prev.avatar || "🎅",
         teamId: data.teamId !== undefined ? data.teamId : (prev.teamId || null),
@@ -112,6 +130,8 @@
   function createHost(channel, opts = {}) {
     let code = getOrCreateRoomCode();
     let peer = null, status = "idle", conns = {}, players = {};
+    let retriedSameCode = false;
+    let startTimer = null;
     const onPlayers = opts.onPlayers || (() => {});
     const onMessage = opts.onMessage || (() => {});
     const onStatus = opts.onStatus || (() => {});
@@ -120,12 +140,16 @@
     function emitPlayers() { onPlayers(Object.values(players)); }
 
     function start() {
+      if (startTimer) { clearTimeout(startTimer); startTimer = null; }
       if (typeof window.Peer !== "function") { emitStatus("offline", "Couch Mode active — PeerJS unavailable."); return; }
       try {
         if (peer) { peer.destroy(); peer = null; }
         emitStatus("connecting", "Connecting room...");
         peer = new window.Peer(peerId(channel, code), { debug: 0 });
-        peer.on("open", () => emitStatus("online", "Phones can scan QR to join!"));
+        peer.on("open", () => {
+          retriedSameCode = false;
+          emitStatus("online", "Phones can scan QR to join!");
+        });
         peer.on("connection", (conn) => {
           conn.on("open", () => {
             conns[conn.peer] = conn;
@@ -133,7 +157,32 @@
           });
           conn.on("data", (msg) => {
             if (msg && msg.type === "JOIN") {
-              players[conn.peer] = { id: conn.peer, name: String(msg.name || "Player").slice(0, 16), avatar: msg.avatar || "🎅", teamId: msg.teamId || null, score: 0 };
+              const cleanName = String(msg.name || "Player").trim().slice(0, 16) || "Player";
+              const clientId = msg.clientId ? String(msg.clientId).slice(0, 40) : null;
+              let prevScore = 0;
+              Object.keys(players).forEach((oldPeer) => {
+                if (oldPeer === conn.peer) return;
+                const oldP = players[oldPeer];
+                const sameClient = clientId && oldP && oldP.clientId && oldP.clientId === clientId;
+                const sameDeadName = oldP && oldP.name.toLowerCase() === cleanName.toLowerCase() && (!conns[oldPeer] || !conns[oldPeer].open);
+                if (sameClient || sameDeadName) {
+                  prevScore = Number(oldP.score) || 0;
+                  delete players[oldPeer];
+                  if (conns[oldPeer] && conns[oldPeer] !== conn) {
+                    try { conns[oldPeer].close(); } catch (_) {}
+                    delete conns[oldPeer];
+                  }
+                }
+              });
+              const existing = players[conn.peer];
+              players[conn.peer] = {
+                id: conn.peer,
+                clientId: clientId || (existing && existing.clientId) || conn.peer,
+                name: cleanName,
+                avatar: msg.avatar || "🎅",
+                teamId: msg.teamId || null,
+                score: existing ? (Number(existing.score) || 0) : prevScore
+              };
               emitPlayers();
             }
             onMessage(conn.peer, msg, players[conn.peer], conn);
@@ -149,16 +198,15 @@
             emitPlayers();
           });
         });
-        let retriedSameCode = false;
         peer.on("error", (err) => {
           if (err && err.type === "unavailable-id") {
             if (!retriedSameCode) {
               retriedSameCode = true;
-              setTimeout(start, 600);
+              startTimer = setTimeout(start, 600);
             } else {
               retriedSameCode = false;
               code = setRoomCode(randomCode());
-              setTimeout(start, 250);
+              startTimer = setTimeout(start, 250);
             }
           } else {
             emitStatus("offline", "Offline / Couch Mode active.");
@@ -171,7 +219,16 @@
 
     function send(id, data) { const c = conns[id]; if (c && c.open) c.send(data); }
     function broadcast(data) { Object.values(conns).forEach((c) => { if (c && c.open) c.send(data); }); }
-    function newCode() { code = setRoomCode(randomCode()); start(); return code; }
+    function newCode() {
+      retriedSameCode = false;
+      Object.values(conns).forEach((c) => { try { c.close(); } catch (_) {} });
+      conns = {};
+      players = {};
+      emitPlayers();
+      code = setRoomCode(randomCode());
+      start();
+      return code;
+    }
     function getCode() { return code; }
     function getPlayers() { return Object.values(players); }
     function getStatus() { return status; }
@@ -181,40 +238,73 @@
 
   /* Reusable Phone Client Controller */
   function createClient(channel, opts = {}) {
-    let peer = null, conn = null;
+    let peer = null, conn = null, connectTimer = null, manualDisconnect = false;
+    function clearConnectTimer() {
+      if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+    }
     function connect(roomCode, name, avatar, extra) {
       const code = String(roomCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!code || code.length < 3) { opts.onError && opts.onError("Enter the 4-letter room code shown on the TV."); return; }
       if (!name || !name.trim()) { opts.onError && opts.onError("Enter your name first!"); return; }
       if (typeof window.Peer !== "function") { opts.onError && opts.onError("Phone link unavailable offline."); return; }
+      manualDisconnect = false;
+      clearConnectTimer();
       opts.onConnecting && opts.onConnecting(code);
       try {
-        if (peer) peer.destroy();
+        if (peer) { peer.destroy(); peer = null; }
+        conn = null;
         peer = new window.Peer({ debug: 0 });
-        const timer = setTimeout(() => { if (!conn || !conn.open) opts.onError && opts.onError(`Could not reach room ${code}. Double-check the code.`); }, 7000);
+        const activePeer = peer;
+        connectTimer = setTimeout(() => {
+          if (peer === activePeer && (!conn || !conn.open) && !manualDisconnect) {
+            opts.onError && opts.onError(`Could not reach room ${code}. Double-check the code.`);
+          }
+        }, 7000);
         peer.on("open", (myId) => {
+          if (peer !== activePeer || manualDisconnect) return;
           conn = peer.connect(peerId(channel, code), { reliable: true });
+          const activeConn = conn;
           conn.on("open", () => {
-            clearTimeout(timer);
+            if (conn !== activeConn) return;
+            clearConnectTimer();
             const cleanName = name.trim().slice(0, 16);
             const cleanAv = avatar || "🎅";
             const cleanTeamId = extra && extra.teamId !== undefined ? extra.teamId : undefined;
-            PhoneProfile.save({ name: cleanName, avatar: cleanAv, teamId: cleanTeamId, roomCode: code });
-            conn.send(Object.assign({ type: "JOIN", name: cleanName, avatar: cleanAv }, extra || {}));
+            const clientId = getOrCreateClientId();
+            PhoneProfile.save({ clientId, name: cleanName, avatar: cleanAv, teamId: cleanTeamId, roomCode: code });
+            conn.send(Object.assign({ type: "JOIN", clientId, name: cleanName, avatar: cleanAv }, extra || {}));
             vibrate([30, 30, 60]);
             opts.onOpen && opts.onOpen(myId, code);
           });
-          conn.on("data", (msg) => opts.onMessage && opts.onMessage(msg));
-          conn.on("close", () => opts.onClose && opts.onClose());
-          conn.on("error", () => { clearTimeout(timer); opts.onError && opts.onError("Connection lost."); });
+          conn.on("data", (msg) => { if (conn === activeConn) opts.onMessage && opts.onMessage(msg); });
+          conn.on("close", () => {
+            clearConnectTimer();
+            if (conn === activeConn && !manualDisconnect) {
+              conn = null;
+              opts.onClose && opts.onClose();
+            }
+          });
+          conn.on("error", () => {
+            clearConnectTimer();
+            if (conn === activeConn && !manualDisconnect) opts.onError && opts.onError("Connection lost.");
+          });
         });
-        peer.on("error", () => { clearTimeout(timer); opts.onError && opts.onError("Connection error — check Wi-Fi."); });
+        peer.on("error", () => {
+          clearConnectTimer();
+          if (peer === activePeer && !manualDisconnect) opts.onError && opts.onError("Connection error — check Wi-Fi.");
+        });
       } catch (_) {
+        clearConnectTimer();
         opts.onError && opts.onError("Unable to connect from this browser.");
       }
     }
     function send(msg) { if (conn && conn.open) conn.send(msg); }
-    function disconnect() { if (peer) { peer.destroy(); peer = null; } conn = null; }
+    function disconnect() {
+      manualDisconnect = true;
+      clearConnectTimer();
+      if (conn) { try { conn.close(); } catch (_) {} conn = null; }
+      if (peer) { try { peer.destroy(); } catch (_) {} peer = null; }
+    }
     return { connect, send, disconnect };
   }
 

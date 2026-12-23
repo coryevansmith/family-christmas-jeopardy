@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .bingo-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
     .bingo-layout { display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: stretch; flex: 1; min-height: 0; }
@@ -210,17 +210,44 @@
       const g = document.getElementById("caller-grid");
       g.innerHTML = ITEMS.map((it) => `<div class="call-cell ${called.includes(it.id) ? "called" : ""}"><span class="emo">${it.emo}</span><span class="lbl">${it.lbl}</span></div>`).join("");
     }
-    function renderLocalCard(container, card, markedSet) {
+    function renderLocalCard(container, card, markedSet, allowedSet = null) {
       container.innerHTML = card.map((it, i) => {
         const free = i === 12, mark = free || markedSet.has(it.id);
         return `<button class="p-cell ${free ? "free" : ""} ${mark && !free ? "marked" : ""}" type="button" data-cid="${it.id}"><span class="emo">${it.emo}</span><span class="lbl">${it.lbl}</span></button>`;
       }).join("");
       container.querySelectorAll("[data-cid]").forEach((b) => b.addEventListener("click", () => {
-        if (b.dataset.cid === "FREE") return;
-        SF.Sound.unlock(); SFRoom.vibrate(25);
-        if (markedSet.has(b.dataset.cid)) markedSet.delete(b.dataset.cid); else markedSet.add(b.dataset.cid);
-        renderLocalCard(container, card, markedSet);
+        const cid = b.dataset.cid;
+        if (cid === "FREE") return;
+        SF.Sound.unlock();
+        if (allowedSet && !markedSet.has(cid) && !allowedSet.has(cid)) {
+          SFRoom.vibrate(70);
+          SF.toast("Wait until the TV calls that icon!");
+          return;
+        }
+        SFRoom.vibrate(25);
+        if (markedSet.has(cid)) markedSet.delete(cid); else markedSet.add(cid);
+        renderLocalCard(container, card, markedSet, allowedSet);
       }));
+    }
+
+    function verifyBingoClaim(cardIds, markedIds, calledList) {
+      if (!Array.isArray(cardIds) || cardIds.length !== 25) return false;
+      const validIds = new Set(ITEMS.map((i) => i.id));
+      const seen = new Set();
+      for (let i = 0; i < 25; i++) {
+        const id = cardIds[i];
+        if (i === 12) {
+          if (id !== "FREE") return false;
+        } else {
+          if (!validIds.has(id) || seen.has(id)) return false;
+          seen.add(id);
+        }
+      }
+      const calledSet = new Set(calledList);
+      const markedSet = new Set(Array.isArray(markedIds) ? markedIds : []);
+      const verified = new Set(["FREE"]);
+      calledSet.forEach((id) => { if (markedSet.has(id)) verified.add(id); });
+      return hasBingo(verified, cardIds.map((id) => ({ id })));
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -232,7 +259,7 @@
         const cleanRoom = roomParam.trim().toUpperCase();
         document.getElementById("p-room").value = cleanRoom;
         const autoProf = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
-        let myAv = (autoProf && autoProf.avatar) || "🎅", myCard = makeCard(), marked = new Set(["FREE"]);
+        let myAv = (autoProf && autoProf.avatar) || "🎅", myCard = makeCard(), marked = new Set(["FREE"]), calledSet = new Set(["FREE"]);
         if (autoProf && autoProf.name) document.getElementById("p-name").value = autoProf.name;
         SFRoom.renderAvatarPicker(document.getElementById("p-avatars"), myAv, (a) => myAv = a);
         const client = SFRoom.createClient("bingo", {
@@ -242,16 +269,44 @@
             document.getElementById("p-play").classList.add("hidden");
             document.getElementById("p-join").classList.remove("hidden");
           },
+          onClose: () => {
+            document.getElementById("p-status").textContent = "Disconnected from TV — tap Join Bingo to reconnect.";
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: () => {
             document.getElementById("p-join").classList.add("hidden");
             document.getElementById("p-play").classList.remove("hidden");
             document.getElementById("p-hud").textContent = `${myAv} ${document.getElementById("p-name").value.trim()}`;
             document.getElementById("p-last").textContent = "Waiting...";
-            renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
+            renderLocalCard(document.getElementById("p-card-grid"), myCard, marked, calledSet);
           },
           onMessage: (m) => {
-            if (m && m.type === "CALL") { document.getElementById("p-last").textContent = `Last: ${m.emo} ${m.lbl}`; SFRoom.vibrate(30); }
-            if (m && m.type === "RESET") { myCard = makeCard(); marked = new Set(["FREE"]); document.getElementById("p-last").textContent = "New Game!"; renderLocalCard(document.getElementById("p-card-grid"), myCard, marked); }
+            if (!m) return;
+            if (m.type === "SYNC_STATE") {
+              calledSet = new Set(["FREE", ...(Array.isArray(m.called) ? m.called : [])]);
+              // Drop any stamped squares that aren't called in this room
+              Array.from(marked).forEach((id) => { if (!calledSet.has(id)) marked.delete(id); });
+              document.getElementById("p-last").textContent = m.last ? `Last: ${m.last.emo} ${m.last.lbl} (${(m.called || []).length}/25)` : "Waiting for first call...";
+              renderLocalCard(document.getElementById("p-card-grid"), myCard, marked, calledSet);
+              return;
+            }
+            if (m.type === "CALL") {
+              calledSet.add(m.id);
+              document.getElementById("p-last").textContent = `Last: ${m.emo} ${m.lbl}`;
+              SFRoom.vibrate(30);
+              return;
+            }
+            if (m.type === "RESET") {
+              myCard = makeCard(); marked = new Set(["FREE"]); calledSet = new Set(["FREE"]);
+              document.getElementById("p-last").textContent = "New Game!";
+              renderLocalCard(document.getElementById("p-card-grid"), myCard, marked, calledSet);
+              return;
+            }
+            if (m.type === "BINGO_RESULT") {
+              SF.toast(m.msg || (m.ok ? "BINGO verified!" : "Not a valid BINGO yet!"));
+              if (m.ok) SFRoom.vibrate([80, 40, 120]);
+            }
           }
         });
         document.getElementById("btn-p-join").addEventListener("click", () => client.connect(document.getElementById("p-room").value, document.getElementById("p-name").value, myAv, autoProf && autoProf.teamId ? { teamId: autoProf.teamId } : undefined));
@@ -265,16 +320,26 @@
           document.getElementById("p-join").classList.add("hidden");
           document.getElementById("p-play").classList.remove("hidden");
           document.getElementById("p-hud").textContent = `${myAv} ${autoProf.name}`;
-          renderLocalCard(document.getElementById("p-card-grid"), myCard, marked);
+          renderLocalCard(document.getElementById("p-card-grid"), myCard, marked, calledSet);
           client.connect(cleanRoom, autoProf.name, myAv, autoProf.teamId ? { teamId: autoProf.teamId } : undefined);
         }
         document.getElementById("btn-p-bingo").addEventListener("click", () => {
           SFRoom.vibrate([60, 40, 60]);
-          const valid = hasBingo(marked, myCard);
-          client.send({ type: "BINGO", valid, marked: Array.from(marked) });
-          SF.toast(valid ? "BINGO sent to TV!" : "Need 5 in a row!");
+          const valid = verifyBingoClaim(myCard.map((c) => c.id), Array.from(marked), Array.from(calledSet));
+          if (!valid) {
+            SF.toast("Need 5 called squares in a row!");
+            return;
+          }
+          client.send({ type: "BINGO", card: myCard.map((c) => c.id), marked: Array.from(marked) });
+          SF.toast("Checking BINGO with TV...");
         });
         return;
+      }
+
+      function sendBingoSync(id) {
+        const lastId = called.length ? called[called.length - 1] : null;
+        const last = lastId ? ITEMS.find((i) => i.id === lastId) : null;
+        host.send(id, { type: "SYNC_STATE", called: called.slice(), last: last ? { id: last.id, emo: last.emo, lbl: last.lbl } : null });
       }
 
       host = SFRoom.createHost("bingo", {
@@ -284,19 +349,33 @@
           document.getElementById("lobby-status").textContent = msg;
           document.getElementById("conn-dot").className = "status-dot " + (s === "online" ? "online" : s === "connecting" ? "warn" : "");
         },
+        onConnect(id) {
+          sendBingoSync(id);
+        },
         onPlayers(list) {
           document.getElementById("player-count").textContent = list.length;
           document.getElementById("lobby-chips").innerHTML = list.map((p) => `<span class="player-chip">${SF.escapeHtml(p.avatar)} ${SF.escapeHtml(p.name)}</span>`).join("");
         },
         onMessage(id, msg, player) {
-          if (msg && msg.type === "BINGO" && player) {
+          if (!msg) return;
+          if (msg.type === "JOIN") {
+            sendBingoSync(id);
+            return;
+          }
+          if (msg.type === "BINGO" && player) {
             const b = document.getElementById("winner-banner");
-            if (msg.valid && !winners.has(id)) {
-              winners.add(id);
+            const verified = verifyBingoClaim(msg.card, msg.marked, called);
+            const winKey = player.clientId || id;
+            if (verified && !winners.has(winKey)) {
+              winners.add(winKey);
               b.textContent = `🎉 BINGO! ${player.avatar} ${player.name} claims victory!`;
               b.classList.remove("hidden"); SF.Sound.bingoWin(); SF.launchConfetti(220, true);
-            } else if (!msg.valid) {
-              SF.toast(`${player.name} called Bingo early — keep playing!`);
+              host.send(id, { type: "BINGO_RESULT", ok: true, msg: "🎉 Verified BINGO! You win!" });
+            } else if (verified) {
+              host.send(id, { type: "BINGO_RESULT", ok: true, msg: "Your BINGO is already on the TV!" });
+            } else {
+              SF.toast(`${player.name} called Bingo early — not 5 called squares yet!`);
+              host.send(id, { type: "BINGO_RESULT", ok: false, msg: "Not a valid BINGO yet — only called icons count!" });
             }
           }
         }

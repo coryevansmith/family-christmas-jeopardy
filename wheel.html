@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     /* Shared view containers */
     .wheel-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -477,6 +477,8 @@
     let phase = "spin";
     let pIdx = 0, guessed = new Set(), angle = 0, spinning = false, currentWedge = null, turn = 0;
     let roundPot = 0;
+    let puzzleSolved = false;
+    let mustSpin = true;
     let pendingSolve = null;
     let hostPhoneId = null, hostPhoneName = "";
     let phaseTimer = null;
@@ -504,6 +506,7 @@
         cat: p.cat,
         answer: p.text,
         phase,
+        puzzleSolved,
         wedge: currentWedge ? currentWedge.label : null,
         turnName: teams[turn].name,
         turnAvatar: teams[turn].avatar,
@@ -528,11 +531,13 @@
     function currentTurnPayload() {
       const t = teams[turn] || { id: "", name: "" };
       return {
-        turnPhase: spinning ? "spinning" : "turn",
+        turnPhase: puzzleSolved ? "gameover" : (spinning ? "spinning" : "turn"),
         activeTurnTeamId: t.id || null,
         activeTurnTeamName: t.name || "",
         activeTurnPlayerId: null,
-        activeTurnPlayerName: t.name || ""
+        activeTurnPlayerName: t.name || "",
+        mustSpin,
+        puzzleSolved
       };
     }
 
@@ -552,6 +557,7 @@
       if (!t) return false;
       const tgt = (player && SF.Roster) ? SF.Roster.resolveBuzzerTarget(player) : null;
       if (tgt && tgt.teamId && t.id && tgt.teamId === t.id) return true;
+      if (player && player.clientId && t.clientId && player.clientId === t.clientId) return true;
       const pName = ((tgt && tgt.playerName) || (player && player.name) || "").trim().toLowerCase();
       if (pName && t.name && pName === t.name.trim().toLowerCase()) return true;
       return false;
@@ -586,13 +592,14 @@
       const elf = document.getElementById("vanna-elf");
       if (elf) { elf.classList.remove("visible", "tap"); }
     }
-    function animateElfReveal(ch) {
+    function animateElfReveal(ch, onComplete) {
       const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const tiles = Array.from(document.querySelectorAll(`#phrase-board .letter-tile[data-ch="${ch}"]`));
       if (!tiles.length || reduced) {
         pendingReveal.delete(ch);
         SF.Sound.wheelLetter();
         renderAll();
+        if (onComplete) onComplete();
         return;
       }
       tiles.sort((a, b) => {
@@ -607,6 +614,7 @@
         pendingReveal.delete(ch);
         SF.Sound.wheelLetter();
         renderAll();
+        if (onComplete) onComplete();
         return;
       }
       const wr = wrap.getBoundingClientRect();
@@ -652,6 +660,7 @@
         revealTimers.push(setTimeout(() => {
           elf.classList.remove("visible", "tap");
         }, 320));
+        if (onComplete) onComplete();
       }, finishDelay));
     }
 
@@ -691,7 +700,7 @@
           SF.setFocus(document.getElementById("btn-spin"));
         } else {
           const first = document.querySelector("#alpha-grid .alpha-btn:not(:disabled)");
-          SF.setFocus(first || document.getElementById("btn-spin-again"));
+          SF.setFocus(first || document.getElementById(puzzleSolved ? "btn-next-phrase" : "btn-spin-again"));
         }
       }, 60);
     }
@@ -775,11 +784,12 @@
     }
 
     function spinWheel() {
-      if (spinning) return;
+      if (spinning || puzzleSolved) return;
       clearPhaseTimer();
       if (phase !== "spin") setPhase("spin", "btn-spin");
       SF.Sound.unlock();
       spinning = true;
+      currentWedge = null;
       broadcastPhase();
       flashReadout("Spinning...");
       const totalRot = Math.PI * 6 + Math.random() * Math.PI * 4;
@@ -800,28 +810,42 @@
           spinning = false;
           const step = (Math.PI * 2) / WEDGES.length;
           const norm = ((Math.PI * 1.5 - angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-          currentWedge = WEDGES[Math.floor(norm / step) % WEDGES.length];
+          const landed = WEDGES[Math.floor(norm / step) % WEDGES.length];
 
-          if (currentWedge.val === "BANKRUPT") {
+          if (landed.val === "BANKRUPT") {
             SF.Sound.bankrupt();
             const who = teams[turn].name;
             teams[turn].score = 0;
+            currentWedge = null;
+            mustSpin = true;
             flashReadout("BANKRUPT!", "flash-bad");
             SF.toast(`${who} hit BANKRUPT! Next player's turn.`);
             turn = (turn + 1) % teams.length;
             setFeedback(`${who} hit BANKRUPT! ${teams[turn].name} spins next.`, "miss");
             renderAll();
-          } else if (currentWedge.val === "LOSE") {
-            SF.Sound.loseTurn();
+          } else if (landed.val === "LOSE") {
             const who = teams[turn].name;
-            flashReadout("LOSE A TURN!", "flash-bad");
-            SF.toast(`${who} loses a turn!`);
-            turn = (turn + 1) % teams.length;
-            setFeedback(`${who} lost a turn! ${teams[turn].name} spins next.`, "miss");
+            currentWedge = null;
+            mustSpin = true;
+            if (teams[turn].free > 0) {
+              teams[turn].free -= 1;
+              SF.Sound.chime();
+              flashReadout("FREE SPIN SAVED YOU!", "flash-win");
+              SF.toast(`🎟️ ${who} used a Free Spin to avoid Lose a Turn!`);
+              setFeedback(`${who} redeemed a Free Spin — spin again!`, "win");
+            } else {
+              SF.Sound.loseTurn();
+              flashReadout("LOSE A TURN!", "flash-bad");
+              SF.toast(`${who} loses a turn!`);
+              turn = (turn + 1) % teams.length;
+              setFeedback(`${who} lost a turn! ${teams[turn].name} spins next.`, "miss");
+            }
             renderAll();
-          } else if (currentWedge.val === "FREE") {
+          } else if (landed.val === "FREE") {
             SF.Sound.correct();
             teams[turn].free += 1;
+            currentWedge = landed;
+            mustSpin = false;
             flashReadout("FREE SPIN! 🎉", "flash-win");
             setFeedback(`${teams[turn].name} won a Free Spin! Pick a consonant.`, "win");
             SF.toast(`${teams[turn].name} won a Free Spin!`);
@@ -829,6 +853,8 @@
             phaseTimer = setTimeout(() => setPhase("guess"), 1200);
           } else {
             SF.Sound.chime();
+            currentWedge = landed;
+            mustSpin = false;
             flashReadout(`Playing for ${currentWedge.label}!`, "flash-win");
             setFeedback(`Playing for ${currentWedge.label} — pick a consonant!`, "");
             renderAll();
@@ -839,15 +865,46 @@
       spinFrame = requestAnimationFrame(frame);
     }
 
+    function isPuzzleFullyRevealed() {
+      return PUZZLES[pIdx].text.split("").every((c) => !/[A-Z]/.test(c) || guessed.has(c));
+    }
+
+    function completePuzzleByLetters() {
+      if (puzzleSolved) return;
+      puzzleSolved = true;
+      mustSpin = false;
+      currentWedge = null;
+      const topUp = roundPot < 1000 ? (1000 - roundPot) : 0;
+      if (topUp > 0) teams[turn].score += topUp;
+      roundPot = 0;
+      pendingSolve = null;
+      SF.Sound.wheelSolve();
+      SF.launchConfetti(180, true);
+      const bonusMsg = topUp > 0 ? ` (+$${topUp} minimum solve bonus!)` : "!";
+      setFeedback(`🎉 ${teams[turn].name} completed the puzzle${bonusMsg}`, "win");
+      SF.toast(`${teams[turn].name} completed the puzzle!`);
+      renderAll();
+      setTimeout(() => SF.setFocus(document.getElementById("btn-next-phrase")), 60);
+    }
+
     function guessLetter(ch) {
       ch = ch.toUpperCase();
-      if (spinning || guessed.has(ch)) return;
+      if (spinning || puzzleSolved || guessed.has(ch)) return;
       clearPhaseTimer();
       SF.Sound.unlock();
+
+      const isVowel = VOWELS.has(ch);
+      if (!isVowel && (mustSpin || !currentWedge || (typeof currentWedge.val !== "number" && currentWedge.val !== "FREE"))) {
+        SF.Sound.wrong();
+        SF.toast("Spin the wheel before picking a consonant!");
+        setFeedback("Spin the wheel first (or buy a vowel for $250)!", "miss");
+        return;
+      }
+
       if (phase === "spin") setPhase("guess");
 
       const phrase = PUZZLES[pIdx].text;
-      if (VOWELS.has(ch)) {
+      if (isVowel) {
         if (teams[turn].score < 250) {
           SF.toast("Vowels cost $250!");
           setFeedback("Need at least $250 to buy a vowel!", "miss");
@@ -857,44 +914,63 @@
         teams[turn].score -= 250;
       }
 
+      // Flush any in-flight Vanna Elf animation so previous letters never stay blank
+      clearElfReveal();
+
       guessed.add(ch);
       const count = phrase.split("").filter((x) => x === ch).length;
       if (count > 0) {
         pendingReveal.add(ch);
-        const mult = (currentWedge && typeof currentWedge.val === "number") ? currentWedge.val : 200;
-        if (!VOWELS.has(ch)) {
+        if (!isVowel) {
+          const mult = (currentWedge && typeof currentWedge.val === "number") ? currentWedge.val : 200;
           const earned = count * mult;
           teams[turn].score += earned;
           roundPot += earned;
-          setFeedback(`${count} ${ch}'s found! +$${earned} for ${teams[turn].name}!`, "win");
+          currentWedge = null;
+          mustSpin = true;
+          setFeedback(`${count} ${ch}'s found! +$${earned} for ${teams[turn].name} — spin again, buy a vowel, or solve!`, "win");
           SF.toast(`${count} ${ch}'s found (+$${earned})!`);
         } else {
           setFeedback(`${count} ${ch}'s found! Keep going, ${teams[turn].name}!`, "win");
           SF.toast(`${count} ${ch}'s found!`);
         }
         vowelMode = false;
+        const finished = isPuzzleFullyRevealed();
         renderAll();
-        animateElfReveal(ch);
+        animateElfReveal(ch, finished ? completePuzzleByLetters : null);
       } else {
-        SF.Sound.wrong();
-        const prev = teams[turn].name;
-        turn = (turn + 1) % teams.length;
         vowelMode = false;
-        setFeedback(`No ${ch}'s! Turn passes from ${prev} to ${teams[turn].name}...`, "miss");
-        SF.toast(`No ${ch}'s! Next player spins.`);
-        renderAll();
-        phaseTimer = setTimeout(() => {
-          currentWedge = null;
-          flashReadout(`${teams[turn].name} — Tap SPIN!`);
-          setPhase("spin", "btn-spin");
-        }, 1300);
+        currentWedge = null;
+        mustSpin = true;
+        if (teams[turn].free > 0) {
+          teams[turn].free -= 1;
+          SF.Sound.chime();
+          setFeedback(`No ${ch}'s — ${teams[turn].name} redeemed a Free Spin to keep their turn!`, "win");
+          SF.toast(`🎟️ No ${ch}'s — Free Spin used! ${teams[turn].name} spins again.`);
+          renderAll();
+          phaseTimer = setTimeout(() => {
+            flashReadout(`${teams[turn].name} — Free Spin! Tap SPIN!`);
+            setPhase("spin", "btn-spin");
+          }, 1300);
+        } else {
+          SF.Sound.wrong();
+          const prev = teams[turn].name;
+          turn = (turn + 1) % teams.length;
+          setFeedback(`No ${ch}'s! Turn passes from ${prev} to ${teams[turn].name}...`, "miss");
+          SF.toast(`No ${ch}'s! Next player spins.`);
+          renderAll();
+          phaseTimer = setTimeout(() => {
+            flashReadout(`${teams[turn].name} — Tap SPIN!`);
+            setPhase("spin", "btn-spin");
+          }, 1300);
+        }
       }
 
       if (host) host.broadcast({ type: "USED", used: Array.from(guessed) });
     }
 
     function openVowelPurchase() {
-      if (spinning) return;
+      if (spinning || puzzleSolved) return;
       if (teams[turn].score < 250) {
         SF.toast("Vowels cost $250!");
         SF.Sound.wrong();
@@ -910,7 +986,7 @@
     }
 
     function openSolveModal(prefillName = "", prefillGuess = "") {
-      if (spinning) return;
+      if (spinning || puzzleSolved) return;
       const modal = document.getElementById("solve-modal");
       const meta = document.getElementById("solve-meta");
       const inp = document.getElementById("solve-input");
@@ -929,10 +1005,14 @@
     }
 
     function acceptSolve(solverLabel = "") {
+      if (puzzleSolved) return;
       cancelSpin();
       clearPhaseTimer();
       clearElfReveal();
       closeSolveModal();
+      puzzleSolved = true;
+      mustSpin = false;
+      currentWedge = null;
       const bonus = Math.max(1000, roundPot);
       PUZZLES[pIdx].text.split("").forEach((c) => { if (/[A-Z]/.test(c)) guessed.add(c); });
       teams[turn].score += bonus;
@@ -949,15 +1029,17 @@
     }
 
     function rejectSolve(guessText = "") {
+      if (puzzleSolved) return;
       cancelSpin();
       clearPhaseTimer();
       closeSolveModal();
       SF.Sound.wrong();
       pendingSolve = null;
       vowelMode = false;
+      mustSpin = true;
+      currentWedge = null;
       const prev = teams[turn].name;
       turn = (turn + 1) % teams.length;
-      currentWedge = null;
       const label = guessText ? `"${guessText}" is not correct!` : "Not quite!";
       setFeedback(`${label} Turn passes from ${prev} to ${teams[turn].name}.`, "miss");
       SF.toast(`${label} ${teams[turn].name} spins next.`);
@@ -966,6 +1048,7 @@
     }
 
     function checkSolveGuess(rawGuess, fromName = "") {
+      if (puzzleSolved) return;
       const guess = String(rawGuess || "").trim();
       if (!guess) {
         const msg = document.getElementById("solve-status-msg");
@@ -983,10 +1066,14 @@
     }
 
     function revealFullPuzzle() {
+      if (puzzleSolved) return;
       cancelSpin();
       clearPhaseTimer();
       clearElfReveal();
       closeSolveModal();
+      puzzleSolved = true;
+      mustSpin = false;
+      currentWedge = null;
       pendingSolve = null;
       PUZZLES[pIdx].text.split("").forEach((c) => { if (/[A-Z]/.test(c)) guessed.add(c); });
       SF.Sound.chime();
@@ -1005,10 +1092,12 @@
       guessed = new Set();
       currentWedge = null;
       roundPot = 0;
+      puzzleSolved = false;
+      mustSpin = true;
       pendingSolve = null;
       vowelMode = false;
       flashReadout("Tap SPIN!");
-      setFeedback("Pick a consonant on the board — vowels cost $250!", "");
+      setFeedback("Spin the wheel first, then pick a consonant — vowels cost $250!", "");
       if (host) host.broadcast({ type: "USED", used: [] });
       setPhase("spin", "btn-spin");
     }
@@ -1019,6 +1108,7 @@
       closeSolveModal();
       pendingSolve = null;
       currentWedge = null;
+      mustSpin = true;
       vowelMode = false;
       turn = (turn + 1) % teams.length;
       flashReadout(`${teams[turn].name} — Tap SPIN!`);
@@ -1034,7 +1124,9 @@
       document.getElementById("spin-turn-badge").textContent = `Turn: ${activeLabel}`;
 
       const sv = document.getElementById("spin-value-badge");
-      if (currentWedge && typeof currentWedge.val === "number") {
+      if (puzzleSolved) {
+        sv.textContent = "Puzzle Solved — Tap Next Puzzle →";
+      } else if (currentWedge && typeof currentWedge.val === "number") {
         sv.textContent = `Playing for ${currentWedge.label} • Pot: $${roundPot}`;
       } else if (currentWedge && currentWedge.val === "FREE") {
         sv.textContent = `FREE SPIN • Pot: $${roundPot}`;
@@ -1049,14 +1141,20 @@
         return `<span class="letter-tile ${lit ? "lit" : ""}" data-ch="${ch}">${lit ? ch : ""}</span>`;
       }).join("")}</span>`).join("");
 
-      const canBuyVowel = teams[turn].score >= 250;
+      const canBuyVowel = !puzzleSolved && teams[turn].score >= 250;
       const ag = document.getElementById("alpha-grid");
       ag.innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((ch) => {
         const used = guessed.has(ch), hit = used && p.text.includes(ch), isV = VOWELS.has(ch);
         const lockClass = (isV && !used && !canBuyVowel) ? "vowel-locked" : "";
-        return `<button class="alpha-btn ${used ? "used" : ""} ${hit ? "hit" : ""} ${isV ? "vowel" : ""} ${lockClass}" type="button" data-ch="${ch}" ${used ? "disabled" : ""}>${ch}</button>`;
+        const dis = used || puzzleSolved;
+        return `<button class="alpha-btn ${used ? "used" : ""} ${hit ? "hit" : ""} ${isV ? "vowel" : ""} ${lockClass}" type="button" data-ch="${ch}" ${dis ? "disabled" : ""}>${ch}</button>`;
       }).join("");
       ag.querySelectorAll("[data-ch]").forEach((b) => b.addEventListener("click", () => guessLetter(b.dataset.ch)));
+
+      ["btn-spin", "btn-spin-again", "btn-buy-vowel", "btn-spin-vowel", "btn-solve", "btn-spin-solve"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = puzzleSolved;
+      });
 
       document.getElementById("wheel-scoreboard").innerHTML = teams.map((t, i) => `<div class="score-card ${i === turn ? "leading" : ""}">
         <div class="score-left"><span style="font-size:1.75rem;">${t.avatar}</span><div><div style="font-weight:800;">${SF.escapeHtml(t.name)}</div><div style="font-size:0.74rem; color:var(--gold);">${i === turn ? "● Active Turn" : "Waiting"}${t.free ? ` • ${t.free} Free Spin` : ""}</div></div></div>
@@ -1078,6 +1176,10 @@
       } else {
         pendCard.classList.add("hidden");
       }
+      ["btn-ph-spin", "btn-ph-accept", "btn-ph-reject", "btn-ph-reveal-all"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !!st.puzzleSolved;
+      });
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -1126,6 +1228,8 @@
           });
           if (isHost) {
             SFRoom.setTurnBanner(banner, true);
+          } else if (lastTurnState.turnPhase === "gameover") {
+            SFRoom.setTurnBanner(banner, false, "Puzzle Complete!", "Waiting for host to start the next puzzle.");
           } else if (lastTurnState.turnPhase === "spinning") {
             SFRoom.setTurnBanner(banner, false, "Wheel is spinning...", "Wait for the wedge to land.");
           } else if (!allowed) {
@@ -1172,6 +1276,12 @@
             document.getElementById("p-play").classList.add("hidden");
             document.getElementById("p-join").classList.remove("hidden");
           },
+          onClose: () => {
+            isHost = false; currentHostId = null; currentHostName = "";
+            document.getElementById("p-status").textContent = "Disconnected from TV — tap Join Wheel to reconnect.";
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
           onOpen: (id) => {
             myPeerId = id;
             document.getElementById("p-join").classList.add("hidden");
@@ -1212,9 +1322,11 @@
                 activeTurnPlayerId: m.activeTurnPlayerId || null,
                 activeTurnPlayerName: m.activeTurnPlayerName || m.turn || ""
               };
-              const info = m.phase === "spin"
-                ? `Spin View • ${m.turn || ""}'s turn`
-                : `Board View${m.wedge ? ` • Playing for ${m.wedge}` : ""}`;
+              const info = m.puzzleSolved
+                ? "Puzzle complete! Waiting for next puzzle..."
+                : (m.phase === "spin"
+                  ? `Spin View • ${m.turn || ""}'s turn`
+                  : `Board View${m.wedge ? ` • Playing for ${m.wedge}` : (m.mustSpin ? " • Spin before picking consonant" : "")}`);
               document.getElementById("p-phase").textContent = info;
               applyPhoneTurnLock();
             }
@@ -1276,8 +1388,15 @@
         return;
       }
 
+      SF.registerModalClose("solve-modal", () => {
+        pendingSolve = null;
+        closeSolveModal();
+        sendHostState();
+      });
+
       if (window.SF && SF.Roster) {
-        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0, free: 0 }));
+        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, clientId: e.clientId || null, name: e.name, avatar: e.avatar, score: 0, free: 0 }));
+        if (!teams.length) teams = [{ id: "t1", name: "Team Elves", avatar: "🧝", score: 0, free: 0 }];
       }
       host = SFRoom.createHost("wheel", {
         onStatus(s, msg, code) {
@@ -1305,8 +1424,20 @@
         onMessage(id, msg, player) {
           if (!msg) return;
           if (msg.type === "JOIN") {
+            if (player && SF.Roster) {
+              const updated = SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+              if (updated.mode === "players") {
+                const nameKey = String(player.name || "").trim().toLowerCase();
+                const exists = teams.find((t) => (player.clientId && t.clientId === player.clientId) || t.id === id || t.name.trim().toLowerCase() === nameKey);
+                if (!exists) {
+                  teams.push({ id: player.clientId || id, clientId: player.clientId || null, name: player.name, avatar: player.avatar || "🎅", score: 0, free: 0 });
+                  renderAll();
+                }
+              }
+            }
             host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
             sendIdentity(id, player);
+            host.send(id, { type: "USED", used: Array.from(guessed) });
             host.send(id, Object.assign({ type: "PHASE", phase, wedge: currentWedge ? currentWedge.label : null, turn: teams[turn].name }, currentTurnPayload()));
             return;
           }
@@ -1338,7 +1469,7 @@
             if (msg.type === "HOST_NEXT_PUZZLE") { nextPuzzle(); return; }
           }
           if (msg.type === "SPIN" || msg.type === "LETTER" || msg.type === "SOLVE_GUESS") {
-            if (spinning || !isSenderOnActiveTurn(id, player)) {
+            if (spinning || puzzleSolved || !isSenderOnActiveTurn(id, player)) {
               host.send(id, { type: "TURN_DENIED", who: teams[turn] ? teams[turn].name : "active player" });
               return;
             }

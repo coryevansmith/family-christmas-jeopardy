@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .feud-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
     .feud-top-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -135,8 +135,7 @@
         <button id="btn-pass-ctrl" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="swap"></span><span>Pass Control</span></button>
         <button id="btn-reveal-all" class="btn btn-outline btn-sm" type="button">Reveal All</button>
         <button id="btn-open-buzz" class="btn btn-green btn-sm" type="button"><span data-sf-icon="bell"></span><span>Reset Buzzer</span></button>
-        <button id="btn-award-1" class="btn btn-gold btn-sm" type="button">Award Team 1</button>
-        <button id="btn-award-2" class="btn btn-gold btn-sm" type="button">Award Team 2</button>
+        <span id="feud-award-btns" style="display:contents;"></span>
         <button id="btn-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
         <button id="btn-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
       </div>
@@ -305,7 +304,7 @@
       readTotalMs = readSec * 1000;
       buzzOpensAt = Date.now() + readTotalMs;
       updateFeudReadBar();
-      if (broadcastNow && host) host.broadcast({ type: "BUZZ_READING", buzzOpensAt, readTotalMs, turnPhase: "reading" });
+      if (broadcastNow && host) host.broadcast({ type: "BUZZ_READING", buzzOpensAt, readRemainingMs: readTotalMs, readTotalMs, turnPhase: "reading" });
       readTimerId = setInterval(() => {
         if (buzzWinner || stealMode) { clearFeudReadTimer(); buzzOpensAt = 0; updateFeudReadBar(); return; }
         if (Date.now() >= buzzOpensAt) {
@@ -334,6 +333,7 @@
       { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0 }
     ];
     let host = null;
+    let awardHandler = null;
 
     function roundBank() {
       let sum = 0; ROUNDS[idx].a.forEach((row, i) => { if (revealed.has(i)) sum += row[1]; });
@@ -379,11 +379,11 @@
         turnPhase = "awarded";
       } else if (stealMode) {
         turnPhase = "steal";
-        if (buzzWinner && buzzWinner.id) {
+        if (buzzWinner && buzzWinner.id && teams.length > 1) {
           const bwIdx = teams.findIndex((t) => t.id === buzzWinner.id);
-          teamObj = bwIdx >= 0 ? teams[(bwIdx + 1) % teams.length] : teams[1] || teams[0];
+          teamObj = bwIdx >= 0 ? teams[(bwIdx + 1) % teams.length] : (teams[1] || teams[0]);
         } else {
-          teamObj = teams[1] || teams[0];
+          teamObj = teams[1] || teams[0] || null;
         }
         activePlayerName = teamObj ? teamObj.name : "Stealing Team";
       } else if (buzzWinner) {
@@ -430,8 +430,8 @@
       [1, 2, 3].forEach((n) => document.getElementById(`sx${n}`).classList.toggle("hit", strikes >= n));
       document.getElementById("btn-steal").textContent = `Steal Mode: ${stealMode ? "ON" : "Off"}`;
       document.getElementById("btn-steal").classList.toggle("active", stealMode);
-      document.getElementById("btn-award-1").disabled = roundAwarded;
-      document.getElementById("btn-award-2").disabled = roundAwarded;
+      const strikeBtn = document.getElementById("btn-strike");
+      if (strikeBtn) strikeBtn.disabled = roundAwarded;
       const b = document.getElementById("feud-board");
       b.innerHTML = r.a.map(([ans, pts], i) => {
         const open = revealed.has(i);
@@ -467,10 +467,17 @@
           <button class="mini-btn" type="button" data-adj="10" data-i="${i}">+</button>
         </div>
       </div>`).join("");
-      wrap.querySelectorAll("[data-ren]").forEach((inp) => inp.addEventListener("change", () => { teams[inp.dataset.ren].name = inp.value.trim() || "Team"; sendHostState(); }));
+      wrap.querySelectorAll("[data-ren]").forEach((inp) => inp.addEventListener("change", () => { teams[inp.dataset.ren].name = inp.value.trim() || "Team"; renderScores(); sendHostState(); }));
       wrap.querySelectorAll("[data-adj]").forEach((b) => b.addEventListener("click", () => { teams[b.dataset.i].score += Number(b.dataset.adj); renderScores(); sendHostState(); }));
-      document.getElementById("btn-award-1").textContent = `Award ${teams[0].name}`;
-      document.getElementById("btn-award-2").textContent = `Award ${teams[1].name}`;
+      const awWrap = document.getElementById("feud-award-btns");
+      if (awWrap) {
+        awWrap.innerHTML = teams.map((t, i) =>
+          `<button class="btn btn-gold btn-sm" type="button" data-award-idx="${i}" ${roundAwarded ? "disabled" : ""}>Award ${SF.escapeHtml(t.name)}</button>`
+        ).join("");
+        awWrap.querySelectorAll("[data-award-idx]").forEach((btn) => btn.addEventListener("click", () => {
+          if (awardHandler) awardHandler(Number(btn.dataset.awardIdx));
+        }));
+      }
     }
 
     function showBigX() {
@@ -486,6 +493,8 @@
       const stealBtn = document.getElementById("btn-ph-steal");
       stealBtn.textContent = `Steal Mode: ${st.stealMode ? "ON" : "Off"}`;
       stealBtn.classList.toggle("active", !!st.stealMode);
+      const phStrike = document.getElementById("btn-ph-strike");
+      if (phStrike) phStrike.disabled = !!st.roundAwarded;
 
       const bz = document.getElementById("ph-buzz");
       if (st.buzzWinner) {
@@ -581,6 +590,10 @@
           }
           if (phase === "faceoff") {
             SFRoom.setTurnBanner(banner, true);
+            btn.disabled = false; btn.className = "buzzer-btn";
+            document.getElementById("p-buzz-ico").textContent = "🔔";
+            document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!";
+            msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!";
             return;
           }
           const allowed = SFRoom.canActOnTurn({
@@ -637,12 +650,21 @@
             playerPanel.classList.remove("hidden");
             hostPanel.classList.add("hidden");
           }
+          applyFeudTurnLock();
         }
 
         const client = SFRoom.createClient("feud", {
           onConnecting: (c) => { document.getElementById("p-status").textContent = `Connecting to ${c}...`; document.getElementById("p-buzz-msg").textContent = `Connecting to ${c}...`; },
           onError: (e) => {
+            stopPhoneReadTimer();
             document.getElementById("p-status").textContent = e;
+            document.getElementById("p-play").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+          },
+          onClose: () => {
+            stopPhoneReadTimer();
+            isHost = false; currentHostId = null; currentHostName = "";
+            document.getElementById("p-status").textContent = "Disconnected from TV — tap Join Face-Off to reconnect.";
             document.getElementById("p-play").classList.add("hidden");
             document.getElementById("p-join").classList.remove("hidden");
           },
@@ -688,14 +710,14 @@
             if (m.type === "BUZZ_READING") {
               lastTurnState = { turnPhase: "reading", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
               btn.disabled = true; btn.className = "buzzer-btn locked"; document.getElementById("p-buzz-ico").textContent = "📖"; document.getElementById("p-buzz-lbl").textContent = "READ..."; msg.textContent = "Read carefully — get ready to buzz!";
-              if (m.buzzOpensAt) startPhoneReadTimer(m.buzzOpensAt, m.readTotalMs || 4000);
+              const localOpensAt = m.readRemainingMs > 0 ? (Date.now() + m.readRemainingMs) : m.buzzOpensAt;
+              if (localOpensAt) startPhoneReadTimer(localOpensAt, m.readTotalMs || 4000);
               applyFeudTurnLock();
             }
             if (m.type === "BUZZ_OPEN") {
               stopPhoneReadTimer();
               const rw = document.getElementById("p-read-wrap"); if (rw) rw.classList.add("hidden");
               lastTurnState = { turnPhase: "faceoff", activeTurnTeamId: null, activeTurnTeamName: "", activeTurnPlayerId: null, activeTurnPlayerName: "" };
-              btn.disabled = false; btn.className = "buzzer-btn"; document.getElementById("p-buzz-ico").textContent = "🔔"; document.getElementById("p-buzz-lbl").textContent = "BUZZ IN!"; msg.textContent = "FACE-OFF LIVE — TAP TO BUZZ!";
               applyFeudTurnLock();
             }
             if (m.type === "BUZZ_LOCK") {
@@ -747,8 +769,8 @@
       }
 
       if (window.SF && SF.Roster) {
-        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0 }));
-        renderScores();
+        teams = SF.Roster.getEntries().map((e) => ({ id: e.id, clientId: e.clientId || null, name: e.name, avatar: e.avatar, score: 0 }));
+        if (!teams.length) teams = [{ id: "t1", name: "Team Elves", avatar: "🧝", score: 0 }];
       }
 
       const award = (ti) => {
@@ -756,8 +778,9 @@
         const pts = roundBank(); if (!pts) return SF.toast("Reveal at least one answer first!");
         roundAwarded = true;
         teams[ti].score += pts; SF.Sound.feudWin(); SF.launchConfetti(140); SF.toast(`${teams[ti].name} wins +${pts} pts!`);
-        revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; clearFeudReadTimer(); buzzOpensAt = 0; renderRound();
+        strikes = 0; stealMode = false; buzzWinner = null; clearFeudReadTimer(); buzzOpensAt = 0; renderRound();
       };
+      awardHandler = award;
       const prevSurvey = () => { idx = (idx - 1 + ROUNDS.length) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; roundAwarded = false; startFeudReadLock(true); renderRound(); };
       const nextSurvey = () => { idx = (idx + 1) % ROUNDS.length; revealed = new Set(); strikes = 0; stealMode = false; buzzWinner = null; roundAwarded = false; startFeudReadLock(true); renderRound(); };
       const toggleSteal = () => { if (roundAwarded) return; stealMode = !stealMode; clearFeudReadTimer(); buzzOpensAt = 0; updateFeudReadBar(); if (!stealMode && !buzzWinner) startFeudReadLock(true); renderRound(); };
@@ -774,7 +797,7 @@
           host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
           if (roundAwarded || stealMode) host.send(id, Object.assign({ type: "TURN_STATE" }, feudTurnPayload()));
           else if (buzzWinner) host.send(id, Object.assign({ type: "BUZZ_LOCK", who: buzzWinner.name, you: buzzWinner.rawId === id }, feudTurnPayload()));
-          else if (isFeudReadLocked()) host.send(id, { type: "BUZZ_READING", buzzOpensAt, readTotalMs, turnPhase: "reading" });
+          else if (isFeudReadLocked()) host.send(id, { type: "BUZZ_READING", buzzOpensAt, readRemainingMs: Math.max(0, buzzOpensAt - Date.now()), readTotalMs, turnPhase: "reading" });
           else host.send(id, { type: "BUZZ_OPEN" });
         },
         onPlayers(list) {
@@ -791,6 +814,18 @@
         onMessage(id, msg, player) {
           if (!msg) return;
           if (msg.type === "JOIN") {
+            if (player && SF.Roster) {
+              const updated = SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+              if (updated.mode === "players") {
+                const nameKey = String(player.name || "").trim().toLowerCase();
+                const exists = teams.find((t) => (player.clientId && t.clientId === player.clientId) || t.id === id || t.name.trim().toLowerCase() === nameKey);
+                if (!exists) {
+                  teams.push({ id: player.clientId || id, clientId: player.clientId || null, name: player.name, avatar: player.avatar || "🎅", score: 0 });
+                  renderScores();
+                  sendHostState();
+                }
+              }
+            }
             host.send(id, { type: "HOST_STATUS", hostId: hostPhoneId, hostName: hostPhoneName });
             sendFeudIdentity(id, player);
             host.send(id, Object.assign({ type: "TURN_STATE" }, feudTurnPayload()));
@@ -827,6 +862,7 @@
               SF.Sound.unlock(); ROUNDS[idx].a.forEach((_, i) => revealed.add(i)); SF.Sound.chime(); renderRound(); return;
             }
             if (msg.type === "HOST_STRIKE") {
+              if (roundAwarded) return;
               SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX();
               if (strikes >= 3 && !stealMode) { stealMode = true; SF.toast("⚡ 3 Strikes! Steal Mode ON — other team's chance!"); }
               renderRound(); return;
@@ -859,6 +895,7 @@
       });
       document.getElementById("btn-close-lobby").addEventListener("click", () => SF.closeModal(document.getElementById("lobby-modal")));
       document.getElementById("btn-strike").addEventListener("click", () => {
+        if (roundAwarded) return;
         SF.Sound.unlock(); SF.Sound.feudStrike(); strikes = Math.min(3, strikes + 1); showBigX();
         if (strikes >= 3 && !stealMode) { stealMode = true; SF.toast("⚡ 3 Strikes! Steal Mode ON — other team's chance!"); }
         renderRound();
@@ -924,8 +961,6 @@
         ]
       });
       SF.mountTvLegend(document.getElementById("host-view"), "Host Phone Mode Supported");
-      document.getElementById("btn-award-1").addEventListener("click", () => award(0));
-      document.getElementById("btn-award-2").addEventListener("click", () => award(1));
       document.getElementById("btn-prev").addEventListener("click", prevSurvey);
       document.getElementById("btn-next").addEventListener("click", nextSurvey);
       syncReadSecBtn(); startFeudReadLock(true); renderRound();

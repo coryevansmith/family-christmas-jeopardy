@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223a" />
+  <link rel="stylesheet" href="shared.css?v=20261223b" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223a" defer></script>
-  <script src="shared-ui.js?v=20261223a" defer></script>
-  <script src="shared-room.js?v=20261223a" defer></script>
+  <script src="shared-icons.js?v=20261223b" defer></script>
+  <script src="shared-ui.js?v=20261223b" defer></script>
+  <script src="shared-room.js?v=20261223b" defer></script>
   <style>
     .test-badge {
       display: inline-flex; align-items: center; justify-content: center;
@@ -515,6 +515,12 @@
             const s = document.getElementById("p-status");
             s.style.color = "#ff9ea8"; s.textContent = err;
           },
+          onClose: () => {
+            document.getElementById("p-controller").classList.add("hidden");
+            document.getElementById("p-join").classList.remove("hidden");
+            const s = document.getElementById("p-status");
+            s.style.color = "#ff9ea8"; s.textContent = "Disconnected from TV — tap Join Bidding to reconnect.";
+          },
           onOpen: () => {
             myName = document.getElementById("p-name").value.trim() || myName || "Player";
             SFRoom.PhoneProfile.save({ name: myName, avatar: myAv, teamId: myTeamId, roomCode: cleanRoom });
@@ -550,7 +556,12 @@
                 }
               }
               document.getElementById("p-result-box").classList.add("hidden");
-              if (m.resetBid) {
+              if (typeof m.lockedAmount === "number") {
+                lastBid = m.lockedAmount;
+                document.getElementById("p-bid-form").classList.add("hidden");
+                document.getElementById("p-locked-val").textContent = fmt(lastBid);
+                document.getElementById("p-locked-box").classList.remove("hidden");
+              } else if (m.resetBid) {
                 lastBid = null;
                 document.getElementById("p-bid-input").value = "";
                 document.getElementById("p-bid-input").disabled = false;
@@ -618,8 +629,10 @@
         });
         document.getElementById("btn-p-leave").addEventListener("click", () => {
           SFRoom.PhoneProfile.clear();
+          client.disconnect();
           document.getElementById("p-controller").classList.add("hidden");
           document.getElementById("p-join").classList.remove("hidden");
+          document.getElementById("p-status").textContent = "";
         });
 
         const auto = SFRoom.PhoneProfile.shouldAutoJoin(cleanRoom);
@@ -636,8 +649,11 @@
       let deck = [];
       let showcaseBundle = [];
       let roundIndex = 0; // 0..ROUND_LIMIT-1 normal, ROUND_LIMIT = Showcase, ROUND_LIMIT+1 = Podium
-      let bids = {}; // key -> { id, name, avatar, amount, source, targetId, targetLabel }
+      let bids = {}; // key -> { id, clientId, name, avatar, amount, source, targetId, targetLabel, scoreName }
       let revealed = false;
+      let allOverPending = false;
+      let lastRevealEval = null;
+      let lastRevealPts = 1;
       let gameScores = {}; // targetId -> { id, name, avatar, score }
       let timerId = null, timeLeft = 0;
       let rollId = null;
@@ -645,6 +661,8 @@
 
       function initGame() {
         revealed = false;
+        allOverPending = false;
+        lastRevealEval = null;
         stopTimer();
         const shuffled = shuffle(CATALOG);
         deck = shuffled.slice(0, ROUND_LIMIT);
@@ -683,13 +701,24 @@
         return deck[roundIndex] || CATALOG[0];
       }
 
-      function resolveTarget(pid, pName) {
-        const res = SF.Roster.resolveBuzzerTarget(pid || pName);
+      function resolveTarget(playerObj) {
+        const res = SF.Roster.resolveBuzzerTarget(playerObj);
         if (res && res.entry) {
-          return { targetId: res.entry.id, targetLabel: res.displayName || res.entry.name, avatar: res.entry.avatar };
+          return {
+            targetId: res.entry.id,
+            targetLabel: res.displayLabel || res.entry.name,
+            scoreName: res.entry.name,
+            avatar: res.entry.avatar || (playerObj && playerObj.avatar) || "🎅"
+          };
         }
+        const pName = (playerObj && playerObj.name) || "Player";
         const fallback = SF.Roster.getEntries()[0];
-        return { targetId: fallback ? fallback.id : (pid || pName), targetLabel: pName, avatar: "🎅" };
+        return {
+          targetId: fallback ? fallback.id : ((playerObj && (playerObj.clientId || playerObj.id)) || pName),
+          targetLabel: pName,
+          scoreName: fallback ? fallback.name : pName,
+          avatar: (playerObj && playerObj.avatar) || "🎅"
+        };
       }
 
       function stopTimer() {
@@ -720,10 +749,9 @@
         }, 1000);
       }
 
-      function broadcastRoundState(resetBid) {
-        if (isPodium()) return;
+      function buildRoundStatePayload(resetBid, lockedAmount) {
         const item = currentItem();
-        host.broadcast({
+        const payload = {
           type: "ROUND_STATE",
           isShowcase: !!item.isShowcase,
           cat: item.cat,
@@ -733,7 +761,50 @@
           icon: item.isShowcase ? "🎁" : (item.icon || "🎁"),
           resetBid: !!resetBid,
           turnPhase: isPodium() ? "gameover" : (revealed ? "reveal" : "bidding")
-        });
+        };
+        if (typeof lockedAmount === "number") payload.lockedAmount = lockedAmount;
+        return payload;
+      }
+
+      function broadcastRoundState(resetBid) {
+        if (isPodium()) return;
+        host.broadcast(buildRoundStatePayload(resetBid));
+      }
+
+      function findExistingBidForPhone(peerId, player) {
+        if (bids[peerId]) return bids[peerId];
+        if (player && player.clientId) {
+          return Object.values(bids).find((b) => b.source === "phone" && b.clientId === player.clientId) || null;
+        }
+        return null;
+      }
+
+      function sendCurrentStateToPhone(id, player) {
+        if (isPodium()) {
+          const sorted = Object.values(gameScores).sort((a, b) => b.score - a.score);
+          const champ = sorted[0];
+          host.send(id, { type: "GAME_OVER", champText: champ ? `🏆 ${champ.name} wins!` : "Game Over!" });
+          return;
+        }
+        const existingBid = findExistingBidForPhone(id, player);
+        if (revealed) {
+          const item = currentItem();
+          const winnerIds = (lastRevealEval && lastRevealEval.winners || []).map((w) => w.id);
+          const winnerCids = (lastRevealEval && lastRevealEval.winners || []).map((w) => w.clientId).filter(Boolean);
+          const isWin = winnerIds.includes(id) || (player && player.clientId && winnerCids.includes(player.clientId));
+          host.send(id, buildRoundStatePayload(false, existingBid ? existingBid.amount : undefined));
+          host.send(id, {
+            type: "REVEAL",
+            price: item.price,
+            url: item.url || "",
+            winnerIds: isWin ? [id] : [],
+            exact: !!(lastRevealEval && lastRevealEval.exact),
+            points: lastRevealPts,
+            yourId: id
+          });
+        } else {
+          host.send(id, buildRoundStatePayload(!existingBid, existingBid ? existingBid.amount : undefined));
+        }
       }
 
       function evaluateBids(price, allowOverFallback = false) {
@@ -755,25 +826,65 @@
       }
 
       function revealPrice(allowOverFallback = false) {
-        if (isPodium()) return;
+        if (isPodium() || revealed) return;
         stopTimer();
         const item = currentItem();
         const evalRes = evaluateBids(item.price, allowOverFallback);
 
         if (evalRes.allOver && !allowOverFallback && evalRes.list.length) {
-          revealed = true;
+          allOverPending = true;
           SF.Sound.wrong();
           document.getElementById("over-banner").classList.remove("hidden");
           renderAll(evalRes);
           return;
         }
 
+        allOverPending = false;
         document.getElementById("over-banner").classList.add("hidden");
         revealed = true;
+        lastRevealEval = evalRes;
 
-        // Animate rolling digits
+        // Award points
+        const basePts = item.isShowcase ? 3 : 1;
+        const pts = evalRes.exact ? basePts + (item.isShowcase ? 2 : 1) : basePts;
+        lastRevealPts = pts;
+        const awarded = new Set();
+        evalRes.winners.forEach((w) => {
+          const tid = w.targetId || w.id;
+          if (!gameScores[tid]) gameScores[tid] = { id: tid, name: w.scoreName || w.targetLabel || w.name, avatar: w.avatar || "🎅", score: 0 };
+          if (!awarded.has(tid)) {
+            awarded.add(tid);
+            gameScores[tid].score += pts;
+            if (SF.Roster.addNightScore) SF.Roster.addNightScore(tid, pts);
+          }
+        });
+
+        if (evalRes.winners.length) {
+          SF.Sound.correct();
+          SF.Sound.applause(1.1, 0.15);
+          if (typeof SF.launchConfetti === "function") SF.launchConfetti(140, true);
+          SF.toast(evalRes.exact ? `🎯 EXACT MATCH! +${pts} pts!` : `🏆 Winner! +${pts} pt${pts > 1 ? "s" : ""}`);
+        } else {
+          SF.Sound.chime();
+        }
+
+        const winnerIds = evalRes.winners.map((w) => w.id);
+        const winnerCids = evalRes.winners.map((w) => w.clientId).filter(Boolean);
+        liveConnected.forEach((lp) => {
+          const isWin = winnerIds.includes(lp.id) || (lp.clientId && winnerCids.includes(lp.clientId));
+          host.send(lp.id, { type: "REVEAL", price: item.price, url: item.url || "", winnerIds: isWin ? [lp.id] : [], exact: evalRes.exact, points: pts, yourId: lp.id });
+        });
+
+        document.getElementById("btn-reveal").classList.add("hidden");
+        document.getElementById("btn-timer").classList.add("hidden");
+        document.getElementById("btn-next").classList.remove("hidden");
+        document.getElementById("btn-next").textContent = isShowcase() ? "🏆 View Podium" : (roundIndex === ROUND_LIMIT - 1 ? "🎁 Showcase Showdown →" : "Next Item →");
+        renderAll(evalRes);
+
+        // Animate rolling digits AFTER renderAll so the animation isn't immediately overwritten
         const priceEl = document.getElementById("price-tag-val");
         if (priceEl) {
+          priceEl.classList.remove("revealed");
           let ticks = 0;
           rollId = setInterval(() => {
             ticks++;
@@ -787,39 +898,6 @@
           }, 45);
         }
 
-        // Award points
-        const basePts = item.isShowcase ? 3 : 1;
-        const pts = evalRes.exact ? basePts + (item.isShowcase ? 2 : 1) : basePts;
-        const awarded = new Set();
-        evalRes.winners.forEach((w) => {
-          const tid = w.targetId || w.id;
-          if (!gameScores[tid]) gameScores[tid] = { id: tid, name: w.targetLabel || w.name, avatar: w.avatar || "🎅", score: 0 };
-          if (!awarded.has(tid)) {
-            awarded.add(tid);
-            gameScores[tid].score += pts;
-            if (SF.Roster.addNightScore) SF.Roster.addNightScore(tid, pts);
-          }
-        });
-
-        if (evalRes.winners.length) {
-          SF.Sound.correct();
-          SF.Sound.applause(1.1, 0.15);
-          if (typeof SF.confetti === "function") SF.confetti();
-          SF.toast(evalRes.exact ? `🎯 EXACT MATCH! +${pts} pts!` : `🏆 Winner! +${pts} pt${pts > 1 ? "s" : ""}`);
-        } else {
-          SF.Sound.chime();
-        }
-
-        const winnerIds = evalRes.winners.map((w) => w.id);
-        liveConnected.forEach(({ id }) => {
-          host.send(id, { type: "REVEAL", price: item.price, url: item.url || "", winnerIds, exact: evalRes.exact, points: pts, yourId: id });
-        });
-
-        document.getElementById("btn-reveal").classList.add("hidden");
-        document.getElementById("btn-timer").classList.add("hidden");
-        document.getElementById("btn-next").classList.remove("hidden");
-        document.getElementById("btn-next").textContent = isShowcase() ? "🏆 View Podium" : (roundIndex === ROUND_LIMIT - 1 ? "🎁 Showcase Showdown →" : "Next Item →");
-        renderAll(evalRes);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ roundIndex, ts: Date.now() })); } catch (_) {}
       }
 
@@ -844,6 +922,7 @@
         }
 
         const item = currentItem();
+        const tagText = revealed ? fmt(item.price) : (allOverPending ? "ALL OVER!" : "$???.??");
         pill.textContent = item.isShowcase ? `✨ ${HERO_LABEL}` : `Round ${roundIndex + 1} of ${ROUND_LIMIT}`;
         if (item.isShowcase) {
           body.innerHTML = `
@@ -855,10 +934,10 @@
                 <div class="bundle-photo-box">${it.img ? `<img src="${SF.escapeHtml(it.img)}" alt="${SF.escapeHtml(it.title)}" referrerpolicy="no-referrer" loading="eager" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><span class="b-emo" style="display:none;">${it.icon}</span>` : `<span class="b-emo">${it.icon}</span>`}</div>
                 <div class="b-title">${SF.escapeHtml(it.title)}</div>
                 <div class="b-price">${revealed ? fmt(it.price) : "$??.??"}</div>
-                ${revealed && it.url ? `<button type="button" class="walmart-link" onclick="showWalmartQR('${SF.escapeHtml(it.url)}', '${SF.escapeHtml(it.title)}')">Scan on Phone (QR)</button>` : ""}
+                ${revealed && it.url ? `<button type="button" class="walmart-link" data-wqr-url="${SF.escapeHtml(it.url)}" data-wqr-title="${SF.escapeHtml(it.title)}">Scan on Phone (QR)</button>` : ""}
               </div>`).join("")}
             </div>
-            <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${revealed ? fmt(item.price) : "$???.??"}</span></div>
+            <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${tagText}</span></div>
           `;
         } else {
           body.innerHTML = `
@@ -866,10 +945,13 @@
             <span class="cat-badge">${SF.escapeHtml(item.cat)}</span>
             <h2 class="product-title">${SF.escapeHtml(item.title)}</h2>
             <p class="product-clue">${SF.escapeHtml(item.clue)}</p>
-            <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${revealed ? fmt(item.price) : "$???.??"}</span></div>
-            ${revealed && item.url ? `<button type="button" class="walmart-link" onclick="showWalmartQR('${SF.escapeHtml(item.url)}', '${SF.escapeHtml(item.title)}')">Scan on Phone (QR)</button>` : ""}
+            <div class="price-tag-box"><span id="price-tag-val" class="price-tag-val ${revealed ? "revealed" : ""}">${tagText}</span></div>
+            ${revealed && item.url ? `<button type="button" class="walmart-link" data-wqr-url="${SF.escapeHtml(item.url)}" data-wqr-title="${SF.escapeHtml(item.title)}">Scan on Phone (QR)</button>` : ""}
           `;
         }
+        body.querySelectorAll("[data-wqr-url]").forEach((btn) => {
+          btn.addEventListener("click", () => window.showWalmartQR(btn.dataset.wqrUrl, btn.dataset.wqrTitle));
+        });
       }
 
       window.showWalmartQR = function (url, title) {
@@ -886,7 +968,7 @@
             </div>`;
           document.body.appendChild(modal);
           modal.querySelector("#sf-wqr-close").addEventListener("click", () => {
-            modal.classList.add("hidden");
+            SF.closeModal(modal);
           });
         }
         modal.querySelector("#sf-wqr-title").textContent = title ? `Scan: ${title}` : "Scan on Phone";
@@ -926,6 +1008,9 @@
             } else {
               right = `<strong>${fmt(b.amount)}</strong>`;
             }
+          } else if (allOverPending) {
+            cls = "bid-row over";
+            right = `<strong>${fmt(b.amount)}</strong> <span class="badge-sm badge-over">OVER</span>`;
           }
           const label = b.targetLabel && b.targetLabel !== b.name ? b.targetLabel : b.name;
           return `<div class="${cls}"><span>${SF.escapeHtml(b.avatar || "🎅")} ${SF.escapeHtml(label)}</span><span style="display:flex; align-items:center; gap:6px;">${right}</span></div>`;
@@ -966,10 +1051,7 @@
           document.getElementById("conn-dot").className = "status-dot " + (status === "online" ? "online" : status === "connecting" ? "warn" : "");
         },
         onConnect(id) {
-          if (!isPodium()) {
-            const item = currentItem();
-            host.send(id, { type: "ROUND_STATE", isShowcase: !!item.isShowcase, cat: item.cat, title: item.title, clue: item.clue, img: item.isShowcase ? (item.items && item.items[0] ? item.items[0].img || "" : "") : (item.img || ""), icon: item.isShowcase ? "🎁" : (item.icon || "🎁"), resetBid: !revealed && !bids[id], turnPhase: revealed ? "reveal" : (bids[id] ? "locked" : "bidding") });
-          }
+          sendCurrentStateToPhone(id, null);
         },
         onPlayers(list) {
           liveConnected = list;
@@ -981,13 +1063,30 @@
         },
         onMessage(id, msg, player) {
           if (!msg) return;
-          if (msg.type === "BID" && !revealed && !isPodium() && !bids[id]) {
+          if (msg.type === "JOIN" && player) {
+            const updated = SF.Roster.syncPhonePlayer({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+            if (updated.mode === "players") {
+              const t = resolveTarget({ id, clientId: player.clientId || msg.clientId || null, name: player.name, avatar: player.avatar, teamId: msg.teamId || player.teamId || null });
+              if (t.targetId && !gameScores[t.targetId]) {
+                gameScores[t.targetId] = { id: t.targetId, name: t.scoreName || player.name, avatar: t.avatar || player.avatar || "🎅", score: 0 };
+                renderScores();
+              }
+            }
+            sendCurrentStateToPhone(id, player);
+            return;
+          }
+          if (msg.type === "BID" && !revealed && !allOverPending && !isPodium()) {
+            const existingBid = findExistingBidForPhone(id, player);
+            if (existingBid) return;
             const pName = (player && player.name) || msg.name || "Player";
             const pAv = (player && player.avatar) || msg.avatar || "🎅";
+            const pCid = (player && player.clientId) || null;
+            const pTeamId = (player && player.teamId) || msg.teamId || null;
             const amt = parseBid(msg.amount);
             if (amt === null) return;
-            const t = resolveTarget(id, pName);
-            bids[id] = { id, name: pName, avatar: pAv, amount: amt, source: "phone", targetId: t.targetId, targetLabel: t.targetLabel };
+            const t = resolveTarget({ id, clientId: pCid, name: pName, avatar: pAv, teamId: pTeamId });
+            const bidKey = pCid || id;
+            bids[bidKey] = { id, clientId: pCid, name: pName, avatar: pAv, amount: amt, source: "phone", targetId: t.targetId, targetLabel: t.targetLabel, scoreName: t.scoreName };
             SF.Sound.buzz();
             renderBids();
           }
@@ -1014,7 +1113,7 @@
         if (couchVisible) renderCouch();
       });
       document.getElementById("btn-couch-lock").addEventListener("click", () => {
-        if (revealed || isPodium()) return;
+        if (revealed || allOverPending || isPodium()) return;
         let added = 0;
         document.querySelectorAll("[data-couch-id]").forEach((inp) => {
           const v = parseBid(inp.value);
@@ -1023,7 +1122,7 @@
             bids[cid] = {
               id: cid, name: inp.dataset.couchName, avatar: inp.dataset.couchAv,
               amount: v, source: "couch",
-              targetId: inp.dataset.couchId, targetLabel: inp.dataset.couchName
+              targetId: inp.dataset.couchId, targetLabel: inp.dataset.couchName, scoreName: inp.dataset.couchName
             };
             added++;
           }
@@ -1034,6 +1133,8 @@
       document.getElementById("btn-reveal").addEventListener("click", () => revealPrice(false));
       document.getElementById("btn-rebid").addEventListener("click", () => {
         revealed = false;
+        allOverPending = false;
+        lastRevealEval = null;
         stopTimer();
         bids = {};
         document.querySelectorAll("[data-couch-id]").forEach((inp) => { inp.value = ""; });
@@ -1047,6 +1148,8 @@
       document.getElementById("btn-next").addEventListener("click", () => {
         roundIndex += 1;
         revealed = false;
+        allOverPending = false;
+        lastRevealEval = null;
         stopTimer();
         bids = {};
         document.querySelectorAll("[data-couch-id]").forEach((inp) => { inp.value = ""; });
