@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223b" />
+  <link rel="stylesheet" href="shared.css?v=20261223c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223b" defer></script>
-  <script src="shared-ui.js?v=20261223b" defer></script>
-  <script src="shared-room.js?v=20261223b" defer></script>
+  <script src="shared-icons.js?v=20261223c" defer></script>
+  <script src="shared-ui.js?v=20261223c" defer></script>
+  <script src="shared-room.js?v=20261223c" defer></script>
+  <script src="shared-test-data.js?v=20261223c" defer></script>
   <style>
     .board-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
     .board-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; width: 100%; }
@@ -267,7 +268,7 @@
   <div id="avatar-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 8px;">Pick Team Avatar</h2><div id="team-av-grid"></div><button id="btn-close-av" class="btn btn-gold" type="button" style="margin-top:12px;">Done</button></div></div>
 
   <script>
-    const CATEGORIES = [
+    let CATEGORIES = [
       { id: "movies", title: "Christmas Movies", clues: [
         { value: 100, q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?", a: "Kevin (McCallister)", correctChoice: "Kevin", choices: ["Kevin", "Buddy", "Ralphie", "Charlie"] },
         { value: 200, q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?", a: "Candy, candy canes, candy corns, and syrup", correctChoice: "Candy, candy canes, candy corns, and syrup", choices: ["Cookies, cocoa, frosting, and sugar", "Candy, candy canes, candy corns, and syrup", "Peppermint, waffles, fudge, and milk", "Gingerbread, gumdrops, pie, and honey"] },
@@ -311,8 +312,8 @@
         { value: 500, q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?", a: "The pecan tree", correctChoice: "The pecan tree", choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"] }
       ]}
     ];
-    const FJ = { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" };
-    const STORE_KEY = "smith_family_jeopardy_hub_v1";
+    let FJ = { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" };
+    let STORE_KEY = "smith_family_jeopardy_hub_v1";
     const money = (n) => (n < 0 ? `-$${Math.abs(Math.round(n))}` : `$${Math.round(n)}`);
     const safeWager = (value) => { const n = Number(value); return Number.isFinite(n) ? Math.max(0, n) : 0; };
     let used = {}, mcOn = false, readSec = 4, boardControllerId = null, activeClue = null, fjActive = false, fjTimerId = null, readTimerId = null, readFlashTimer = null, host = null;
@@ -599,6 +600,11 @@
       }));
     }
     window.addEventListener("DOMContentLoaded", () => {
+      if (SF.IS_TEST_MODE && window.SFTestData && SFTestData.jeopardy) {
+        CATEGORIES = SFTestData.jeopardy.categories;
+        FJ = SFTestData.jeopardy.finalJeopardy;
+        STORE_KEY = SF.TEST_PREFIX + STORE_KEY;
+      }
       SF.initDpad({ onBack: () => SF.confirmLeaveGame() });
       const roomParam = new URLSearchParams(window.location.search).get("room");
       if (roomParam) {

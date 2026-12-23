@@ -5,9 +5,9 @@ Browser-based party game hub built for living-room TV play with live phone contr
 ## Live URLs
 
 - **Christmas Hub (live)**: https://coryevansmith.github.io/family-christmas-jeopardy/
-- **Isolated Test Hub**: https://coryevansmith.github.io/family-christmas-jeopardy/test/
+- **Isolated Test Hub (non-spoiler practice data)**: https://coryevansmith.github.io/family-christmas-jeopardy/?mode=test
 
-Changes in `test/` are completely isolated from the live root pages so games and layout updates can be tested safely before promoting to the main Hub.
+Opening **Test Hub** (`?mode=test`, accessible directly from the Hub header button or Menu drawer) runs the exact same UI with isolated `test_` storage, isolated PeerJS room IDs, and non-spoiler practice datasets (`shared-test-data.js`) so you can rehearse every game safely without spoiling Christmas questions.
 
 ## Included games
 
@@ -28,12 +28,13 @@ Changes in `test/` are completely isolated from the live root pages so games and
 
 ## Repository structure
 
-- `index.html`: live Hub launcher
+- `index.html`: live Hub launcher (with Test Hub toggle)
 - `jeopardy.html`, `feud.html`, `wheel.html`, `bingo.html`, `draw.html`, `price.html`, `fireplace.html`: game and intermission pages
 - `shared-room.js`: PeerJS WebRTC room manager and QR generator
-- `shared-ui.js`: shared UI helpers and controls
+- `shared-ui.js`: shared UI helpers, controls, and `?mode=test` chrome
+- `shared-icons.js`: inline SVG icon library
+- `shared-test-data.js`: non-spoiler practice datasets for Test Hub (`?mode=test`)
 - `shared.css`: shared theme and responsive TV/mobile styles
-- `test/`: isolated mirror of the Hub for staging and testing
 
 ## Cache busting
 

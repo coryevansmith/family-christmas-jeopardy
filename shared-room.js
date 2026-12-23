@@ -105,11 +105,11 @@
   }
 
   function peerId(channel, code) {
-    return `sf-xmas-${channel}-${code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
+    return `sf-xmas-${IS_TEST_MODE ? "test-" : ""}${channel}-${code.toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
   }
 
   function joinUrlForCurrentPage(code) {
-    return window.location.href.split("?")[0] + "?room=" + encodeURIComponent(code);
+    return window.location.href.split("?")[0] + "?room=" + encodeURIComponent(code) + (IS_TEST_MODE ? "&mode=test" : "");
   }
 
   function renderQR(containerEl, url) {
@@ -348,6 +348,6 @@
       + (subText ? `<div style="font-size:0.78rem;font-weight:600;opacity:0.9;margin-top:3px;">${esc(subText)}</div>` : "");
   }
 
-  window.SFRoom = { getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker, PhoneProfile, canActOnTurn, setTurnBanner };
+  window.SFRoom = { IS_TEST_MODE, getOrCreateRoomCode, setRoomCode, joinUrlForCurrentPage, renderQR, vibrate, createHost, createClient, renderAvatarPicker, PhoneProfile, canActOnTurn, setTurnBanner };
   if (window.SF) window.SF.PhoneProfile = PhoneProfile;
 })();

@@ -3,7 +3,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const root = __dirname;
-const sharedFiles = new Set(['shared.css', 'shared-icons.js', 'shared-room.js', 'shared-ui.js']);
+const sharedFiles = new Set(['shared.css', 'shared-icons.js', 'shared-room.js', 'shared-ui.js', 'shared-test-data.js']);
 const versions = new Map();
 const errors = [];
 const htmlFiles = [];
@@ -73,7 +73,7 @@ for (const page of htmlFiles.sort()) {
   }
 }
 
-for (const file of ['shared-icons.js', 'shared-room.js', 'shared-ui.js']) {
+for (const file of ['shared-icons.js', 'shared-room.js', 'shared-ui.js', 'shared-test-data.js']) {
   const result = spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
   if (result.status !== 0) errors.push(`${file}: syntax check failed\n${result.stderr || result.error?.message || ''}`);
 }
@@ -82,5 +82,5 @@ if (errors.length) {
   console.error(`Smoke check failed:\n${errors.map(error => `- ${error}`).join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`Smoke check passed: ${htmlFiles.length} HTML pages and 3 shared JavaScript files.`);
+  console.log(`Smoke check passed: ${htmlFiles.length} HTML pages and 4 shared JavaScript files.`);
 }

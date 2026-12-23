@@ -767,6 +767,39 @@
       b.classList.toggle("active", prefs.sound);
     });
   }
+  function testHref(url) {
+    if (!IS_TEST_MODE || !url || /^([a-z][a-z\d+.-]*:|\/\/|#)/i.test(url)) return url;
+    if (/[?&]mode=test(?:&|$)/i.test(url)) return url;
+    return url + (url.includes("?") ? "&mode=test" : "?mode=test");
+  }
+  function applyTestModeChrome() {
+    if (!IS_TEST_MODE) return;
+    document.documentElement.classList.add("test-mode");
+    if (document.body) document.body.classList.add("test-mode");
+    document.querySelectorAll('a[href]').forEach((a) => {
+      if (a.dataset.sfLiveLink === "1") return;
+      const href = a.getAttribute("href") || "";
+      if (/^[a-z0-9_-]+\.html(\?.*)?$/i.test(href)) {
+        a.setAttribute("href", testHref(href));
+      }
+    });
+    const brand = document.querySelector(".tv-brand, .corner-crest");
+    if (brand && !brand.querySelector(".test-mode-badge")) {
+      const badge = document.createElement("span");
+      badge.className = "test-mode-badge";
+      badge.textContent = "TEST MODE";
+      badge.title = "Non-spoiler practice data · Isolated room & scores";
+      brand.appendChild(badge);
+    }
+    document.querySelectorAll(".phone-topbar .phone-id-group").forEach((grp) => {
+      if (!grp.querySelector(".test-mode-badge")) {
+        const badge = document.createElement("span");
+        badge.className = "test-mode-badge sm";
+        badge.textContent = "TEST";
+        grp.appendChild(badge);
+      }
+    });
+  }
   function wireSharedControls() {
     document.querySelectorAll("[data-sf-crest]").forEach((el) => { el.innerHTML = crestSvg(el.dataset.sfCrest || "compact"); });
     document.querySelectorAll("[data-sf-theme-open]").forEach((b) => b.addEventListener("click", openThemeModal));
@@ -778,6 +811,7 @@
       b.addEventListener("click", openSettingsDrawer);
     });
     syncSoundButtons();
+    applyTestModeChrome();
   }
 
   /* ---- Shared Game Night Roster (localStorage: sf_game_night_roster_v1) ---- */
@@ -1075,7 +1109,7 @@
       document.body.appendChild(modal);
       modal.querySelector("#sf-leave-stay").addEventListener("click", () => closeModal(modal));
       modal.querySelector("#sf-leave-go").addEventListener("click", () => {
-        window.location.replace(targetUrl);
+        window.location.replace(testHref(targetUrl));
       });
     }
     lastFocused = currentFocus;
@@ -1085,6 +1119,7 @@
   }
 
   window.SF = {
+    IS_TEST_MODE, TEST_PREFIX, testHref,
     THEMES, AVATARS, prefs, Sound, Roster, escapeHtml, crestSvg, toast, launchConfetti,
     applyTheme, openThemeModal, initDpad, setFocus, closeModal, registerModalClose, topModal,
     savePrefs, confirmLeaveGame,

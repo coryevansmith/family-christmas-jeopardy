@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223b" />
+  <link rel="stylesheet" href="shared.css?v=20261223c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223b" defer></script>
-  <script src="shared-ui.js?v=20261223b" defer></script>
-  <script src="shared-room.js?v=20261223b" defer></script>
+  <script src="shared-icons.js?v=20261223c" defer></script>
+  <script src="shared-ui.js?v=20261223c" defer></script>
+  <script src="shared-room.js?v=20261223c" defer></script>
   <style>
     .hub-main {
       flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
@@ -182,10 +182,13 @@
     <main class="hub-main">
       <section class="hub-head">
         <div>
-          <h2 class="hub-title">Choose Tonight's Game</h2>
-          <p class="hub-subtitle">Six living-room favorites built for kids and adults—live phone controllers, zero app downloads.</p>
+          <h2 id="hub-heading" class="hub-title">Choose Tonight's Game</h2>
+          <p id="hub-sub" class="hub-subtitle">Six living-room favorites built for kids and adults—live phone controllers, zero app downloads.</p>
         </div>
-        <div id="hub-roster-bar" class="roster-bar"></div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+          <div id="hub-roster-bar" class="roster-bar"></div>
+          <a id="btn-test-hub" class="btn btn-outline btn-sm" href="index.html?mode=test" title="Practice with non-spoiler data and isolated test room"><span data-sf-icon="sparkle"></span><span>Test Hub</span></a>
+        </div>
       </section>
 
       <section class="game-grid">
@@ -457,9 +460,10 @@
               renderTeamButtons("p-join-teams", "p-join-teams-wrap", lastRoster);
             }
             if (m.type === "NAVIGATE" && m.game) {
-              const targetUrl = `${m.game}?room=${encodeURIComponent(m.room || cleanRoom)}`;
+              const isTest = !!(m.testMode || SF.IS_TEST_MODE);
+              const targetUrl = `${m.game}?room=${encodeURIComponent(m.room || cleanRoom)}${isTest ? "&mode=test" : ""}`;
               const gName = GAME_NAMES[m.game] || "Game";
-              document.getElementById("p-launch-text").textContent = `Host launched ${gName}!`;
+              document.getElementById("p-launch-text").textContent = `Host launched ${gName}${isTest ? " (Test)" : ""}!`;
               const link = document.getElementById("p-launch-link");
               link.href = targetUrl;
               link.textContent = `Join ${gName} →`;
@@ -483,10 +487,24 @@
       }
 
       /* ---- TV HUB HOST MODE ---- */
+      if (SF.IS_TEST_MODE) {
+        const heading = document.getElementById("hub-heading");
+        const sub = document.getElementById("hub-sub");
+        const testBtn = document.getElementById("btn-test-hub");
+        if (heading) heading.textContent = "Test Hub · Practice Mode";
+        if (sub) sub.textContent = "Non-spoiler practice data & isolated test room — safe to test before Christmas Eve.";
+        if (testBtn) {
+          testBtn.setAttribute("href", "index.html");
+          testBtn.dataset.sfLiveLink = "1";
+          testBtn.className = "btn btn-gold btn-sm";
+          const ico = window.SFIcons ? window.SFIcons.get("back") : "";
+          testBtn.innerHTML = `${ico}<span>Exit Test Hub → Live</span>`;
+        }
+      }
       SF.initDpad({ onBack: () => SF.openSettingsDrawer() });
       SF.createSettingsDrawer({
-        title: "Game Night Menu",
-        subtitle: "Synced holiday theme & living-room audio",
+        title: SF.IS_TEST_MODE ? "Test Hub Menu" : "Game Night Menu",
+        subtitle: SF.IS_TEST_MODE ? "Non-spoiler practice data · Isolated scores" : "Synced holiday theme & living-room audio",
         items: [
           {
             label: "Manage Players & Teams",
@@ -504,11 +522,27 @@
             label: "Cozy Fireplace Intermission",
             icon: "flame",
             closeOnClick: true,
-            onClick: () => { window.location.href = "fireplace.html"; }
-          }
+            onClick: () => { window.location.href = SF.testHref("fireplace.html"); }
+          },
+          { divider: true },
+          SF.IS_TEST_MODE
+            ? {
+                label: "Exit Test Hub → Live Christmas Mode",
+                icon: "back",
+                tone: "highlight",
+                closeOnClick: true,
+                onClick: () => { window.location.href = "index.html"; }
+              }
+            : {
+                label: "Open Test Hub (Non-Spoiler Practice)",
+                icon: "sparkle",
+                tone: "highlight",
+                closeOnClick: true,
+                onClick: () => { window.location.href = "index.html?mode=test"; }
+              }
         ]
       });
-      SF.mountTvLegend(document.getElementById("host-view"), "4 Holiday Themes · PeerJS Room Ready");
+      SF.mountTvLegend(document.getElementById("host-view"), SF.IS_TEST_MODE ? "TEST HUB · Non-Spoiler Practice Data" : "4 Holiday Themes · PeerJS Room Ready");
 
       let liveConnected = [];
 
@@ -605,12 +639,13 @@
       // Notify connected phones before navigating when host launches any game card
       document.querySelectorAll(".game-card").forEach((card) => {
         card.addEventListener("click", (e) => {
-          const href = card.getAttribute("href");
-          if (href && GAME_NAMES[href]) {
-            host.broadcast({ type: "NAVIGATE", game: href, room: host.getCode() });
+          const href = card.getAttribute("href") || "";
+          const baseGame = href.split("?")[0];
+          if (baseGame && GAME_NAMES[baseGame]) {
+            host.broadcast({ type: "NAVIGATE", game: baseGame, room: host.getCode(), testMode: SF.IS_TEST_MODE });
             if (liveConnected.length && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
               e.preventDefault();
-              setTimeout(() => { window.location.href = href; }, 160);
+              setTimeout(() => { window.location.href = SF.testHref(baseGame); }, 160);
             }
           }
         });

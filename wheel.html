@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223b" />
+  <link rel="stylesheet" href="shared.css?v=20261223c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223b" defer></script>
-  <script src="shared-ui.js?v=20261223b" defer></script>
-  <script src="shared-room.js?v=20261223b" defer></script>
+  <script src="shared-icons.js?v=20261223c" defer></script>
+  <script src="shared-ui.js?v=20261223c" defer></script>
+  <script src="shared-room.js?v=20261223c" defer></script>
+  <script src="shared-test-data.js?v=20261223c" defer></script>
   <style>
     /* Shared view containers */
     .wheel-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -446,7 +447,7 @@
   </div>
 
   <script>
-    const PUZZLES = [
+    let PUZZLES = [
       { cat: "Holiday Song", text: "JINGLE BELL ROCK" },
       { cat: "Christmas Movie", text: "HOME ALONE" },
       { cat: "Christmas Treat", text: "PEPPERMINT HOT COCOA" },
@@ -1183,6 +1184,9 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      if (SF.IS_TEST_MODE && window.SFTestData && SFTestData.wheel) {
+        PUZZLES = SFTestData.wheel.puzzles;
+      }
       SF.initDpad({ onBack: () => SF.confirmLeaveGame() });
       const roomParam = new URLSearchParams(window.location.search).get("room");
       if (roomParam) {

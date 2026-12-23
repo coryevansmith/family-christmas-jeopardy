@@ -481,3 +481,14 @@ input.tv-focus, select.tv-focus { background: rgba(0, 0, 0, 0.58) !important; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Test Hub / Non-Spoiler Practice Mode Chrome */
+.test-mode-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(245, 176, 65, 0.18); border: 1.5px solid #f5b041;
+  color: #ffe3a8; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.09em;
+  text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+}
+.test-mode-badge.sm { padding: 3px 8px; font-size: 0.66rem; }
+html.test-mode .tv-header { border-color: rgba(245, 176, 65, 0.55); }

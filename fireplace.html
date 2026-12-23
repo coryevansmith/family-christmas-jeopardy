@@ -8,12 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261223b" />
+  <link rel="stylesheet" href="shared.css?v=20261223c" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261223b" defer></script>
-  <script src="shared-ui.js?v=20261223b" defer></script>
-  <script src="shared-room.js?v=20261223b" defer></script>
+  <script src="shared-icons.js?v=20261223c" defer></script>
+  <script src="shared-ui.js?v=20261223c" defer></script>
+  <script src="shared-room.js?v=20261223c" defer></script>
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
@@ -479,7 +479,7 @@
         m.classList.remove("hidden");
         const curCode = fireHost.getCode();
         document.getElementById("qr-room-code").textContent = curCode;
-        const hubUrl = window.location.href.replace(/[^/]*(\?.*)?$/, "index.html?room=" + encodeURIComponent(curCode));
+        const hubUrl = window.location.href.replace(/[^/]*(\?.*)?$/, "index.html?room=" + encodeURIComponent(curCode) + (SF.IS_TEST_MODE ? "&mode=test" : ""));
         SFRoom.renderQR(document.getElementById("qr-box"), hubUrl);
         setTimeout(() => SF.setFocus(document.getElementById("btn-qr-close")), 40);
       });
