@@ -2,277 +2,160 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Smith Family Game Night Hub</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
-    .mode-switch-btn { white-space: nowrap; }
-    .mode-switch-btn.test-link { opacity: 0.78; font-size: 0.76rem; padding: 5px 9px; }
-    .mode-switch-btn.test-link:hover, .mode-switch-btn.test-link:focus-visible { opacity: 1; }
-    .hub-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(6px, 1.2vh, 12px); padding: clamp(2px, 0.8vh, 10px) 8px clamp(10px, 1.5vh, 16px); max-width: 100%; }
-    .hub-title { font-family: var(--font-display); font-size: clamp(1.55rem, 3.6vw, 3.4rem); line-height: 1.06; margin: 0; color: var(--gold-bright); text-shadow: 0 6px 24px rgba(0,0,0,0.65), 0 0 32px rgba(223,192,117,0.28); }
-    .hub-subtitle { max-width: min(680px, 92%); margin: 0; font-size: clamp(0.78rem, 1.25vw, 1.06rem); color: var(--cream-muted); line-height: 1.4; }
-    .game-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 18px); width: 100%; max-width: 1280px; margin: 4px auto 12px; padding: 0 2px; }
-    @media (max-width: 720px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 480px) { .game-grid { grid-template-columns: 1fr; } }
-    .game-card {
-      background: linear-gradient(155deg, var(--card-top), var(--card-bot));
-      border: 2px solid rgba(223,192,117,0.44); border-radius: 18px; padding: clamp(12px, 1.5vw, 22px) clamp(12px, 1.5vw, 20px);
-      text-decoration: none; color: var(--cream); display: flex; flex-direction: column; gap: clamp(6px, 0.9vh, 10px);
-      box-shadow: var(--shadow-lg); min-width: 0; overflow: hidden; transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    .hub-main {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
     }
-    .game-card:hover { border-color: var(--gold-bright); box-shadow: 0 12px 30px rgba(0,0,0,0.45), 0 0 16px rgba(248,225,162,0.24); }
-    .game-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .game-emoji { font-size: clamp(1.65rem, 2.4vw, 2.5rem); line-height: 1; }
-    .game-tag { font-size: clamp(0.58rem, 0.72vw, 0.72rem); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: rgba(223,192,117,0.18); border: 1px solid rgba(223,192,117,0.5); color: var(--gold-bright); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-    .game-card h2 { font-family: var(--font-display); font-size: clamp(1.02rem, 1.55vw, 1.48rem); margin: 2px 0 0; color: var(--gold-bright); line-height: 1.15; }
-    .game-card p { margin: 0; color: var(--cream-muted); font-size: clamp(0.72rem, 0.95vw, 0.92rem); line-height: 1.38; flex: 1; }
+    .hub-head {
+      display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
+      padding: 2px 2px 0;
+    }
+    .hub-title {
+      font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em;
+      font-size: clamp(1.6rem, 2.9vw, 2.55rem); line-height: 1.08; margin: 0; color: var(--accent-bright);
+    }
+    .hub-subtitle {
+      margin: 4px 0 0; font-size: clamp(0.86rem, 1.05vw, 0.98rem); color: var(--text-muted); font-weight: 500;
+    }
     .roster-bar {
-      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px;
-      margin: 2px auto 6px; padding: 5px 12px; max-width: 1280px; width: 100%;
-      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.35); border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-subtle);
     }
-    .roster-mode-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.01em; color: var(--gold-bright); padding-right: 4px; }
+    .roster-mode-tag { font-size: 0.78rem; font-weight: 800; color: var(--accent-bright); padding: 0 4px; }
     .roster-pill-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: rgba(251,245,230,0.1); border: 1px solid rgba(223,192,117,0.42);
-      border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 0.78rem; color: var(--cream);
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-subtle); border: 1px solid var(--border-subtle);
+      border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 0.82rem; color: var(--text-primary);
     }
+
+    /* Unified Velvet & Brass 6-Card TV Grid */
+    .game-grid {
+      flex: 1; min-height: 0; width: 100%;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 1.4vw, 18px);
+    }
+    @media (max-width: 820px) { .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .game-grid { grid-template-columns: 1fr; } }
+
+    .game-card {
+      position: relative; text-decoration: none; color: var(--text-primary);
+      background: linear-gradient(160deg, var(--surface-card), var(--bg-elevated));
+      border: 1.5px solid var(--border-subtle); border-radius: 16px;
+      padding: clamp(16px, 1.8vw, 22px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      min-width: 0; overflow: hidden;
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .game-card:hover {
+      border-color: var(--accent-primary);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.42);
+    }
+    .game-card.tv-focus, .game-card:focus-visible {
+      border-color: var(--accent-bright);
+      background: linear-gradient(160deg, color-mix(in srgb, var(--surface-card) 84%, var(--accent-primary)), var(--bg-elevated));
+    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-badge {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      background: var(--tile-tint, rgba(229, 195, 114, 0.16));
+      border: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: center; color: var(--accent-bright);
+    }
+    .card-badge .sf-ico { width: 22px; height: 22px; }
+    .card-tag {
+      font-size: clamp(0.72rem, 0.85vw, 0.78rem); font-weight: 700;
+      background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-subtle);
+      color: var(--accent-bright); padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .game-card h2 {
+      font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em;
+      font-size: clamp(1.15rem, 1.65vw, 1.48rem); margin: 8px 0 4px; color: var(--text-primary); line-height: 1.15;
+    }
+    .game-card p {
+      margin: 0; color: var(--text-muted);
+      font-size: clamp(0.84rem, 1vw, 0.94rem); font-weight: 500; line-height: 1.42;
+    }
+    .game-cta {
+      margin-top: 6px; display: inline-flex; align-items: center; gap: 6px;
+      font-weight: 800; font-size: clamp(0.84rem, 0.98vw, 0.94rem); color: var(--accent-bright);
+    }
+    .card-j { --tile-tint: rgba(46, 168, 107, 0.20); }
+    .card-f { --tile-tint: rgba(184, 40, 55, 0.24); }
+    .card-w { --tile-tint: rgba(47, 120, 196, 0.24); }
+    .card-b { --tile-tint: rgba(229, 195, 114, 0.20); }
+    .card-d { --tile-tint: rgba(155, 89, 182, 0.22); }
+    .card-p { --tile-tint: rgba(217, 43, 64, 0.22); }
+
+    /* Roster Modal Rows */
     .roster-row {
       display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center;
-      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.3); border-radius: 12px; padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.26); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 10px;
     }
-    .roster-team-members { font-size: 0.74rem; color: var(--cream-muted); margin-top: 2px; text-align: left; }
+    .roster-team-members { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; text-align: left; }
     .roster-avatar-cycle {
-      width: 44px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(223,192,117,0.45);
-      background: rgba(255,255,255,0.08); font-size: 1.4rem; cursor: pointer;
+      min-width: 44px; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--border-strong);
+      background: var(--surface-subtle); font-size: 1.4rem; cursor: pointer;
     }
     .roster-mode-btns { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
     .assigned-box {
-      background: rgba(0,0,0,0.28); border: 1.5px solid rgba(223,192,117,0.32); border-radius: 12px;
-      padding: 10px; margin: 10px 0 12px; text-align: left;
+      background: rgba(0, 0, 0, 0.26); border: 1px solid var(--border-subtle); border-radius: 12px;
+      padding: 10px 12px; margin: 10px 0 12px; text-align: left;
     }
-    .assigned-title { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.01em; color: var(--gold-bright); margin-bottom: 6px; }
-    .assigned-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .assigned-title { font-size: 0.78rem; font-weight: 800; color: var(--accent-bright); margin-bottom: 6px; }
+    .assigned-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
     .assigned-row:last-child { border-bottom: none; }
     .assigned-select {
-      background: rgba(12,34,26,0.92); color: var(--cream); border: 1.5px solid rgba(223,192,117,0.5);
-      border-radius: 8px; padding: 5px 8px; font-weight: 700; font-size: 0.84rem;
+      min-height: 40px; background: var(--bg-base); color: var(--text-primary);
+      border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 0.86rem;
     }
-    .game-cta { margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, var(--gold-bright), var(--gold), var(--gold-dark)); color: var(--text-dark); font-weight: 800; border-radius: 10px; padding: clamp(7px, 0.85vw, 10px) 12px; font-size: clamp(0.76rem, 0.96vw, 0.94rem); }
 
-    /* Mobile Phone Join Lobby */
-    .phone-shell { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
-    .phone-card {
-      width: 100%; max-width: 440px;
-      background: linear-gradient(160deg, var(--card-top), var(--card-bot));
-      border: 2px solid rgba(223,192,117,0.55); border-radius: 22px; padding: 20px 18px;
-      box-shadow: var(--shadow-lg); text-align: center;
-    }
-    .phone-room-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(46,168,107,0.22); border: 1.5px solid rgba(110,247,174,0.55);
-      color: #c8ffe0; font-weight: 800; font-size: 0.82rem; letter-spacing: 0.06em;
-      padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; text-transform: uppercase;
-    }
-    .team-pill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+    /* 3-Zone Mobile Phone Join Lobby */
+    .team-pill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
     .team-pill-btn {
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 12px 10px; border-radius: 14px; border: 2px solid rgba(223,192,117,0.4);
-      background: rgba(0,0,0,0.3); color: var(--cream); font-weight: 800; font-size: 0.95rem;
-      cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease;
+      min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border-subtle);
+      background: var(--surface-subtle); color: var(--text-primary); font-weight: 800; font-size: 0.94rem; cursor: pointer;
     }
-    .team-pill-btn.selected {
-      border-color: var(--gold-bright);
-      background: linear-gradient(135deg, rgba(223,192,117,0.35), rgba(46,168,107,0.32));
-      color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.32);
-    }
+    .team-pill-btn.selected { border-color: var(--accent-bright); background: var(--surface-card); color: var(--accent-bright); }
     .waiting-orb {
-      width: 78px; height: 78px; border-radius: 50%; margin: 10px auto 12px;
-      background: radial-gradient(circle at 35% 30%, #6ef7ae, #1e8f56 72%);
-      border: 3px solid var(--gold-bright); display: flex; align-items: center; justify-content: center;
-      font-size: 2.3rem; box-shadow: 0 0 24px rgba(110,247,174,0.35);
+      width: 80px; height: 80px; border-radius: 50%; margin: 8px auto 12px;
+      background: linear-gradient(155deg, var(--state-live), var(--state-live-dark));
+      border: 2px solid var(--accent-bright); display: flex; align-items: center; justify-content: center;
+      font-size: 2.3rem;
     }
     .launch-banner {
-      margin-top: 12px; padding: 12px; border-radius: 14px;
-      background: rgba(223,192,117,0.18); border: 2px solid var(--gold-bright);
+      margin-top: 10px; padding: 14px; border-radius: 14px;
+      background: var(--surface-card); border: 1.5px solid var(--accent-bright); text-align: center;
     }
 
     @media (orientation: landscape) and (max-height: 760px) {
-      main { flex: 1; min-height: 0; justify-content: space-between; gap: clamp(4px, 0.9vh, 10px); }
-      .hub-hero { gap: clamp(2px, 0.6vh, 6px); padding: 0 4px 2px; flex-shrink: 0; }
-      .hub-hero .sf-crest-svg.lg svg { width: clamp(54px, 13vh, 96px); height: clamp(54px, 13vh, 96px); }
-      .hub-title { font-size: clamp(1.3rem, 4.1vh, 2.3rem); line-height: 1.04; }
-      .hub-subtitle { font-size: clamp(0.68rem, 1.5vh, 0.88rem); line-height: 1.25; max-width: 760px; }
+      .hub-main { gap: clamp(6px, 1.1vh, 12px); }
+      .hub-title { font-size: clamp(1.35rem, 3.6vh, 2.1rem); }
+      .hub-subtitle { display: none; }
       .game-grid {
-        flex: 1; min-height: 0; margin: 0 auto;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         grid-template-rows: repeat(2, minmax(0, 1fr));
-        gap: clamp(6px, 1.2vh, 12px); padding: 6px;
+        gap: clamp(8px, 1.3vh, 14px);
       }
-      .game-card {
-        min-height: 0; padding: clamp(7px, 1.35vh, 14px) clamp(10px, 1.3vw, 16px);
-        gap: clamp(3px, 0.6vh, 6px); border-radius: 14px;
-      }
-      .game-emoji { font-size: clamp(1.25rem, 3.6vh, 2rem); }
-      .game-tag { font-size: clamp(0.54rem, 1.05vh, 0.66rem); padding: 2px 7px; }
-      .game-card h2 { font-size: clamp(0.88rem, 2.15vh, 1.22rem); margin: 0; }
-      .game-card p {
-        font-size: clamp(0.64rem, 1.4vh, 0.82rem); line-height: 1.24;
-        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      }
-      .roster-bar { margin: 0 auto 2px; padding: 3px 10px; flex-shrink: 0; }
-      .roster-pill-chip { font-size: 0.68rem; padding: 2px 8px; }
-      .tv-controls { gap: 4px; flex-wrap: nowrap; }
-      .tv-controls .btn, .tv-controls .room-pill { padding: 4px 8px; font-size: 0.7rem; white-space: nowrap; }
-      .mode-switch-btn.test-link { padding: 4px 7px; font-size: 0.66rem; }
-      .game-cta { margin-top: auto; padding: clamp(4px, 0.85vh, 8px) 10px; font-size: clamp(0.68rem, 1.45vh, 0.86rem); border-radius: 8px; }
+      .game-card { padding: clamp(10px, 1.8vh, 16px) clamp(12px, 1.5vw, 18px); gap: 6px; border-radius: 14px; }
+      .card-badge { width: clamp(34px, 6vh, 42px); height: clamp(34px, 6vh, 42px); }
+      .game-card h2 { font-size: clamp(1rem, 2.2vh, 1.32rem); margin: 4px 0 2px; }
+      .game-card p { font-size: clamp(0.76rem, 1.55vh, 0.88rem); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .game-cta { margin-top: 2px; font-size: clamp(0.76rem, 1.5vh, 0.88rem); }
     }
-
-    /* Custom Christmas Playbill Card Styling */
-    .game-card {
-      position: relative;
-      border-radius: 10px;
-      border: 1.5px solid color-mix(in srgb, var(--gold) 58%, transparent);
-      box-shadow: 0 10px 24px rgba(0,0,0,0.44), inset 0 0 0 4px rgba(7,24,17,0.45), inset 0 0 0 5px color-mix(in srgb, var(--gold) 26%, transparent);
-    }
-    .game-card::before, .game-card::after {
-      content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%;
-      background: var(--gold); opacity: 0.72; pointer-events: none;
-    }
-    .game-card::before { top: 8px; right: 8px; }
-    .game-card::after { bottom: 8px; left: 8px; }
-    .game-card:hover { border-color: var(--gold-bright); box-shadow: 0 12px 28px rgba(0,0,0,0.5), inset 0 0 0 4px rgba(7,24,17,0.45), inset 0 0 0 5px color-mix(in srgb, var(--gold-bright) 55%, transparent); }
-    .game-tag {
-      border-radius: 4px; letter-spacing: 0.02em; text-transform: none;
-      background: rgba(143,29,40,0.45); border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
-      color: var(--cream);
-    }
-    .game-cta {
-      border-radius: 6px; border: 1px solid color-mix(in srgb, var(--gold-dark) 80%, transparent);
-      letter-spacing: 0.01em;
-    }
-    .candy-rule {
-      width: min(260px, 60%); height: 4px; border-radius: 999px; margin: 2px auto 0; opacity: 0.85;
-      background: repeating-linear-gradient(-45deg, var(--crimson-bright) 0 8px, var(--gold-bright) 8px 16px);
-    }
-
-
-    /* === Unmistakable Custom Christmas Playbill Hub (v=20261221b) === */
-    .hub-marquee-wrap {
-      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
-    }
-    .hub-title {
-      font-family: var(--font-display); font-weight: 800;
-      letter-spacing: -0.01em;
-      text-shadow: 0 4px 0 rgba(70, 14, 20, 0.72), 0 8px 26px rgba(0,0,0,0.62);
-    }
-    .game-card {
-      background: linear-gradient(165deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
-      color: var(--parchment-ink);
-      border: 2.5px solid var(--brass);
-      border-radius: 14px;
-      padding: 0;
-      gap: 0;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 12px 26px rgba(0,0,0,0.48), inset 0 0 0 4px rgba(255,250,238,0.65), inset 0 0 0 5px rgba(184,138,46,0.42);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-    }
-    .game-card::before, .game-card::after {
-      display: none;
-    }
-    .game-card:hover {
-      border-color: var(--gold-bright);
-      box-shadow: 0 16px 32px rgba(0,0,0,0.58), 0 0 20px rgba(248,225,162,0.38), inset 0 0 0 4px rgba(255,252,242,0.8);
-    }
-    .card-ribbon {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: clamp(6px, 1.1vh, 10px) clamp(11px, 1.4vw, 16px);
-      color: #fff8e8;
-      border-bottom: 2px solid var(--brass-bright);
-      background: var(--ribbon-bg, #164c37);
-      box-shadow: inset 0 -1px 0 rgba(0,0,0,0.28);
-    }
-    .card-ribbon-title {
-      font-family: var(--font-display); font-weight: 800;
-      font-size: clamp(0.88rem, 1.35vw, 1.12rem);
-      color: #fff8e8; letter-spacing: 0.01em; line-height: 1.1;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.38);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .card-ribbon-tag {
-      font-size: clamp(0.56rem, 0.72vw, 0.68rem); font-weight: 800;
-      background: rgba(255, 248, 224, 0.18); border: 1px solid rgba(255, 232, 172, 0.65);
-      color: #fff6d9; padding: 2px 7px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;
-    }
-    .card-body {
-      padding: clamp(9px, 1.3vh, 14px) clamp(11px, 1.4vw, 16px) clamp(10px, 1.4vh, 15px);
-      display: flex; flex-direction: column; flex: 1; gap: clamp(5px, 0.8vh, 8px);
-      position: relative;
-      background-image: radial-gradient(rgba(130, 96, 36, 0.08) 1px, transparent 1px);
-      background-size: 14px 14px;
-    }
-    .card-body-row {
-      display: flex; align-items: flex-start; gap: 10px; flex: 1; min-height: 0;
-    }
-    .card-emblem {
-      width: clamp(38px, 4.4vw, 52px); height: clamp(38px, 4.4vw, 52px);
-      flex-shrink: 0; border-radius: 10px;
-      background: #fffaf0;
-      border: 1.5px solid rgba(184, 138, 46, 0.55);
-      box-shadow: 0 3px 8px rgba(40, 26, 8, 0.14);
-      display: flex; align-items: center; justify-content: center;
-      font-size: clamp(1.35rem, 2.2vw, 1.95rem); line-height: 1;
-    }
-    .game-card p {
-      margin: 0;
-      color: var(--parchment-muted);
-      font-size: clamp(0.82rem, 0.9vw, 0.86rem);
-      font-weight: 600;
-      line-height: 1.32;
-      flex: 1;
-    }
-    .game-cta {
-      margin-top: auto;
-      background: var(--ribbon-bg, #164c37);
-      color: #fff8e6;
-      border: 1.5px solid var(--brass-bright);
-      border-radius: 7px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      padding: clamp(5px, 0.85vh, 8px) 12px;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.22);
-    }
-    .card-j { --ribbon-bg: #154d36; }
-    .card-f { --ribbon-bg: #821d28; }
-    .card-w { --ribbon-bg: #1b3f6b; }
-    .card-b { --ribbon-bg: #8c6316; }
-    .card-d { --ribbon-bg: #5a2654; }
-    .card-p { --ribbon-bg: #a82030; }
-    .test-hub-ribbon {
-      background: linear-gradient(135deg, #243b55, #102a43);
-      border-color: #ffcf40;
-      color: #ffefb8;
-    }
-    @media (orientation: landscape) and (max-height: 760px) {
-      .card-ribbon { padding: clamp(4px, 0.85vh, 7px) 10px; }
-      .card-ribbon-title { font-size: clamp(0.8rem, 1.95vh, 1.05rem); }
-      .card-body { padding: clamp(6px, 1.1vh, 10px) 10px clamp(7px, 1.1vh, 11px); gap: clamp(4px, 0.6vh, 6px); }
-      .card-emblem { width: clamp(32px, 6.4vh, 46px); height: clamp(32px, 6.4vh, 46px); font-size: clamp(1.15rem, 3.1vh, 1.7rem); }
-      .game-card p { font-size: clamp(0.62rem, 1.32vh, 0.78rem); line-height: 1.24; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-      .game-cta { padding: clamp(4px, 0.72vh, 6px) 10px; font-size: clamp(0.66rem, 1.38vh, 0.82rem); }
-    }
-
   </style>
 </head>
 <body>
@@ -282,135 +165,158 @@
       <div class="tv-brand">
         <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
         <div>
-          <h1>Smith Family Game Night Hub</h1>
-          <div class="sub">Pick a holiday game • Use TV Remote D-pad or Phone QR</div>
+          <h1>Smith Family Game Night</h1>
+          <div class="sub">Living-Room Edition · TV Remote D-Pad or Phone QR</div>
         </div>
       </div>
       <div class="tv-controls">
-        <a class="btn btn-crimson btn-sm" href="fireplace.html">🔥 Fireplace</a>
-        <button id="btn-roster" class="btn btn-outline btn-sm" type="button">👥 Players</button>
-        <button id="btn-hub-lobby" class="room-pill" type="button">
-          <span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="hub-player-count">0</span></span>
+        <a class="btn btn-crimson btn-sm" href="fireplace.html"><span data-sf-icon="flame"></span><span>Fireplace</span></a>
+        <button id="btn-roster" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="users"></span><span id="btn-roster-lbl">Players</span></button>
+        <button id="btn-hub-lobby" class="room-pill" type="button" title="Open Room QR Code">
+          <span id="hub-conn-dot" class="status-dot"></span><span>Room</span><span id="hub-room-code" class="code">----</span><span class="tnum" style="opacity:0.85;">· <span id="hub-player-count">0</span></span>
         </button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-menu-open><span data-sf-icon="menu"></span><span>Menu</span></button>
       </div>
     </header>
 
-    <main style="flex:1; display:flex; flex-direction:column; justify-content:flex-start; padding-top:8px;">
-      <section class="hub-hero">
-        <div class="sf-crest-svg lg" data-sf-crest="full" aria-hidden="true"></div>
-        <div class="candy-rule" aria-hidden="true"></div>
-        <h2 class="hub-title">Choose Tonight's Game</h2>
-        <p class="hub-subtitle">Six living-room TV favorites built for kids &amp; adults—complete with live phone buzzers, holiday themes, and zero app downloads.</p>
+    <main class="hub-main">
+      <section class="hub-head">
+        <div>
+          <h2 class="hub-title">Choose Tonight's Game</h2>
+          <p class="hub-subtitle">Six living-room favorites built for kids and adults—live phone controllers, zero app downloads.</p>
+        </div>
+        <div id="hub-roster-bar" class="roster-bar"></div>
       </section>
 
-      <div id="hub-roster-bar" class="roster-bar" style="width:fit-content; margin:0 auto 14px;"></div>
-            <section class="game-grid">
+      <section class="game-grid">
         <a id="card-jeopardy" class="game-card card-j" href="jeopardy.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">Christmas Jeopardy</span><span class="card-ribbon-tag">30 Clues</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">🎄</div>
-              <p>6 categories, Daily Doubles &amp; Final Jeopardy.</p>
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="grid"></span></div>
+              <span class="card-tag">30 Clues · Phone Buzzers</span>
             </div>
-            <span class="game-cta">Play Jeopardy →</span>
+            <h2>Christmas Jeopardy</h2>
+            <p>Six holiday categories, Daily Doubles, 4-second read timer, and Final Jeopardy wagers.</p>
           </div>
+          <span class="game-cta">Play Jeopardy →</span>
         </a>
 
         <a class="game-card card-f" href="feud.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">Christmas Family Feud</span><span class="card-ribbon-tag">12 Surveys</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">🔔</div>
-              <p>Flipping answer boards, animated red X strikes, Fast Face-Off phone buzzers, steal rounds, and family survey laughs.</p>
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="bell"></span></div>
+              <span class="card-tag">12 Surveys · Host Phone</span>
             </div>
-            <span class="game-cta">Play Family Feud →</span>
+            <h2>Christmas Family Feud</h2>
+            <p>Flipping answer boards, animated X strikes, Fast Face-Off buzzers, and steal rounds.</p>
           </div>
+          <span class="game-cta">Play Family Feud →</span>
         </a>
 
         <a class="game-card card-w" href="wheel.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">Wheel of Fortune</span><span class="card-ribbon-tag">15 Phrases</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">🎡</div>
-              <p>Animated spinning wheel with clicking pegs, Bankrupt &amp; Free Spin wedges, D-pad A–Z keyboard, and phone spin/vowel controls.</p>
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="wheel"></span></div>
+              <span class="card-tag">15 Phrases · Spin &amp; Solve</span>
             </div>
-            <span class="game-cta">Spin the Wheel →</span>
+            <h2>Wheel of Fortune</h2>
+            <p>Spinning prize wheel with clicking pegs, D-pad A–Z board, and phone spin/vowel controls.</p>
           </div>
-        </a>
-
-        <a class="game-card card-b" href="bingo.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">Christmas Bingo</span><span class="card-ribbon-tag">Phone Cards</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">⭐</div>
-              <p>Big TV caller board with 25 festive icons. Every phone gets its own unique 5×5 tappable card with gold stamps &amp; BINGO verification!</p>
-            </div>
-            <span class="game-cta">Call Bingo →</span>
-          </div>
-        </a>
-
-        <a class="game-card card-d" href="draw.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">Draw &amp; Guess</span><span class="card-ribbon-tag">Live Sketch</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">🎨</div>
-              <p>Jackbox-style live sketching! One phone draws a secret word while strokes stream live to the TV and everyone else races to guess.</p>
-            </div>
-            <span class="game-cta">Start Drawing →</span>
-          </div>
+          <span class="game-cta">Spin the Wheel →</span>
         </a>
 
         <a class="game-card card-p" href="price.html">
-          <div class="card-ribbon"><span class="card-ribbon-title">The Price Is Right</span><span class="card-ribbon-tag">Walmart Prices</span></div>
-          <div class="card-body">
-            <div class="card-body-row">
-              <div class="card-emblem" aria-hidden="true">🏷️</div>
-              <p>Guess real holiday prices &amp; Showcase.</p>
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="tag"></span></div>
+              <span class="card-tag">6 Rounds · Closest Bid</span>
             </div>
-            <span class="game-cta">Guess the Price →</span>
+            <h2>The Price Is Right</h2>
+            <p>Lock in live phone bids on real holiday gifts—closest without going over wins the Showcase.</p>
           </div>
+          <span class="game-cta">Guess the Price →</span>
+        </a>
+
+        <a class="game-card card-b" href="bingo.html">
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="star"></span></div>
+              <span class="card-tag">Unique 5×5 Phone Cards</span>
+            </div>
+            <h2>Christmas Bingo</h2>
+            <p>TV calls 25 festive icons while every phone stamps its own unique 5×5 card with instant verification.</p>
+          </div>
+          <span class="game-cta">Call Bingo →</span>
+        </a>
+
+        <a class="game-card card-d" href="draw.html">
+          <div>
+            <div class="card-top">
+              <div class="card-badge" aria-hidden="true"><span data-sf-icon="brush"></span></div>
+              <span class="card-tag">Live Sketch Stream</span>
+            </div>
+            <h2>Draw &amp; Guess</h2>
+            <p>One phone draws a secret holiday word live onto the TV while everyone else races to guess.</p>
+          </div>
+          <span class="game-cta">Start Drawing →</span>
         </a>
       </section>
     </main>
   </div>
 
-  <!-- MOBILE PHONE JOIN LOBBY VIEW (?room=XXXX) -->
-  <div id="phone-view" class="phone-shell hidden">
-    <div class="phone-card">
-      <div class="sf-crest-svg sm" data-sf-crest="compact" style="margin:0 auto 6px;" aria-hidden="true"></div>
-      <div id="p-room-badge" class="phone-room-badge">Room ----</div>
+  <!-- 3-ZONE MOBILE PHONE JOIN LOBBY VIEW (?room=XXXX) -->
+  <div id="phone-view" class="phone-app hidden">
+    <header class="phone-topbar">
+      <div class="phone-id-group">
+        <span id="p-room-badge" class="phone-room-chip"><span class="status-dot online"></span>Room ----</span>
+        <span class="phone-player-label">Smith Family Hub</span>
+      </div>
+      <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+    </header>
 
-      <div id="p-join">
-        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 4px; font-size:1.45rem;">Join Game Night!</h2>
-        <p style="margin:0 0 12px; color:var(--cream-muted); font-size:0.9rem;">Enter your name &amp; pick a festive avatar to join the TV scoreboard.</p>
-        <input id="p-name" class="text-input" placeholder="Your first name..." maxlength="16" style="width:100%; margin-bottom:10px; font-size:1.05rem; text-align:center;" />
-        <div id="p-avatars" style="margin-bottom:12px;"></div>
-        <div id="p-join-teams-wrap" class="hidden" style="margin-bottom:12px;">
-          <div style="font-size:0.78rem; font-weight:800; color:var(--gold-bright); text-transform:uppercase; letter-spacing:0.06em;">Pick Your Team</div>
+    <div id="p-join" style="flex:1; display:flex; flex-direction:column;">
+      <div class="phone-stage">
+        <div style="text-align:center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.55rem;">Join Game Night</h2>
+          <p style="margin:0; color:var(--text-muted); font-size:0.92rem;">Your name, avatar, and team sync across every game.</p>
+        </div>
+        <div>
+          <label for="p-name" style="display:block; font-size:0.8rem; font-weight:800; color:var(--accent-bright); margin-bottom:6px;">Your Name</label>
+          <input id="p-name" class="text-input" placeholder="Your first name..." maxlength="16" autocomplete="given-name" />
+        </div>
+        <div>
+          <div style="font-size:0.8rem; font-weight:800; color:var(--accent-bright); margin-bottom:4px;">Pick an Avatar</div>
+          <div id="p-avatars"></div>
+        </div>
+        <div id="p-join-teams-wrap" class="hidden">
+          <div style="font-size:0.8rem; font-weight:800; color:var(--accent-bright); margin-bottom:4px;">Choose Your Team</div>
           <div id="p-join-teams" class="team-pill-grid"></div>
         </div>
-        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%; font-size:1.08rem;">🎉 Join Game Night!</button>
-        <div id="p-status" style="margin-top:8px; font-size:0.86rem; color:#ff9ea8; min-height:1.1em;"></div>
+        <div id="p-status" style="font-size:0.88rem; color:#ff9ea8; text-align:center; min-height:1.2em;"></div>
       </div>
+      <div class="phone-dock">
+        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">Join Game Night →</button>
+      </div>
+    </div>
 
-      <div id="p-waiting" class="hidden">
+    <div id="p-waiting" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <div class="phone-stage" style="justify-content:center; text-align:center;">
         <div id="p-wait-avatar" class="waiting-orb">🎅</div>
-        <h2 id="p-wait-title" style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px; font-size:1.38rem;">You're in!</h2>
-        <p style="margin:0 0 10px; color:var(--cream-muted); font-size:0.92rem; line-height:1.4;">Watch the TV as the host picks a game. Your name is saved on the Game Night roster!</p>
+        <h2 id="p-wait-title" style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.5rem;">You're in!</h2>
+        <p style="margin:0; color:var(--text-muted); font-size:0.94rem; line-height:1.45;">Watch the TV as the host picks a game. Your profile stays saved all night.</p>
 
-        <div id="p-team-picker-wrap" class="hidden" style="margin:10px 0 8px;">
-          <div style="font-size:0.76rem; font-weight:800; color:var(--gold-bright); text-transform:uppercase; letter-spacing:0.06em;">Assigned Team (tap to switch)</div>
+        <div id="p-team-picker-wrap" class="hidden" style="margin-top:6px;">
+          <div style="font-size:0.78rem; font-weight:800; color:var(--accent-bright); margin-bottom:4px;">Assigned Team (tap to switch)</div>
           <div id="p-team-pills" class="team-pill-grid"></div>
         </div>
 
         <div id="p-launch-banner" class="launch-banner hidden">
-          <div id="p-launch-text" style="font-weight:800; color:var(--gold-bright); margin-bottom:8px;">Host started a game!</div>
-          <a id="p-launch-link" class="btn btn-gold" href="index.html" style="width:100%; display:inline-flex; justify-content:center;">Open Game →</a>
+          <div id="p-launch-text" style="font-weight:800; color:var(--accent-bright); margin-bottom:10px; font-size:1.05rem;">Host started a game!</div>
+          <a id="p-launch-link" class="btn btn-gold btn-lg" href="index.html" style="width:100%;">Open Game →</a>
         </div>
-
-        <button id="btn-p-edit" class="btn btn-outline btn-sm" type="button" style="margin-top:12px;">✎ Change Name / Avatar</button>
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-edit" class="btn btn-outline" type="button" style="width:100%;"><span data-sf-icon="edit"></span><span>Change Name or Avatar</span></button>
       </div>
     </div>
   </div>
@@ -418,24 +324,24 @@
   <!-- Shared Hub Roster Modal -->
   <div id="hub-roster-modal" class="modal-backdrop hidden">
     <div class="modal-card compact" style="text-align:center;">
-      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Players &amp; Teams</h2>
-      <p style="margin:0 0 10px; color:var(--cream-muted); font-size:0.88rem;">Set up once here—every game auto-loads your roster!</p>
+      <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 6px;">Players &amp; Teams</h2>
+      <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.9rem;">Set up once here—every game auto-loads your roster.</p>
       <div class="roster-mode-btns">
-        <button id="btn-mode-teams" class="btn btn-outline btn-sm" type="button">🏆 Teams Mode</button>
-        <button id="btn-mode-players" class="btn btn-outline btn-sm" type="button">🙋 Individual Players</button>
+        <button id="btn-mode-teams" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="trophy"></span><span>Teams Mode</span></button>
+        <button id="btn-mode-players" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="users"></span><span>Individual Players</span></button>
       </div>
-      <div id="roster-list" style="display:flex; flex-direction:column; gap:8px; max-height:200px; overflow-y:auto; margin-bottom:10px;"></div>
+      <div id="roster-list" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto; margin-bottom:10px;"></div>
       <div id="assigned-players-wrap" class="assigned-box hidden">
-        <div class="assigned-title">📱 Assigned Team (Connected Phone Players)</div>
+        <div class="assigned-title">Connected Phone Players</div>
         <div id="assigned-players-list"></div>
       </div>
-      <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <input id="roster-new-name" class="text-input" placeholder="Add team or player name..." maxlength="22" style="padding:8px 12px; font-size:0.94rem;" />
-        <button id="btn-roster-add" class="btn btn-gold btn-sm" type="button">+ Add</button>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <input id="roster-new-name" class="text-input" placeholder="Add team or player name..." maxlength="22" />
+        <button id="btn-roster-add" class="btn btn-gold" type="button">Add</button>
       </div>
       <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-        <button id="btn-roster-clear-players" class="btn btn-outline btn-sm" type="button">🧹 Clear Players</button>
-        <button id="btn-roster-reset-scores" class="btn btn-outline btn-sm" type="button">↺ Reset Night Scores</button>
+        <button id="btn-roster-clear-players" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="trash"></span><span>Clear Phones</span></button>
+        <button id="btn-roster-reset-scores" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="refresh"></span><span>Reset Scores</span></button>
         <button id="btn-roster-close" class="btn btn-gold" type="button">Done</button>
       </div>
     </div>
@@ -445,14 +351,14 @@
   <div id="hub-lobby-modal" class="modal-backdrop hidden">
     <div class="modal-card compact" style="text-align:center;">
       <div class="sf-crest-svg md" data-sf-crest="full" style="margin:0 auto 8px;" aria-hidden="true"></div>
-      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px;">Game Night Room</h2>
-      <p style="margin:0 0 8px; color:var(--cream-muted); font-size:0.94rem;">Scan with a phone camera to join the live roster &amp; pick your team:</p>
+      <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 6px;">Game Night Room</h2>
+      <p style="margin:0 0 8px; color:var(--text-muted); font-size:0.94rem;">Scan with a phone camera to join the live roster &amp; pick your team:</p>
       <div id="hub-lobby-code" class="qr-room-code">SNOW</div>
       <div id="hub-qr-box" class="qr-box"></div>
-      <div id="hub-lobby-status" style="font-size:0.88rem; color:var(--gold-bright); margin:8px 0;"></div>
+      <div id="hub-lobby-status" style="font-size:0.88rem; color:var(--accent-bright); margin:8px 0;"></div>
       <div id="hub-lobby-chips" class="connected-chips"></div>
       <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:12px;">
-        <button id="btn-hub-new-code" class="btn btn-outline btn-sm" type="button">🔀 New Code</button>
+        <button id="btn-hub-new-code" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="refresh"></span><span>New Code</span></button>
         <button id="btn-hub-close-lobby" class="btn btn-gold" type="button">Done</button>
       </div>
     </div>
@@ -476,7 +382,7 @@
         const cleanRoom = roomParam.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
         document.getElementById("host-view").classList.add("hidden");
         document.getElementById("phone-view").classList.remove("hidden");
-        document.getElementById("p-room-badge").textContent = `Joined Room ${cleanRoom}`;
+        document.getElementById("p-room-badge").innerHTML = `<span class="status-dot online"></span>${SF.escapeHtml(cleanRoom)}`;
 
         const savedProf = SFRoom.PhoneProfile.load() || {};
         let myAv = savedProf.avatar || "🎅";
@@ -514,7 +420,7 @@
         }
 
         const client = SFRoom.createClient("hub", {
-          onConnecting: () => { document.getElementById("p-status").style.color = "var(--gold-bright)"; document.getElementById("p-status").textContent = "Connecting to TV Hub..."; },
+          onConnecting: () => { document.getElementById("p-status").style.color = "var(--accent-bright)"; document.getElementById("p-status").textContent = "Connecting to TV Hub..."; },
           onError: (err) => { document.getElementById("p-status").style.color = "#ff9ea8"; document.getElementById("p-status").textContent = err; },
           onOpen: () => {
             const nm = document.getElementById("p-name").value.trim();
@@ -563,7 +469,33 @@
       }
 
       /* ---- TV HUB HOST MODE ---- */
-      SF.initDpad();
+      SF.initDpad({ onBack: () => SF.openSettingsDrawer() });
+      SF.createSettingsDrawer({
+        title: "Game Night Menu",
+        subtitle: "Synced holiday theme & living-room audio",
+        items: [
+          {
+            label: "Manage Players & Teams",
+            icon: "users",
+            closeOnClick: true,
+            onClick: () => document.getElementById("btn-roster").click()
+          },
+          {
+            label: "Show Room QR Code",
+            icon: "qr",
+            closeOnClick: true,
+            onClick: () => document.getElementById("btn-hub-lobby").click()
+          },
+          {
+            label: "Cozy Fireplace Intermission",
+            icon: "flame",
+            closeOnClick: true,
+            onClick: () => { window.location.href = "fireplace.html"; }
+          }
+        ]
+      });
+      SF.mountTvLegend(document.getElementById("host-view"), "4 Holiday Themes · PeerJS Room Ready");
+
       let liveConnected = [];
 
       function buildRosterPayload(extraTeamId) {
@@ -598,7 +530,7 @@
             host.broadcast(buildRosterPayload());
             renderHubRoster();
             renderLobbyChips();
-            SF.toast(team ? `🎁 ${player.name} joined ${team.name}!` : `🎁 ${player.name} joined Game Night!`);
+            SF.toast(team ? `${player.name} joined ${team.name}!` : `${player.name} joined Game Night!`);
           }
           if (msg.type === "SET_TEAM" && msg.teamId) {
             SF.Roster.assignPlayerToTeam(id, msg.teamId);
@@ -616,7 +548,7 @@
         const r = SF.Roster.load();
         const chips = document.getElementById("hub-lobby-chips");
         if (!liveConnected.length) {
-          chips.innerHTML = `<span style="color:var(--cream-muted); font-size:0.9rem;">No phones connected yet — scan the QR code above!</span>`;
+          chips.innerHTML = `<span style="color:var(--text-muted); font-size:0.9rem;">No phones connected yet — scan the QR code above.</span>`;
           return;
         }
         chips.innerHTML = liveConnected.map((p) => {
@@ -668,14 +600,15 @@
         const modeLbl = r.mode === "players" ? "Players" : "Teams";
         const phonePlayers = r.phonePlayers || [];
         const liveCount = liveConnected.length;
-        document.getElementById("btn-roster").textContent = `👥 ${modeLbl} (${r.entries.length})`;
+        const rosterLbl = document.getElementById("btn-roster-lbl");
+        if (rosterLbl) rosterLbl.textContent = `${modeLbl} (${r.entries.length})`;
         bar.innerHTML = `<span class="roster-mode-tag">${modeLbl}:</span>` +
           r.entries.map((e) => {
             const members = r.mode === "teams" ? phonePlayers.filter((pp) => pp.teamId === e.id && isPlayerLive(pp)).map((pp) => pp.name) : [];
             const memTxt = members.length ? ` (${members.join(", ")})` : "";
-            return `<span class="roster-pill-chip">${SF.escapeHtml(e.avatar)} ${SF.escapeHtml(e.name)}${SF.escapeHtml(memTxt)}${e.nightScore ? ` · ${e.nightScore}` : ""}</span>`;
+            return `<span class="roster-pill-chip">${SF.escapeHtml(e.avatar)} ${SF.escapeHtml(e.name)}${SF.escapeHtml(memTxt)}${e.nightScore ? ` · <strong class="tnum">${e.nightScore}</strong>` : ""}</span>`;
           }).join("") +
-          (liveCount && r.mode === "teams" ? `<span class="roster-pill-chip" style="border-color:rgba(110,247,174,0.6);">📱 ${liveCount} live</span>` : "");
+          (liveCount && r.mode === "teams" ? `<span class="roster-pill-chip" style="border-color:var(--state-live); color:var(--state-live);">${liveCount} live</span>` : "");
 
         document.getElementById("btn-mode-teams").classList.toggle("active", r.mode === "teams");
         document.getElementById("btn-mode-players").classList.toggle("active", r.mode === "players");
@@ -684,14 +617,14 @@
         list.innerHTML = r.entries.map((e) => {
           const members = r.mode === "teams" ? phonePlayers.filter((pp) => pp.teamId === e.id && isPlayerLive(pp)) : [];
           const memLine = r.mode === "teams" && members.length
-            ? `<div class="roster-team-members">📱 ${members.map((m) => SF.escapeHtml(m.name)).join(", ")}</div>` : "";
+            ? `<div class="roster-team-members">${members.map((m) => SF.escapeHtml(m.name)).join(", ")}</div>` : "";
           return `<div class="roster-row">
             <button class="roster-avatar-cycle" type="button" data-av-id="${SF.escapeHtml(e.id)}" title="Tap to change avatar">${SF.escapeHtml(e.avatar)}</button>
             <div>
-              <input class="text-input" type="text" maxlength="22" data-rn-id="${SF.escapeHtml(e.id)}" value="${SF.escapeHtml(e.name)}" style="padding:7px 10px; font-size:0.92rem; width:100%;" />
+              <input class="text-input" type="text" maxlength="22" data-rn-id="${SF.escapeHtml(e.id)}" value="${SF.escapeHtml(e.name)}" style="min-height:42px; padding:6px 10px; font-size:0.94rem;" />
               ${memLine}
             </div>
-            <button class="btn btn-outline btn-sm" type="button" data-rm-id="${SF.escapeHtml(e.id)}" ${r.entries.length <= 1 ? "disabled" : ""}>✕</button>
+            <button class="btn btn-outline btn-sm" type="button" data-rm-id="${SF.escapeHtml(e.id)}" aria-label="Remove entry" ${r.entries.length <= 1 ? "disabled" : ""}>✕</button>
           </div>`;
         }).join("");
         list.querySelectorAll("[data-av-id]").forEach((b) => b.addEventListener("click", () => {
@@ -714,14 +647,14 @@
           assignedList.innerHTML = sorted.map((pp) => {
             const live = isPlayerLive(pp);
             const statusTag = live
-              ? `<span style="font-size:0.72rem; color:#6ef7ae; font-weight:800; margin-left:6px;">● Live</span>`
-              : `<span style="font-size:0.72rem; color:var(--cream-muted); opacity:0.75; margin-left:6px;">○ Offline</span>`;
-            return `<div class="assigned-row" style="grid-template-columns: 1fr auto auto;">
+              ? `<span style="font-size:0.74rem; color:var(--state-live); font-weight:800; margin-left:6px;">● Live</span>`
+              : `<span style="font-size:0.74rem; color:var(--text-muted); opacity:0.75; margin-left:6px;">○ Offline</span>`;
+            return `<div class="assigned-row">
               <span style="font-weight:700; font-size:0.9rem; ${live ? "" : "opacity:0.7;"}">${SF.escapeHtml(pp.avatar || "🎅")} ${SF.escapeHtml(pp.name)}${statusTag}</span>
               <select class="assigned-select" data-assign-pid="${SF.escapeHtml(pp.id)}">
                 ${r.entries.map((t) => `<option value="${SF.escapeHtml(t.id)}" ${pp.teamId === t.id ? "selected" : ""}>${SF.escapeHtml(t.avatar)} ${SF.escapeHtml(t.name)}</option>`).join("")}
               </select>
-              <button class="btn btn-outline btn-sm" type="button" data-rm-pp="${SF.escapeHtml(pp.id)}" title="Remove player" style="padding:3px 7px; font-size:0.72rem;">✕</button>
+              <button class="btn btn-outline btn-sm" type="button" data-rm-pp="${SF.escapeHtml(pp.id)}" aria-label="Remove player">✕</button>
             </div>`;
           }).join("");
           assignedList.querySelectorAll("[data-assign-pid]").forEach((sel) => sel.addEventListener("change", () => {
@@ -754,10 +687,10 @@
         SF.Roster.add(inp.value); inp.value = ""; host.broadcast(buildRosterPayload()); renderHubRoster();
       });
       document.getElementById("btn-roster-clear-players").addEventListener("click", () => {
-        SF.Roster.clearPhonePlayers(); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); SF.toast("Saved phone players cleared!");
+        SF.Roster.clearPhonePlayers(); host.broadcast(buildRosterPayload()); renderHubRoster(); renderLobbyChips(); SF.toast("Saved phone players cleared.");
       });
       document.getElementById("btn-roster-reset-scores").addEventListener("click", () => {
-        SF.Roster.resetNightScores(); host.broadcast(buildRosterPayload()); renderHubRoster(); SF.toast("Game night scores reset!");
+        SF.Roster.resetNightScores(); host.broadcast(buildRosterPayload()); renderHubRoster(); SF.toast("Game night scores reset.");
       });
       renderHubRoster();
       setTimeout(() => SF.setFocus(document.getElementById("card-jeopardy")), 100);

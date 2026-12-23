@@ -2,125 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Cozy Fireplace Intermission — Smith Family Game Night</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background: #0d0604;
     }
-    /* Soften decorative snow by default so the fire shines */
-    #sf-snow-canvas { opacity: 0.14; transition: opacity 0.35s ease; }
-    body.pure-fire #sf-snow-canvas { opacity: 0; pointer-events: none; }
+    #sf-snow-canvas, #snow-canvas { opacity: 0.14; transition: opacity 0.35s ease; }
+    body.pure-fire #sf-snow-canvas, body.pure-fire #snow-canvas { opacity: 0; pointer-events: none; }
 
     .fire-stage {
-      position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+      position: fixed; inset: 0; width: 100vw; height: 100dvh;
       background: radial-gradient(circle at 50% 82%, #3d1807 0%, #140804 58%, #070302 100%);
       overflow: hidden; z-index: 1;
     }
     #fire-iframe {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      border: 0; background: #0d0604;
-      pointer-events: none;
+      border: 0; background: #0d0604; pointer-events: none;
     }
     #fire-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       display: block; pointer-events: none;
     }
-    /* Invisible shield above the iframe so D-pad focus, clicks, and remote arrows never enter YouTube */
     #fire-shield {
       position: fixed; inset: 0; z-index: 2;
       background: transparent; pointer-events: auto;
     }
-    .hidden { display: none !important; }
 
-    /* Minimal translucent corner crest pill (NO countdown timer) */
     .corner-crest {
-      position: fixed; top: clamp(12px, 2.2vh, 22px); left: clamp(14px, 2.2vw, 26px);
-      z-index: 10;
-      display: inline-flex; align-items: center; gap: 10px;
-      background: rgba(16, 8, 5, 0.56);
-      border: 1.5px solid rgba(223, 192, 117, 0.45);
-      border-radius: 999px;
-      padding: 6px 14px 6px 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      position: fixed; top: max(16px, env(safe-area-inset-top, 16px)); left: max(18px, env(safe-area-inset-left, 18px));
+      z-index: 10; display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(16, 8, 5, 0.64); border: 1px solid var(--border-strong);
+      border-radius: 999px; padding: 6px 16px 6px 8px;
       transition: opacity 0.3s ease;
     }
     .corner-crest-title {
-      font-family: var(--font-display); font-weight: 900;
-      font-size: clamp(0.84rem, 1.5vw, 1.08rem);
-      color: var(--gold-bright); line-height: 1.1;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      font-family: var(--font-display); font-weight: 800;
+      font-size: clamp(0.88rem, 1.4vw, 1.1rem); color: var(--accent-bright); line-height: 1.1;
     }
     .corner-crest-sub {
-      font-size: clamp(0.64rem, 1vw, 0.76rem);
-      font-weight: 700; color: rgba(251, 245, 230, 0.82);
-      letter-spacing: 0.04em;
+      font-size: clamp(0.7rem, 1vw, 0.8rem); font-weight: 600; color: var(--text-muted);
     }
 
-    /* Compact translucent bottom control bar */
     .fire-controls {
-      position: fixed; bottom: clamp(12px, 2.4vh, 24px); left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
-      max-width: min(94vw, 980px);
-      padding: 8px 12px;
-      background: rgba(16, 8, 5, 0.64);
-      border: 1.5px solid rgba(223, 192, 117, 0.42);
-      border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.62);
-      transition: opacity 0.3s ease;
+      position: fixed; bottom: max(18px, env(safe-area-inset-bottom, 18px)); left: 50%;
+      transform: translateX(-50%); z-index: 10;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+      max-width: min(94vw, 980px); padding: 8px 14px;
+      background: rgba(16, 8, 5, 0.72); border: 1px solid var(--border-strong);
+      border-radius: 999px; transition: opacity 0.3s ease;
     }
     body.pure-fire .fire-controls { opacity: 0; pointer-events: none; }
     .fire-controls .btn {
-      padding: 6px 12px; font-size: clamp(0.68rem, 1.15vw, 0.82rem);
+      padding: 7px 13px; font-size: clamp(0.76rem, 1.1vw, 0.88rem);
       border-radius: 999px; white-space: nowrap;
     }
     .fire-controls .btn.active {
-      background: linear-gradient(135deg, rgba(223,192,117,0.34), rgba(184,132,28,0.42));
-      border-color: var(--gold-bright); color: #fff;
+      background: var(--surface-card); border-color: var(--accent-bright); color: var(--accent-bright);
     }
 
-    /* Subtle floating hint to restore controls when hidden */
     .restore-pill {
-      position: fixed; bottom: 14px; right: 16px; z-index: 11;
-      opacity: 0; pointer-events: none;
-      background: rgba(16, 8, 5, 0.45);
-      border: 1px solid rgba(223, 192, 117, 0.32);
-      color: rgba(251, 245, 230, 0.78);
-      border-radius: 999px; padding: 5px 12px;
-      font-size: 0.72rem; font-weight: 700; cursor: pointer;
-      transition: opacity 0.3s ease;
+      position: fixed; bottom: max(16px, env(safe-area-inset-bottom, 16px)); right: max(18px, env(safe-area-inset-right, 18px));
+      z-index: 11; opacity: 0; pointer-events: none;
+      background: rgba(16, 8, 5, 0.62); border: 1px solid var(--border-strong);
+      color: var(--text-primary); border-radius: 999px; padding: 8px 14px;
+      font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: opacity 0.3s ease;
     }
-    body.pure-fire .restore-pill { opacity: 0.75; pointer-events: auto; }
-    .restore-pill:hover, .restore-pill.tv-focus { opacity: 1; border-color: var(--gold-bright); color: #fff; }
+    body.pure-fire .restore-pill { opacity: 0.82; pointer-events: auto; }
+    .restore-pill:hover, .restore-pill.tv-focus { opacity: 1; border-color: var(--accent-bright); color: #fff; }
 
-    /* Optional Room QR Modal */
     .qr-chip-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(169, 36, 49, 0.72);
-      border: 1.5px solid var(--gold-bright);
-      color: #fff; font-weight: 800;
-      border-radius: 999px; padding: 6px 12px;
-      font-size: clamp(0.68rem, 1.15vw, 0.82rem);
-      cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-size);
+      background: var(--surface-card); border: 1.5px solid var(--accent-primary);
+      color: var(--text-primary); font-weight: 800; border-radius: 999px; padding: 7px 14px;
+      font-size: clamp(0.76rem, 1.1vw, 0.88rem); cursor: pointer; white-space: nowrap;
     }
-    .qr-chip-btn .code { font-family: var(--font-display); color: var(--gold-bright); letter-spacing: 0.08em; }
+    .qr-chip-btn .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent-bright); letter-spacing: 0.1em; }
   </style>
 </head>
 <body>
   <div class="fire-stage">
-    <!-- Real 16:9 Privacy-Enhanced YouTube Fireplace Embed (non-interactive) -->
     <iframe
       id="fire-iframe"
       tabindex="-1"
@@ -129,32 +100,27 @@
       title="Cozy Crackling Fireplace"
       allow="autoplay; encrypted-media">
     </iframe>
-
-    <!-- Built-In Animated Canvas 2D Fallback Fire -->
     <canvas id="fire-canvas" class="hidden"></canvas>
   </div>
 
-  <!-- Invisible shield blocks D-pad focus, clicks, and remote arrows from entering YouTube -->
   <div id="fire-shield" aria-hidden="true"></div>
 
-  <!-- Minimal Corner Monogram Crest (No Countdown Timer) -->
   <div class="corner-crest" aria-label="Smith Family Christmas 2026">
     <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
     <div>
-      <div class="corner-crest-title">Smith Family Christmas • 2026</div>
-      <div class="corner-crest-sub" id="fire-mode-label">Crackling Fireplace • Intermission</div>
+      <div class="corner-crest-title">Smith Family Christmas · 2026</div>
+      <div class="corner-crest-sub" id="fire-mode-label">Crackling Fireplace · Intermission</div>
     </div>
   </div>
 
-  <!-- Compact Translucent Bottom Control Bar -->
   <nav id="fire-controls" class="fire-controls" aria-label="Fireplace controls">
-    <button id="btn-stream-1" class="btn btn-outline btn-sm active" type="button">🔥 Warm 10h</button>
-    <button id="btn-stream-2" class="btn btn-outline btn-sm" type="button">🪵 4K Logs 12h</button>
-    <button id="btn-fallback" class="btn btn-outline btn-sm" type="button">✨ Fallback Fire</button>
-    <button id="btn-fire-audio" class="btn btn-outline btn-sm hidden" type="button">🔊 Crackle: On</button>
-    <button id="btn-qr" class="qr-chip-btn" type="button">📱 Room <span id="fire-room-code" class="code">----</span></button>
-    <button id="btn-hide-ui" class="btn btn-outline btn-sm" type="button">👁 Hide Controls</button>
-    <a id="btn-hub" class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+    <button id="btn-stream-1" class="btn btn-outline btn-sm active" type="button"><span data-sf-icon="flame"></span><span>Warm 10h</span></button>
+    <button id="btn-stream-2" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="tv"></span><span>4K Logs 12h</span></button>
+    <button id="btn-fallback" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="sparkle"></span><span>Fallback Fire</span></button>
+    <button id="btn-fire-audio" class="btn btn-outline btn-sm hidden" type="button"><span data-sf-icon="sound"></span><span>Crackle: On</span></button>
+    <button id="btn-qr" class="qr-chip-btn" type="button"><span data-sf-icon="qr"></span><span>Room</span><span id="fire-room-code" class="code">----</span></button>
+    <button id="btn-hide-ui" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="eye"></span><span>Hide Controls</span></button>
+    <a id="btn-hub" class="btn btn-gold btn-sm" href="index.html"><span data-sf-icon="back"></span><span>Hub</span></a>
   </nav>
 
   <button id="btn-restore-ui" class="restore-pill" type="button">Show Controls (OK)</button>

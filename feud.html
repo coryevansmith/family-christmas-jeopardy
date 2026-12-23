@@ -2,170 +2,206 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Christmas Family Feud — Smith Family Game Night</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
-    .feud-prompt { font-family: var(--font-display); font-size: clamp(1.35rem, 2.8vw, 2.35rem); text-align: center; color: var(--gold-bright); margin: 6px 0 14px; text-shadow: 0 4px 16px rgba(0,0,0,0.55); }
-    .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1120px; width: 100%; margin: 0 auto 14px; }
+    .feud-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .feud-top-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .feud-prompt { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.3rem, 2.5vw, 2.15rem); text-align: center; color: var(--text-primary); margin: 2px 0 4px; line-height: 1.2; }
+    .feud-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 1120px; width: 100%; margin: 0 auto; }
     @media (max-width: 720px) { .feud-board { grid-template-columns: 1fr; } }
     .feud-slot {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      min-height: 74px; border-radius: 16px; border: 2.5px solid var(--gold);
-      background: linear-gradient(160deg, var(--tile-top), var(--tile-bot));
-      color: var(--cream); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui);
-      box-shadow: 0 8px 20px rgba(0,0,0,0.38); transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 68px; border-radius: 14px; border: 1.5px solid var(--border-subtle);
+      background: linear-gradient(160deg, var(--surface-card), var(--bg-elevated));
+      color: var(--text-primary); cursor: pointer; padding: 10px 16px; font-family: var(--font-ui);
+      transition: background-color 0.16s ease, border-color 0.16s ease;
     }
-    .feud-slot.revealed { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff6d6; }
-    .feud-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(0,0,0,0.32); color: var(--gold-bright); font-weight: 900; font-size: 1.15rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .feud-slot.revealed .feud-num { background: var(--crimson); color: #fff; }
-    .feud-ans { font-weight: 800; font-size: clamp(1rem, 1.8vw, 1.35rem); text-align: left; flex: 1; }
-    .feud-pts { font-family: var(--font-display); font-weight: 900; font-size: 1.45rem; min-width: 44px; text-align: right; }
-    .feud-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 14px; }
-    .strike-bar { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
-    .strike-pill { width: 48px; height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.28); font-size: 1.9rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.18); }
-    .strike-pill.hit { background: rgba(217,67,78,0.28); border-color: #ff5b66; color: #ff5b66; box-shadow: 0 0 18px rgba(255,91,102,0.55); }
-    .strike-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(45vw, 340px); font-weight: 900; color: #ff3b47; text-shadow: 0 0 40px rgba(255,59,71,0.85), 0 12px 30px rgba(0,0,0,0.8); animation: xPop 0.75s ease forwards; }
-    @keyframes xPop { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.2); } }
-    .bank-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.4); border: 2px solid var(--gold-bright); border-radius: 999px; padding: 6px 20px; font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; color: var(--gold-bright); }
-    .host-active-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(46,168,107,0.26); border: 1.5px solid #3ce68d; border-radius: 999px; padding: 4px 12px; font-size: 0.78rem; font-weight: 800; color: #fff; }
-    .buzzer-btn { width: min(74vw, 270px); height: min(74vw, 270px); border-radius: 50%; border: 6px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, #e03a4b, var(--crimson) 62%, var(--crimson-dark) 100%); color: var(--cream); font-family: var(--font-display); font-size: 2rem; font-weight: 900; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 18px 40px rgba(0,0,0,0.55); margin: 14px auto; }
-    .buzzer-btn.locked { background: radial-gradient(circle at 35% 30%, #3d524a, #1d2d27 70%); border-color: rgba(223,192,117,0.35); color: var(--cream-muted); }
-    .buzzer-btn.first { background: radial-gradient(circle at 35% 30%, #6ef7ae, var(--success) 65%, #165e38 100%); border-color: #fff; }
-    .buzz-banner { text-align: center; background: rgba(46,168,107,0.28); border: 2px solid #3ce68d; border-radius: 16px; padding: 10px 18px; font-weight: 900; font-size: 1.15rem; margin: 0 auto 10px; max-width: 560px; }
+    .feud-slot:hover { border-color: var(--accent-primary); }
+    .feud-slot.revealed { background: linear-gradient(135deg, var(--accent-bright), var(--accent-primary)); color: var(--text-on-accent); border-color: #fff; }
+    .feud-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(0, 0, 0, 0.34); color: var(--accent-bright); font-weight: 800; font-size: 1.05rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .feud-slot.revealed .feud-num { background: var(--accent-secondary); color: #fff; }
+    .feud-ans { font-weight: 800; font-size: clamp(1rem, 1.6vw, 1.32rem); text-align: left; flex: 1; }
+    .feud-pts { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+    .feud-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0; }
+    .strike-bar { display: flex; justify-content: center; gap: 8px; }
+    .strike-pill { width: 42px; height: 42px; border-radius: 10px; border: 2px solid rgba(230, 73, 86, 0.3); background: rgba(0, 0, 0, 0.28); font-size: 1.5rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; color: rgba(230, 73, 86, 0.3); }
+    .strike-pill.hit { background: var(--state-danger); border-color: #fff; color: #fff; }
+    .strike-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(45vw, 320px); font-weight: 900; color: #ff3b47; text-shadow: 0 12px 30px rgba(0, 0, 0, 0.78); animation: xPop 0.7s ease forwards; }
+    @keyframes xPop { 0% { opacity: 0; transform: scale(0.45); } 20% { opacity: 1; transform: scale(1.06); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+    .bank-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--surface-card); border: 1.5px solid var(--accent-primary); border-radius: 999px; padding: 6px 16px; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+    .host-active-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(56, 217, 137, 0.18); border: 1px solid var(--state-live); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 800; color: var(--state-live); }
+    .buzz-banner { text-align: center; background: rgba(56, 217, 137, 0.18); border: 1.5px solid var(--state-live); border-radius: 14px; padding: 9px 16px; font-weight: 800; font-size: 1.1rem; margin: 0 auto; max-width: 560px; }
+
+    /* Giant Thumb-Zone Buzzer Pad on Phone */
+    .buzzer-btn {
+      width: 100%; min-height: 140px; border-radius: 22px;
+      border: 2px solid var(--accent-bright);
+      background: linear-gradient(160deg, var(--state-live), var(--state-live-dark));
+      color: #052013; font-family: var(--font-ui); font-size: 1.7rem; font-weight: 900; letter-spacing: 0.02em;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42); transition: transform 0.08s ease;
+    }
+    .buzzer-btn:active:not(:disabled) { transform: scale(0.98); }
+    .buzzer-btn.locked { background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--text-muted); box-shadow: none; }
+    .buzzer-btn.first { background: linear-gradient(160deg, var(--accent-bright), var(--accent-primary)); border-color: #fff; color: var(--text-on-accent); }
 
     /* Secret Host Phone UI */
-    .phone-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid rgba(223,192,117,0.25); }
-    .host-lock-note { font-size: 0.78rem; color: var(--gold-bright); background: rgba(223,192,117,0.12); border: 1px solid rgba(223,192,117,0.35); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
-    .host-secret-q { font-family: var(--font-display); font-size: 1.12rem; color: var(--gold-bright); text-align: center; margin: 6px 0 10px; line-height: 1.25; }
-    .host-meta-row { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.85rem; font-weight: 800; }
-    .host-meta-pill { background: rgba(0,0,0,0.38); border: 1.5px solid rgba(223,192,117,0.45); border-radius: 999px; padding: 4px 12px; color: var(--cream); }
-    .host-meta-pill.strikes { border-color: #ff6e78; color: #ff9aa3; }
-    .host-ans-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-    .host-ans-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.07); border: 1.5px solid rgba(223,192,117,0.38); text-align: left; }
-    .host-ans-row.shown { background: rgba(46,168,107,0.22); border-color: #3ce68d; }
-    .host-ans-text { flex: 1; min-width: 0; font-weight: 800; font-size: 0.96rem; color: var(--cream); }
-    .host-ans-pts { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; color: var(--gold-bright); margin-right: 4px; flex-shrink: 0; }
-    .host-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .host-strike-btn { width: 100%; padding: 14px; font-size: 1.15rem; font-weight: 900; border-radius: 14px; }
-    .host-buzz-card { background: rgba(46,168,107,0.24); border: 1.5px solid #3ce68d; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; font-weight: 800; color: #fff; text-align: center; }
+    .host-lock-note { font-size: 0.76rem; color: var(--accent-bright); background: var(--surface-subtle); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+    .host-secret-q { font-family: var(--font-display); font-size: 1.12rem; color: var(--accent-bright); text-align: left; margin: 2px 0 8px; line-height: 1.3; }
+    .host-meta-row { display: flex; justify-content: flex-start; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 0.82rem; font-weight: 800; }
+    .host-meta-pill { background: rgba(0, 0, 0, 0.34); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 4px 11px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .host-meta-pill.strikes { border-color: var(--state-danger); color: #ff9aa3; }
+    .host-ans-list { display: flex; flex-direction: column; gap: 8px; }
+    .host-ans-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 50px; padding: 10px 12px; border-radius: 12px; background: var(--surface-card); border: 1px solid var(--border-subtle); text-align: left; }
+    .host-ans-row.shown { background: rgba(56, 217, 137, 0.16); border-color: var(--state-live); }
+    .host-ans-text { flex: 1; min-width: 0; font-weight: 800; font-size: 0.96rem; color: var(--text-primary); }
+    .host-ans-pts { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--accent-bright); margin-right: 4px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .host-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .host-strike-btn { width: 100%; min-height: 54px; font-size: 1.08rem; font-weight: 800; border-radius: 14px; }
+    .host-buzz-card { background: rgba(56, 217, 137, 0.18); border: 1.5px solid var(--state-live); border-radius: 12px; padding: 10px 12px; font-weight: 800; color: var(--text-primary); text-align: center; }
+
+    .read-lock-wrap { width: 100%; max-width: 620px; margin: 4px auto; padding: 9px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.36); border: 1.5px solid var(--border-strong); text-align: center; cursor: pointer; }
+    .read-lock-wrap.open { background: rgba(56, 217, 137, 0.16); border-color: var(--state-live); cursor: default; }
+    .read-lock-label { font-weight: 700; font-size: 0.92rem; color: var(--accent-bright); margin-bottom: 5px; }
+    .read-lock-wrap.open .read-lock-label { color: var(--state-live); }
+    .read-lock-track { height: 9px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+    .read-lock-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-bright)); transition: width 0.1s linear; }
+    .read-lock-wrap.open .read-lock-fill { background: var(--state-live); }
 
     @media (orientation: landscape) and (max-height: 760px) {
-      #host-view { flex: 1; min-height: 0; gap: clamp(3px, 0.65vh, 7px); }
-      .feud-prompt { font-size: clamp(1rem, 3vh, 1.85rem); margin: 0; line-height: 1.15; flex-shrink: 0; }
-      .bank-pill { padding: 3px 14px; font-size: clamp(0.84rem, 1.95vh, 1.15rem); }
-      .strike-bar { gap: 8px; margin-bottom: 0; flex-shrink: 0; }
-      .strike-pill { width: clamp(30px, 5.2vh, 40px); height: clamp(30px, 5.2vh, 40px); font-size: clamp(1.1rem, 2.6vh, 1.6rem); border-radius: 9px; }
-      .feud-board {
-        flex: 1; min-height: 0; margin: 0 auto;
-        grid-template-rows: repeat(3, minmax(0, 1fr));
-        gap: clamp(5px, 1vh, 10px);
-      }
-      .feud-slot { min-height: 0; padding: clamp(4px, 0.85vh, 10px) 12px; border-radius: 12px; border-width: 2px; }
-      .feud-num { width: clamp(26px, 4.4vh, 34px); height: clamp(26px, 4.4vh, 34px); font-size: clamp(0.82rem, 1.9vh, 1.1rem); }
-      .feud-ans { font-size: clamp(0.84rem, 2.15vh, 1.25rem); }
-      .feud-pts { font-size: clamp(1rem, 2.4vh, 1.4rem); }
-      .feud-controls { gap: 5px; margin: 0; flex-shrink: 0; }
-      .feud-controls .btn { padding: clamp(5px, 0.9vh, 8px) clamp(8px, 1vw, 13px); font-size: clamp(0.68rem, 1.45vh, 0.85rem); border-radius: 9px; }
-      .buzz-banner { padding: 5px 14px; font-size: clamp(0.8rem, 1.8vh, 1rem); margin-bottom: 0; }
+      .feud-stage { gap: clamp(4px, 0.75vh, 8px); }
+      .feud-prompt { font-size: clamp(1.05rem, 2.8vh, 1.75rem); margin: 0; line-height: 1.15; flex-shrink: 0; }
+      .bank-pill { padding: 4px 13px; font-size: clamp(0.86rem, 1.9vh, 1.15rem); }
+      .strike-pill { width: clamp(32px, 5vh, 40px); height: clamp(32px, 5vh, 40px); font-size: clamp(1.1rem, 2.4vh, 1.45rem); }
+      .feud-board { flex: 1; min-height: 0; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: clamp(5px, 1vh, 10px); }
+      .feud-slot { min-height: 0; padding: clamp(4px, 0.85vh, 10px) 14px; border-radius: 12px; }
+      .feud-num { width: clamp(26px, 4.4vh, 34px); height: clamp(26px, 4.4vh, 34px); font-size: clamp(0.84rem, 1.85vh, 1.05rem); }
+      .feud-ans { font-size: clamp(0.88rem, 2.1vh, 1.24rem); }
+      .feud-pts { font-size: clamp(1.02rem, 2.3vh, 1.38rem); }
+      .feud-controls { gap: 6px; margin: 0; flex-shrink: 0; }
+      .feud-controls .btn { padding: clamp(6px, 0.9vh, 8px) clamp(10px, 1.1vw, 14px); font-size: clamp(0.74rem, 1.5vh, 0.88rem); }
     }
-
-    .read-lock-wrap { max-width: 620px; margin: 4px auto 10px; padding: 9px 14px; border-radius: 14px; background: rgba(0,0,0,0.42); border: 1.5px solid rgba(223,192,117,0.55); text-align: center; cursor: pointer; }
-    .read-lock-wrap.open { background: rgba(46,168,107,0.22); border-color: #3ce68d; cursor: default; }
-    .read-lock-label { font-weight: 800; font-size: 0.94rem; color: var(--gold-bright); margin-bottom: 5px; }
-    .read-lock-wrap.open .read-lock-label { color: #8df0b8; }
-    .read-lock-track { height: 9px; width: 100%; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
-    .read-lock-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.1s linear; }
-    .read-lock-wrap.open .read-lock-fill { background: #3ce68d; }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- TV HOST VIEW (Header isolated inside #host-view so phones never render it) -->
+  <div id="host-view" class="app-shell">
     <header class="tv-header">
       <div class="tv-brand">
-        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
-        <div><h1>Christmas Family Feud</h1><div class="sub">12 Holiday Surveys • Fast Face-Off Buzzers</div></div>
+        <a class="btn btn-outline btn-sm" href="index.html"><span data-sf-icon="back"></span><span>Hub</span></a>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+        <div>
+          <h1>Christmas Family Feud</h1>
+          <div class="sub">12 Holiday Surveys · Face-Off Buzzers &amp; Host Phone</div>
+        </div>
       </div>
       <div class="tv-controls">
-        <span id="host-phone-badge" class="host-active-badge hidden">🎙️ Host Phone</span>
-        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="player-count">0</span></span></button>
-        <button id="btn-read-sec" class="btn btn-outline btn-sm" type="button" title="Read-first countdown before Face-Off buzzing">⏳ Read: 4s</button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
-        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+        <span id="host-phone-badge" class="host-active-badge hidden"><span data-sf-icon="mic"></span><span>Host Phone</span></span>
+        <button id="btn-room" class="room-pill" type="button" title="Open Room QR Code"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span class="tnum" style="opacity:0.85;">· <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-menu-open><span data-sf-icon="menu"></span><span>Menu</span></button>
       </div>
     </header>
 
-    <!-- Host TV View -->
-    <main id="host-view" style="flex:1; display:flex; flex-direction:column;">
-      <div style="display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:6px;">
-        <span id="round-badge" class="sf-ribbon" style="font-size:0.84rem; padding:4px 14px;">Round 1 of 12</span>
-        <span class="bank-pill">Round Bank: <span id="bank-val">0</span></span>
+    <main class="feud-stage">
+      <div class="feud-top-strip">
+        <span id="round-badge" class="sf-ribbon">Round 1 of 12</span>
+        <div class="strike-bar">
+          <span id="sx1" class="strike-pill">X</span>
+          <span id="sx2" class="strike-pill">X</span>
+          <span id="sx3" class="strike-pill">X</span>
+        </div>
+        <span class="bank-pill">Bank: <span id="bank-val">0</span></span>
       </div>
+
       <div id="feud-question" class="feud-prompt">Loading survey...</div>
       <div id="feud-read-wrap" class="read-lock-wrap hidden" title="Click to open buzzers early"><div id="feud-read-lbl" class="read-lock-label">Read the survey question…</div><div class="read-lock-track"><div id="feud-read-fill" class="read-lock-fill"></div></div></div>
       <div id="buzz-banner" class="buzz-banner hidden"></div>
-      <div class="strike-bar">
-        <span id="sx1" class="strike-pill">X</span>
-        <span id="sx2" class="strike-pill">X</span>
-        <span id="sx3" class="strike-pill">X</span>
-      </div>
       <div id="feud-board" class="feud-board"></div>
+
       <div class="feud-controls">
-        <button id="btn-strike" class="btn btn-crimson" type="button">✗ Strike (X)</button>
-        <button id="btn-steal" class="btn btn-outline" type="button">Steal Mode: Off</button>
-        <button id="btn-pass-ctrl" class="btn btn-outline" type="button" title="Pass board control to the other team">⇄ Pass Control</button>
-        <button id="btn-reveal-all" class="btn btn-outline" type="button">Reveal All</button>
-        <button id="btn-open-buzz" class="btn btn-green" type="button">🔔 Reset Face-Off Buzzer</button>
-        <button id="btn-award-1" class="btn btn-gold" type="button">Award Team 1</button>
-        <button id="btn-award-2" class="btn btn-gold" type="button">Award Team 2</button>
+        <button id="btn-strike" class="btn btn-crimson btn-sm" type="button"><span data-sf-icon="x"></span><span>Strike</span></button>
+        <button id="btn-steal" class="btn btn-outline btn-sm" type="button">Steal Mode: Off</button>
+        <button id="btn-pass-ctrl" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="swap"></span><span>Pass Control</span></button>
+        <button id="btn-reveal-all" class="btn btn-outline btn-sm" type="button">Reveal All</button>
+        <button id="btn-open-buzz" class="btn btn-green btn-sm" type="button"><span data-sf-icon="bell"></span><span>Reset Buzzer</span></button>
+        <button id="btn-award-1" class="btn btn-gold btn-sm" type="button">Award Team 1</button>
+        <button id="btn-award-2" class="btn btn-gold btn-sm" type="button">Award Team 2</button>
         <button id="btn-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
         <button id="btn-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
       </div>
       <div id="feud-scoreboard" class="scoreboard" style="margin-top:auto;"></div>
     </main>
+  </div>
 
-    <!-- Phone Controller View -->
-    <main id="phone-view" class="phone-wrap hidden">
-      <div id="p-join" class="panel-card">
-        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Family Feud</h2>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
-          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
-          <div id="p-avatars"></div>
-          <div id="p-status" style="color:var(--gold-bright); text-align:center; font-size:0.9rem; min-height:18px;"></div>
-          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Face-Off 🔔</button>
+  <!-- 3-ZONE MOBILE PHONE CONTROLLER VIEW (?room=XXXX) -->
+  <main id="phone-view" class="phone-app hidden">
+    <div id="p-join" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span class="phone-room-chip">Feud</span>
+          <span class="phone-player-label">Face-Off Buzzer</span>
         </div>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+      </header>
+      <div class="phone-stage">
+        <div style="text-align:center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.55rem;">Join Family Feud</h2>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Buzz in for Face-Offs or switch to the secret Host Deck.</p>
+        </div>
+        <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:800; letter-spacing:0.16em;" />
+        <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" autocomplete="given-name" />
+        <div id="p-avatars"></div>
+        <div id="p-status" style="color:var(--accent-bright); text-align:center; font-size:0.9rem; min-height:1.2em;"></div>
       </div>
-      <div id="p-play" class="panel-card hidden">
-        <div class="phone-topbar">
-          <div style="font-size:1.1rem; font-weight:800;"><span id="p-hud-av"></span> <span id="p-hud-name"></span></div>
-          <div id="p-host-toggle-wrap" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <button id="btn-p-host-toggle" class="btn btn-outline btn-sm" type="button">🎙️ I'm the Host</button>
-            <span id="p-host-taken" class="host-lock-note hidden"></span>
-            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
+      <div class="phone-dock">
+        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">Join Face-Off →</button>
+      </div>
+    </div>
+
+    <div id="p-play" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span style="font-size:1.25rem;" id="p-hud-av"></span>
+          <span id="p-hud-name" class="phone-player-label"></span>
+        </div>
+        <div id="p-host-toggle-wrap" class="phone-top-actions">
+          <button id="btn-p-host-toggle" class="phone-icon-btn" type="button"><span data-sf-icon="mic"></span><span>Host</span></button>
+          <span id="p-host-taken" class="host-lock-note hidden"></span>
+          <button id="btn-p-leave" class="phone-icon-btn" type="button" aria-label="Change Name"><span data-sf-icon="edit"></span></button>
+        </div>
+      </header>
+
+      <!-- Spoiler-Free Player Buzzer Panel -->
+      <div id="p-player-panel" style="flex:1; display:flex; flex-direction:column;">
+        <div class="phone-stage" style="justify-content:center;">
+          <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
+          <div class="panel-card" style="text-align:center;">
+            <div id="p-buzz-msg" style="color:var(--accent-bright); font-size:1.1rem; font-weight:800; line-height:1.35;">Tap BUZZ when the Face-Off starts!</div>
+            <div id="p-read-wrap" class="read-lock-wrap hidden"><div id="p-read-lbl" class="read-lock-label">Read the question…</div><div class="read-lock-track"><div id="p-read-fill" class="read-lock-fill"></div></div></div>
           </div>
         </div>
-
-        <!-- Spoiler-Free Player Buzzer Panel -->
-        <div id="p-player-panel" style="text-align:center;">
-          <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
-          <div id="p-buzz-msg" style="color:var(--gold-bright); margin:10px 0; font-weight:700;">Tap BUZZ when the Face-Off starts!</div>
-          <div id="p-read-wrap" class="read-lock-wrap hidden"><div id="p-read-lbl" class="read-lock-label">Read the question…</div><div class="read-lock-track"><div id="p-read-fill" class="read-lock-fill"></div></div></div>
-          <button id="btn-p-buzz" class="buzzer-btn" type="button"><span id="p-buzz-ico" style="font-size:2.4rem;">🔔</span><span id="p-buzz-lbl">BUZZ IN!</span></button>
+        <div class="phone-dock">
+          <button id="btn-p-buzz" class="buzzer-btn" type="button">
+            <span id="p-buzz-ico" style="font-size:2rem; line-height:1;">🔔</span>
+            <span id="p-buzz-lbl">BUZZ IN</span>
+          </button>
         </div>
+      </div>
 
-        <!-- Secret Host Phone Panel -->
-        <div id="p-host-panel" class="hidden">
+      <!-- Secret Host Phone Panel -->
+      <div id="p-host-panel" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+        <div class="phone-stage">
           <div class="host-meta-row">
             <span id="ph-round" class="host-meta-pill">Round 1 / 12</span>
             <span id="ph-bank" class="host-meta-pill">Bank: 0</span>
@@ -174,24 +210,26 @@
           <div id="ph-buzz" class="host-buzz-card hidden"></div>
           <div id="ph-question" class="host-secret-q">Waiting for survey data...</div>
           <div id="ph-answers" class="host-ans-list"></div>
-          <button id="btn-ph-strike" class="btn btn-crimson host-strike-btn" type="button">✗ X STRIKE</button>
+          <div id="ph-award-row" class="host-grid-2"></div>
           <div class="host-grid-2">
-            <button id="btn-ph-reset-strikes" class="btn btn-outline btn-sm" type="button">Clear Strikes</button>
-            <button id="btn-ph-steal" class="btn btn-outline btn-sm" type="button">Steal Mode: Off</button>
-          </div>
-          <div class="host-grid-2">
-            <button id="btn-ph-reset-buzz" class="btn btn-green btn-sm" type="button">🔔 Reset Buzzers</button>
-            <button id="btn-ph-reveal-all" class="btn btn-outline btn-sm" type="button">Reveal All</button>
-          </div>
-          <div id="ph-award-row" class="host-grid-2" style="margin-top:10px;"></div>
-          <div class="host-grid-2" style="margin-top:10px;">
             <button id="btn-ph-prev" class="btn btn-outline btn-sm" type="button">← Prev</button>
             <button id="btn-ph-next" class="btn btn-gold btn-sm" type="button">Next Survey →</button>
           </div>
         </div>
+        <div class="phone-dock">
+          <button id="btn-ph-strike" class="btn btn-crimson host-strike-btn" type="button"><span data-sf-icon="x"></span><span>X STRIKE</span></button>
+          <div class="host-grid-2">
+            <button id="btn-ph-reset-strikes" class="btn btn-outline btn-sm" type="button">Clear Strikes</button>
+            <button id="btn-ph-steal" class="btn btn-outline btn-sm" type="button">Steal: Off</button>
+          </div>
+          <div class="host-grid-2">
+            <button id="btn-ph-reset-buzz" class="btn btn-green btn-sm" type="button">Reset Buzzers</button>
+            <button id="btn-ph-reveal-all" class="btn btn-outline btn-sm" type="button">Reveal All</button>
+          </div>
+        </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <!-- Room Modal -->
   <div id="lobby-modal" class="modal-backdrop hidden">
@@ -848,7 +886,7 @@
         SF.toast(readSec > 0 ? `Read timer started (${readSec}s)!` : "Face-Off buzzers open!");
       });
       document.getElementById("feud-read-wrap").addEventListener("click", openFeudBuzzEarly);
-      document.getElementById("btn-read-sec").addEventListener("click", () => {
+      const cycleFeudReadSec = () => {
         const nextIdx = (READ_SEC_OPTIONS.indexOf(readSec) + 1) % READ_SEC_OPTIONS.length;
         readSec = READ_SEC_OPTIONS[nextIdx];
         saveReadSec(); syncReadSecBtn();
@@ -857,7 +895,35 @@
           else { startFeudReadLock(true); broadcastFeudTurnState(); }
         }
         SF.toast(readSec === 0 ? "Read-first timer disabled" : `Read-first timer set to ${readSec}s`);
+      };
+      const feudReadBtn = document.getElementById("btn-read-sec");
+      if (feudReadBtn) feudReadBtn.addEventListener("click", cycleFeudReadSec);
+      SF.createSettingsDrawer({
+        title: "Family Feud Menu",
+        subtitle: "Theme, audio & face-off read timer",
+        items: [
+          {
+            label: "Read-First Buzzer Lock",
+            icon: "clock",
+            getValue: () => (readSec === 0 ? "Off" : `${readSec}s`),
+            onClick: cycleFeudReadSec
+          },
+          {
+            label: "Show Room QR Code",
+            icon: "qr",
+            closeOnClick: true,
+            onClick: () => document.getElementById("btn-room").click()
+          },
+          { divider: true },
+          {
+            label: "Return to Game Night Hub",
+            icon: "hub",
+            closeOnClick: true,
+            onClick: () => SF.confirmLeaveGame()
+          }
+        ]
       });
+      SF.mountTvLegend(document.getElementById("host-view"), "Host Phone Mode Supported");
       document.getElementById("btn-award-1").addEventListener("click", () => award(0));
       document.getElementById("btn-award-2").addEventListener("click", () => award(1));
       document.getElementById("btn-prev").addEventListener("click", prevSurvey);

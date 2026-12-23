@@ -2,143 +2,152 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Christmas Bingo — Smith Family Game Night</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
-    .bingo-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
-    .bingo-layout > .panel-card:last-child > div:first-child { font-size: 1.3rem; margin-bottom: 10px; }
+    .bingo-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .bingo-layout { display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: stretch; flex: 1; min-height: 0; }
+    .bingo-layout > .panel-card:last-child { display: flex; flex-direction: column; min-height: 0; }
+    .bingo-layout > .panel-card:last-child > div:first-child { font-size: 1.25rem; margin-bottom: 10px; }
     @media (max-width: 900px) { .bingo-layout { grid-template-columns: 1fr; } }
-    .caller-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
-    .caller-orb { width: 196px; height: 196px; border-radius: 50%; border: 5px solid var(--gold-bright); background: radial-gradient(circle at 35% 30%, var(--crimson-bright), var(--crimson-dark)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 14px 36px rgba(0,0,0,0.5), var(--shadow-gold); }
-    .caller-orb .emo { font-size: 4.5rem; line-height: 1; }
-    .caller-orb .lbl { font-family: var(--font-display); font-weight: 900; font-size: 1.15rem; color: var(--gold-bright); padding: 0 10px; }
-    .caller-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .caller-box { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; gap: 10px; }
+    .caller-orb {
+      width: 186px; height: 186px; border-radius: 50%; border: 4px solid var(--accent-bright);
+      background: linear-gradient(155deg, var(--accent-secondary), var(--accent-sec-dark));
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    }
+    .caller-orb .emo { font-size: 4.2rem; line-height: 1; }
+    .caller-orb .lbl { font-family: var(--font-display); font-weight: 800; font-size: 1.12rem; color: var(--accent-bright); padding: 0 10px; }
+    .caller-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; flex: 1; }
     @media (max-width: 560px) { .caller-grid { gap: 6px; } }
-    .call-cell { background: rgba(0,0,0,0.28); border: 2px solid rgba(223,192,117,0.3); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; opacity: 0.42; transition: all 0.25s ease; }
-    .call-cell .emo { font-size: 1.9rem; line-height: 1; }
-    .call-cell .lbl { font-size: 0.78rem; font-weight: 700; color: var(--cream); }
-    .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--gold-bright), var(--gold)); color: var(--text-dark); border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.45); }
-    .call-cell.called .lbl { color: var(--text-dark); }
-    /* Phone 5x5 Card */
-    .phone-card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
-    .p-cell { aspect-ratio: 1; border-radius: 12px; border: 2px solid rgba(223,192,117,0.45); background: rgba(0,0,0,0.32); color: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 3px; font-family: var(--font-ui); }
+    .call-cell {
+      background: rgba(0, 0, 0, 0.28); border: 1.5px solid var(--border-subtle); border-radius: 12px;
+      padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; text-align: center; opacity: 0.42; transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .call-cell .emo { font-size: 1.85rem; line-height: 1; }
+    .call-cell .lbl { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); }
+    .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--accent-bright), var(--accent-primary)); color: var(--text-on-accent); border-color: #fff; }
+    .call-cell.called .lbl { color: var(--text-on-accent); }
+
+    /* Phone 5x5 Card (44px+ tactile squares) */
+    .phone-card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
+    .p-cell {
+      aspect-ratio: 1; min-height: 56px; border-radius: 11px; border: 1.5px solid var(--border-subtle);
+      background: var(--surface-card); color: var(--text-primary);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; padding: 3px; font-family: var(--font-ui);
+    }
     .p-cell .emo { font-size: 1.45rem; line-height: 1; }
-    .p-cell .lbl { font-size: 0.62rem; font-weight: 700; line-height: 1.05; text-align: center; }
-    .p-cell.marked { background: radial-gradient(circle, #fff3c2, #dfc075); color: #1b1404; border-color: #fff; box-shadow: 0 0 14px rgba(248,225,162,0.65); }
-    .p-cell.free { background: linear-gradient(135deg, var(--crimson-bright), var(--crimson-dark)); border-color: var(--gold-bright); color: var(--gold-bright); }
-    .bingo-banner { background: linear-gradient(135deg, #2ea86b, #1d7548); border: 2px solid #fff; border-radius: 16px; padding: 12px 18px; text-align: center; font-weight: 900; font-size: 1.25rem; margin-bottom: 12px; box-shadow: 0 0 24px rgba(60,230,141,0.5); }
-      @media (orientation: landscape) and (max-height: 760px) {
-      #host-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-      .bingo-banner { padding: 6px 14px; font-size: clamp(0.9rem, 2.1vh, 1.15rem); margin-bottom: 4px; flex-shrink: 0; }
-      .bingo-layout {
-        flex: 1; min-height: 0; height: 100%;
-        grid-template-columns: clamp(210px, 25vw, 300px) minmax(0, 1fr);
-        gap: clamp(8px, 1.3vw, 16px); align-items: stretch;
-      }
-      .caller-box {
-        min-height: 0; justify-content: space-between; gap: clamp(4px, 0.9vh, 8px);
-        padding: clamp(8px, 1.4vh, 14px);
-      }
-      .caller-orb {
-        width: clamp(104px, 27vh, 180px); height: clamp(104px, 27vh, 180px);
-        border-width: 4px; gap: 2px;
-      }
-      .caller-orb .emo { font-size: clamp(2.5rem, 8.2vh, 4.2rem); }
-      .caller-orb .lbl { font-size: clamp(0.84rem, 2vh, 1.1rem); }
-      #drawn-count { font-size: clamp(0.76rem, 1.7vh, 0.96rem); }
-      .caller-box .btn { padding: clamp(6px, 1.25vh, 11px) 10px; font-size: clamp(0.74rem, 1.65vh, 0.96rem); border-radius: 10px; }
-      .bingo-layout > .panel-card:last-child {
-        display: flex; flex-direction: column; min-height: 0; padding: clamp(8px, 1.3vh, 14px);
-      }
-      .bingo-layout > .panel-card:last-child > div:first-child {
-        font-size: clamp(0.92rem, 2.2vh, 1.24rem);
-        margin-bottom: clamp(4px, 0.9vh, 8px); flex-shrink: 0;
-      }
-      .caller-grid {
-        flex: 1; min-height: 0;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        grid-template-rows: repeat(5, minmax(0, 1fr));
-        gap: clamp(4px, 0.9vh, 9px);
-      }
-      .call-cell {
-        min-height: 0; padding: clamp(2px, 0.5vh, 6px) 3px; gap: 1px;
-        border-radius: 10px; border-width: 1.5px; overflow: hidden;
-      }
-      .call-cell .emo { font-size: clamp(1.15rem, 4.2vh, 2rem); line-height: 1; }
-      .call-cell .lbl {
-        font-size: clamp(0.58rem, 1.45vh, 0.78rem); line-height: 1.05;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-      }
+    .p-cell .lbl { font-size: 0.64rem; font-weight: 700; line-height: 1.05; text-align: center; }
+    .p-cell.marked { background: linear-gradient(155deg, var(--accent-bright), var(--accent-primary)); color: var(--text-on-accent); border-color: #fff; }
+    .p-cell.free { background: linear-gradient(135deg, var(--accent-secondary), var(--accent-sec-dark)); border-color: var(--accent-bright); color: var(--accent-bright); }
+    .bingo-banner { background: linear-gradient(135deg, var(--state-live), var(--state-live-dark)); border: 1.5px solid #fff; color: #052013; border-radius: 14px; padding: 11px 16px; text-align: center; font-weight: 900; font-size: 1.2rem; }
+
+    @media (orientation: landscape) and (max-height: 760px) {
+      .bingo-stage { gap: 6px; }
+      .bingo-banner { padding: 6px 14px; font-size: clamp(0.9rem, 2vh, 1.12rem); flex-shrink: 0; }
+      .bingo-layout { grid-template-columns: clamp(210px, 25vw, 290px) minmax(0, 1fr); gap: clamp(8px, 1.3vw, 14px); }
+      .caller-box { gap: clamp(4px, 0.9vh, 8px); padding: clamp(8px, 1.4vh, 14px); }
+      .caller-orb { width: clamp(104px, 26vh, 170px); height: clamp(104px, 26vh, 170px); border-width: 3px; gap: 2px; }
+      .caller-orb .emo { font-size: clamp(2.4rem, 7.8vh, 4rem); }
+      .caller-orb .lbl { font-size: clamp(0.84rem, 2vh, 1.06rem); }
+      .caller-grid { grid-template-rows: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 0.9vh, 8px); }
+      .call-cell { min-height: 0; padding: clamp(2px, 0.5vh, 6px) 3px; gap: 2px; border-radius: 10px; overflow: hidden; }
+      .call-cell .emo { font-size: clamp(1.15rem, 4vh, 1.9rem); }
+      .call-cell .lbl { font-size: clamp(0.62rem, 1.4vh, 0.78rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- TV HOST VIEW (Header isolated inside #host-view so phones never render it) -->
+  <div id="host-view" class="app-shell">
     <header class="tv-header">
       <div class="tv-brand">
-        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
-        <div><h1>Christmas Bingo</h1><div class="sub">25 Holiday Icons • Unique 5×5 Phone Cards</div></div>
+        <a class="btn btn-outline btn-sm" href="index.html"><span data-sf-icon="back"></span><span>Hub</span></a>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+        <div>
+          <h1>Christmas Bingo</h1>
+          <div class="sub">25 Holiday Icons · Unique 5×5 Phone Cards</div>
+        </div>
       </div>
       <div class="tv-controls">
-        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="player-count">0</span></span></button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
-        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+        <button id="btn-room" class="room-pill" type="button" title="Open Room QR Code"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span class="tnum" style="opacity:0.85;">· <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-menu-open><span data-sf-icon="menu"></span><span>Menu</span></button>
       </div>
     </header>
 
-    <main id="host-view" style="flex:1;">
+    <main class="bingo-stage">
       <div id="winner-banner" class="bingo-banner hidden"></div>
       <div class="bingo-layout">
         <div class="panel-card caller-box">
           <div id="caller-orb" class="caller-orb"><span class="emo">🎄</span><span class="lbl">Ready!</span></div>
-          <div id="drawn-count" style="font-weight:800; color:var(--gold-bright);">0 / 25 Called</div>
-          <button id="btn-draw" class="btn btn-gold btn-lg" type="button" style="width:100%;">🎲 Draw Next Square</button>
-          <button id="btn-couch-card" class="btn btn-outline btn-sm" type="button" style="width:100%;">📋 Show Couch Card Preview</button>
-          <button id="btn-reset" class="btn btn-crimson btn-sm" type="button" style="width:100%;">🔄 New Bingo Game</button>
+          <div id="drawn-count" class="tnum" style="font-weight:800; color:var(--accent-bright);">0 / 25 Called</div>
+          <button id="btn-draw" class="btn btn-gold btn-lg" type="button" style="width:100%;"><span data-sf-icon="star"></span><span>Draw Next Square</span></button>
+          <button id="btn-couch-card" class="btn btn-outline btn-sm" type="button" style="width:100%;"><span data-sf-icon="grid"></span><span>Couch Card Preview</span></button>
+          <button id="btn-reset" class="btn btn-crimson btn-sm" type="button" style="width:100%;"><span data-sf-icon="refresh"></span><span>New Bingo Game</span></button>
         </div>
         <div class="panel-card">
-          <div style="font-family:var(--font-display); color:var(--gold-bright); font-weight:900; text-align:center;">Called Holiday Board</div>
+          <div style="font-family:var(--font-display); color:var(--accent-bright); font-weight:800; text-align:center;">Called Holiday Board</div>
           <div id="caller-grid" class="caller-grid"></div>
         </div>
       </div>
     </main>
-
-    <!-- Phone View -->
-    <main id="phone-view" class="phone-wrap hidden">
-      <div id="p-join" class="panel-card">
-        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Get Your Bingo Card!</h2>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
-          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
-          <div id="p-avatars"></div>
-          <div id="p-status" style="color:var(--gold-bright); text-align:center; min-height:18px;"></div>
-          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Get My 5×5 Card ⭐</button>
-        </div>
-      </div>
-      <div id="p-play" class="panel-card hidden" style="text-align:center;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-          <span id="p-hud" style="font-weight:800; color:var(--gold-bright);"></span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="p-last" style="font-size:0.82rem; color:var(--cream-muted);">Waiting...</span>
-            <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
-          </div>
-        </div>
-        <div id="p-card-grid" class="phone-card-grid"></div>
-        <button id="btn-p-bingo" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-top:8px;">🎉 BINGO!</button>
-      </div>
-    </main>
   </div>
+
+  <!-- 3-ZONE MOBILE PHONE CONTROLLER VIEW (?room=XXXX) -->
+  <main id="phone-view" class="phone-app hidden">
+    <div id="p-join" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span class="phone-room-chip">Bingo</span>
+          <span class="phone-player-label">5×5 Phone Card</span>
+        </div>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+      </header>
+      <div class="phone-stage">
+        <div style="text-align:center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.55rem;">Get Your Bingo Card</h2>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Every player gets a unique holiday card synced to the TV caller.</p>
+        </div>
+        <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:800; letter-spacing:0.16em;" />
+        <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" autocomplete="given-name" />
+        <div id="p-avatars"></div>
+        <div id="p-status" style="color:var(--accent-bright); text-align:center; min-height:1.2em; font-size:0.9rem;"></div>
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">Get My 5×5 Card →</button>
+      </div>
+    </div>
+
+    <div id="p-play" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span id="p-hud" class="phone-player-label" style="color:var(--accent-bright);"></span>
+        </div>
+        <div class="phone-top-actions">
+          <span id="p-last" style="font-size:0.8rem; font-weight:700; color:var(--text-muted); max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Waiting...</span>
+          <button id="btn-p-leave" class="phone-icon-btn" type="button" aria-label="Change Name"><span data-sf-icon="edit"></span></button>
+        </div>
+      </header>
+      <div class="phone-stage" style="justify-content:center;">
+        <div id="p-card-grid" class="phone-card-grid"></div>
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-bingo" class="btn btn-gold btn-lg" type="button" style="width:100%;"><span data-sf-icon="trophy"></span><span>Call BINGO!</span></button>
+      </div>
+    </div>
+  </main>
 
   <!-- Room Modal -->
   <div id="lobby-modal" class="modal-backdrop hidden">
@@ -325,6 +334,18 @@
       });
       document.getElementById("btn-couch-shuffle").addEventListener("click", () => { couchCard = makeCard(); couchMarked = new Set(["FREE"]); renderLocalCard(document.getElementById("couch-card-grid"), couchCard, couchMarked); });
       document.getElementById("btn-close-couch").addEventListener("click", () => SF.closeModal(document.getElementById("couch-modal")));
+      SF.createSettingsDrawer({
+        title: "Christmas Bingo Menu",
+        subtitle: "Theme, audio, couch preview & reset",
+        items: [
+          { label: "Couch Bingo Card Preview", icon: "grid", closeOnClick: true, onClick: () => document.getElementById("btn-couch-card").click() },
+          { label: "Show Room QR Code", icon: "qr", closeOnClick: true, onClick: () => document.getElementById("btn-room").click() },
+          { divider: true },
+          { label: "New Bingo Game", icon: "refresh", tone: "danger", closeOnClick: true, onClick: () => document.getElementById("btn-reset").click() },
+          { label: "Return to Game Night Hub", icon: "hub", closeOnClick: true, onClick: () => SF.confirmLeaveGame() }
+        ]
+      });
+      SF.mountTvLegend(document.getElementById("host-view"), "25 Holiday Icons · Synced Phone Cards");
       renderCaller();
       setTimeout(() => SF.setFocus(document.getElementById("btn-draw")), 80);
     });

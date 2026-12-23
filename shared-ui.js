@@ -36,32 +36,34 @@
   }
 
   /* ---- SF Monogram Crest SVG ---- */
+  let crestUid = 0;
   function crestSvg(variant = "compact") {
+    const id = ++crestUid;
     if (variant === "compact") {
       return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SF Crest">
-        <defs><linearGradient id="sfgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0c2"/><stop offset="50%" stop-color="#dfc075"/><stop offset="100%" stop-color="#9c7322"/></linearGradient>
-        <radialGradient id="sfdC" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#1d5940"/><stop offset="100%" stop-color="#072116"/></radialGradient></defs>
+        <defs><linearGradient id="sfgC_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0c2"/><stop offset="50%" stop-color="#dfc075"/><stop offset="100%" stop-color="#9c7322"/></linearGradient>
+        <radialGradient id="sfdC_${id}" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#1d5940"/><stop offset="100%" stop-color="#072116"/></radialGradient></defs>
         <circle cx="60" cy="60" r="54" fill="none" stroke="#2c7a4e" stroke-width="10"/>
-        <circle cx="60" cy="60" r="54" fill="none" stroke="url(#sfgC)" stroke-width="2" stroke-dasharray="6 10"/>
-        <circle cx="60" cy="60" r="44" fill="url(#sfdC)" stroke="url(#sfgC)" stroke-width="4"/>
+        <circle cx="60" cy="60" r="54" fill="none" stroke="url(#sfgC_${id})" stroke-width="2" stroke-dasharray="6 10"/>
+        <circle cx="60" cy="60" r="44" fill="url(#sfdC_${id})" stroke="url(#sfgC_${id})" stroke-width="4"/>
         <circle cx="60" cy="10" r="4" fill="#d93b48"/><circle cx="106" cy="40" r="3.5" fill="#d93b48"/><circle cx="14" cy="40" r="3.5" fill="#d93b48"/>
-        <text x="60" y="72" text-anchor="middle" fill="url(#sfgC)" font-family="Georgia, serif" font-weight="900" font-size="40" letter-spacing="2">SF</text>
+        <text x="60" y="72" text-anchor="middle" fill="url(#sfgC_${id})" font-family="Georgia, serif" font-weight="900" font-size="40" letter-spacing="2">SF</text>
       </svg>`;
     }
     return `<svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Smith Family Christmas 2026 Crest">
-      <defs><linearGradient id="sfgF" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4d1"/><stop offset="48%" stop-color="#dfc075"/><stop offset="100%" stop-color="#9e7620"/></linearGradient>
-      <radialGradient id="sfdF" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#205e45"/><stop offset="100%" stop-color="#072016"/></radialGradient>
-      <linearGradient id="sfrF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cf3040"/><stop offset="100%" stop-color="#7c131d"/></linearGradient></defs>
+      <defs><linearGradient id="sfgF_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff4d1"/><stop offset="48%" stop-color="#dfc075"/><stop offset="100%" stop-color="#9e7620"/></linearGradient>
+      <radialGradient id="sfdF_${id}" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#205e45"/><stop offset="100%" stop-color="#072016"/></radialGradient>
+      <linearGradient id="sfrF_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cf3040"/><stop offset="100%" stop-color="#7c131d"/></linearGradient></defs>
       <circle cx="110" cy="104" r="76" fill="none" stroke="#1e613c" stroke-width="18"/>
       <circle cx="110" cy="104" r="76" fill="none" stroke="#318a57" stroke-width="11" stroke-dasharray="10 10"/>
-      <circle cx="110" cy="104" r="85" fill="none" stroke="url(#sfgF)" stroke-width="2.5" opacity="0.85"/>
-      <circle cx="110" cy="104" r="67" fill="url(#sfdF)" stroke="url(#sfgF)" stroke-width="5"/>
+      <circle cx="110" cy="104" r="85" fill="none" stroke="url(#sfgF_${id})" stroke-width="2.5" opacity="0.85"/>
+      <circle cx="110" cy="104" r="67" fill="url(#sfdF_${id})" stroke="url(#sfgF_${id})" stroke-width="5"/>
       <circle cx="110" cy="22" r="5" fill="#d93b48" stroke="#fff3cf" stroke-width="1"/>
-      <circle cx="184" cy="86" r="5" fill="url(#sfgF)"/><circle cx="36" cy="86" r="5" fill="url(#sfgF)"/>
+      <circle cx="184" cy="86" r="5" fill="url(#sfgF_${id})"/><circle cx="36" cy="86" r="5" fill="url(#sfgF_${id})"/>
       <circle cx="174" cy="142" r="4.5" fill="#d93b48"/><circle cx="46" cy="142" r="4.5" fill="#d93b48"/>
-      <polygon points="110,48 114,58 125,58 116,64 119,75 110,68 101,75 104,64 95,58 106,58" fill="url(#sfgF)"/>
-      <text x="110" y="128" text-anchor="middle" fill="url(#sfgF)" font-family="Georgia, serif" font-weight="900" font-size="64" letter-spacing="4">SF</text>
-      <path d="M12,172 L34,160 L186,160 L208,172 L198,198 L178,189 L42,189 L22,198 Z" fill="url(#sfrF)" stroke="url(#sfgF)" stroke-width="2.5"/>
+      <polygon points="110,48 114,58 125,58 116,64 119,75 110,68 101,75 104,64 95,58 106,58" fill="url(#sfgF_${id})"/>
+      <text x="110" y="128" text-anchor="middle" fill="url(#sfgF_${id})" font-family="Georgia, serif" font-weight="900" font-size="64" letter-spacing="4">SF</text>
+      <path d="M12,172 L34,160 L186,160 L208,172 L198,198 L178,189 L42,189 L22,198 Z" fill="url(#sfrF_${id})" stroke="url(#sfgF_${id})" stroke-width="2.5"/>
       <text x="110" y="179" text-anchor="middle" fill="#fff4d1" font-family="Georgia, serif" font-weight="700" font-size="10.8" letter-spacing="0.9" textLength="142" lengthAdjust="spacingAndGlyphs">SMITH FAMILY • 2026</text>
     </svg>`;
   }
@@ -474,8 +476,8 @@
     m.id = "sf-theme-modal";
     m.className = "modal-backdrop hidden";
     m.innerHTML = `<div class="modal-card compact" style="text-align:center;">
-      <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 6px; font-size:1.7rem;">🎨 Holiday Theme</h2>
-      <p style="margin:0 0 8px; color:var(--cream-muted); font-size:0.92rem;">Synced across every Smith Family Game Night screen!</p>
+      <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 6px; font-size:1.65rem;">Holiday Theme</h2>
+      <p style="margin:0 0 8px; color:var(--text-muted); font-size:0.92rem;">Synced across every Smith Family Game Night screen.</p>
       <div id="sf-theme-grid" class="theme-grid"></div>
       <button id="sf-theme-close" class="btn btn-gold" type="button">Done</button>
     </div>`;
@@ -492,17 +494,144 @@
     setTimeout(() => setFocus(m.querySelector(".theme-card.active") || m.querySelector("#sf-theme-close")), 40);
   }
 
-  /* ---- D-Pad Navigation Engine ---- */
+  /* ---- Unified TV Settings Drawer ---- */
+  let drawerCfg = { title: "Game Menu", subtitle: "Living-room TV & game settings", items: [] };
+  let drawerEl = null;
+  function getThemeName() {
+    const t = THEMES.find((x) => x.id === prefs.theme);
+    return t ? t.name : "Evergreen & Gold";
+  }
+  function iconHtml(name) {
+    return (window.SFIcons && window.SFIcons.get) ? window.SFIcons.get(name) : "";
+  }
+  function renderSettingsDrawer() {
+    if (!drawerEl) return;
+    const body = drawerEl.querySelector("#sf-drawer-body");
+    if (!body) return;
+    const rows = [];
+    rows.push(`<button type="button" class="drawer-row" data-sf-drawer-action="theme">
+      <span class="drawer-row-label">${iconHtml("theme")}<span>Holiday Theme</span></span>
+      <span class="drawer-pill">${escapeHtml(getThemeName())}</span>
+    </button>`);
+    rows.push(`<button type="button" class="drawer-row" data-sf-drawer-action="sound">
+      <span class="drawer-row-label">${iconHtml(prefs.sound ? "sound" : "soundOff")}<span>Sound Effects</span></span>
+      <span class="drawer-pill">${prefs.sound ? "On" : "Muted"}</span>
+    </button>`);
+    if (drawerCfg.items && drawerCfg.items.length) {
+      rows.push('<div class="drawer-divider" aria-hidden="true"></div>');
+      drawerCfg.items.forEach((item, idx) => {
+        if (item.divider) { rows.push('<div class="drawer-divider" aria-hidden="true"></div>'); return; }
+        const val = typeof item.getValue === "function" ? item.getValue() : (item.value || "");
+        const cls = "drawer-row" + (item.tone ? " " + item.tone : "");
+        const ico = item.icon ? iconHtml(item.icon) : "";
+        rows.push(`<button type="button" class="${cls}" data-sf-drawer-item="${idx}">
+          <span class="drawer-row-label">${ico}<span>${escapeHtml(item.label)}</span></span>
+          ${val ? `<span class="drawer-pill">${escapeHtml(val)}</span>` : ""}
+        </button>`);
+      });
+    }
+    body.innerHTML = rows.join("");
+    body.querySelector('[data-sf-drawer-action="theme"]').addEventListener("click", () => {
+      const idx = THEMES.findIndex((t) => t.id === prefs.theme);
+      const next = THEMES[(idx + 1) % THEMES.length];
+      Sound.unlock(); Sound.chime(); applyTheme(next.id, true);
+      toast(`Theme: ${next.name}`);
+      renderSettingsDrawer();
+      setFocus(body.querySelector('[data-sf-drawer-action="theme"]'));
+    });
+    body.querySelector('[data-sf-drawer-action="sound"]').addEventListener("click", () => {
+      Sound.toggle(); syncSoundButtons(); renderSettingsDrawer();
+      setFocus(body.querySelector('[data-sf-drawer-action="sound"]'));
+    });
+    body.querySelectorAll("[data-sf-drawer-item]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-sf-drawer-item"));
+        const item = drawerCfg.items[idx];
+        if (!item) return;
+        Sound.unlock();
+        if (item.closeOnClick) closeSettingsDrawer();
+        if (typeof item.onClick === "function") item.onClick();
+        if (!item.closeOnClick) {
+          renderSettingsDrawer();
+          const again = body.querySelector(`[data-sf-drawer-item="${idx}"]`);
+          if (again) setFocus(again);
+        }
+      });
+    });
+  }
+  function ensureSettingsDrawer() {
+    if (drawerEl) return drawerEl;
+    drawerEl = document.createElement("div");
+    drawerEl.id = "sf-settings-drawer";
+    drawerEl.className = "tv-drawer-backdrop hidden";
+    drawerEl.innerHTML = `<div class="tv-drawer" role="dialog" aria-modal="true" aria-label="Game Menu">
+      <div class="tv-drawer-head">
+        <h2 id="sf-drawer-title">Game Menu</h2>
+        <button id="sf-drawer-close" class="btn btn-outline btn-sm" type="button">Close</button>
+      </div>
+      <p id="sf-drawer-sub" class="tv-drawer-sub"></p>
+      <div id="sf-drawer-body" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>`;
+    document.body.appendChild(drawerEl);
+    drawerEl.addEventListener("click", (e) => { if (e.target === drawerEl) closeSettingsDrawer(); });
+    drawerEl.querySelector("#sf-drawer-close").addEventListener("click", closeSettingsDrawer);
+    return drawerEl;
+  }
+  function createSettingsDrawer(opts = {}) {
+    drawerCfg = {
+      title: opts.title || "Game Menu",
+      subtitle: opts.subtitle || "Secondary TV & game settings",
+      items: Array.isArray(opts.items) ? opts.items : []
+    };
+    const d = ensureSettingsDrawer();
+    d.querySelector("#sf-drawer-title").textContent = drawerCfg.title;
+    d.querySelector("#sf-drawer-sub").textContent = drawerCfg.subtitle;
+    renderSettingsDrawer();
+    document.querySelectorAll("[data-sf-menu-open]").forEach((btn) => {
+      if (btn.dataset.sfMenuBound) return;
+      btn.dataset.sfMenuBound = "1";
+      btn.addEventListener("click", openSettingsDrawer);
+    });
+  }
+  function openSettingsDrawer() {
+    const d = ensureSettingsDrawer();
+    lastFocused = currentFocus;
+    renderSettingsDrawer();
+    d.classList.remove("hidden");
+    setTimeout(() => setFocus(d.querySelector(".drawer-row") || d.querySelector("#sf-drawer-close")), 30);
+  }
+  function closeSettingsDrawer() {
+    if (!drawerEl || drawerEl.classList.contains("hidden")) return;
+    drawerEl.classList.add("hidden");
+    if (lastFocused && isVis(lastFocused)) setFocus(lastFocused);
+  }
+
+  /* ---- Subtle TV Remote Legend ---- */
+  function mountTvLegend(hostEl, rightNote = "") {
+    const target = hostEl || document.getElementById("host-view");
+    if (!target || target.querySelector(".tv-legend")) return;
+    const footer = document.createElement("footer");
+    footer.className = "tv-legend";
+    footer.setAttribute("aria-hidden", "true");
+    footer.innerHTML = `<div><span class="tv-keycap">▲▼◄►</span>Move<span style="margin:0 8px; opacity:0.35;">·</span><span class="tv-keycap">OK</span>Select<span style="margin:0 8px; opacity:0.35;">·</span><span class="tv-keycap">BACK</span>Menu / Hub</div>${rightNote ? `<div style="opacity:0.82;">${escapeHtml(rightNote)}</div>` : ""}`;
+    target.appendChild(footer);
+  }
+
+  /* ---- Edge-Based Overlap-First Spatial D-Pad Navigation Engine ---- */
   let currentFocus = null, lastFocused = null, onBackHandler = null;
   function isVis(el) {
     if (!el || el.disabled) return false;
-    if (el.offsetParent === null) return false;
+    if (typeof el.checkVisibility === "function") {
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    } else if (el.offsetParent === null) {
+      return false;
+    }
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
   function topModal() {
-    const modals = Array.from(document.querySelectorAll(".modal-backdrop:not(.hidden)"));
-    return modals.length ? modals[modals.length - 1] : null;
+    const overlays = Array.from(document.querySelectorAll(".modal-backdrop:not(.hidden), .tv-drawer-backdrop:not(.hidden)"));
+    return overlays.length ? overlays[overlays.length - 1] : null;
   }
   function getFocusables(scope) {
     if (!scope) return [];
@@ -514,7 +643,10 @@
     currentFocus = el;
     el.classList.add("tv-focus");
     try { el.focus({ preventScroll: true }); } catch (_) { try { el.focus(); } catch (_) {} }
-    try { if (el.closest("header, .tv-header")) { window.scrollTo({ top: 0, left: 0, behavior: "smooth" }); } else { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } } catch (_) {}
+    try {
+      if (el.closest("header, .tv-header")) { window.scrollTo({ top: 0, left: 0, behavior: "smooth" }); }
+      else { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }
+    } catch (_) {}
   }
   function closeModal(modal) {
     if (!modal) return;
@@ -524,28 +656,62 @@
   function moveSpatial(dir, list) {
     if (!list.length) return null;
     const from = (currentFocus && list.includes(currentFocus)) ? currentFocus : list[0];
-    const fr = from.getBoundingClientRect(), fx = fr.left + fr.width / 2, fy = fr.top + fr.height / 2;
-    let best = null, bestScore = Infinity;
+    const fr = from.getBoundingClientRect();
+    const fx = fr.left + fr.width / 2, fy = fr.top + fr.height / 2;
+    const tol = 4;
+    let bestAligned = null, bestAlignedGap = Infinity, bestAlignedCross = Infinity;
+    let bestFallback = null, bestFallbackScore = Infinity;
+
     for (const el of list) {
       if (el === from) continue;
-      const r = el.getBoundingClientRect(), dx = (r.left + r.width / 2) - fx, dy = (r.top + r.height / 2) - fy;
-      let along = 0, cross = 0;
-      if (dir === "ArrowRight") { if (dx <= 6) continue; along = dx; cross = Math.abs(dy); }
-      else if (dir === "ArrowLeft") { if (dx >= -6) continue; along = -dx; cross = Math.abs(dy); }
-      else if (dir === "ArrowDown") { if (dy <= 6) continue; along = dy; cross = Math.abs(dx); }
-      else if (dir === "ArrowUp") { if (dy >= -6) continue; along = -dy; cross = Math.abs(dx); }
-      const s = along + cross * 2.2;
-      if (s < bestScore) { bestScore = s; best = el; }
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let gap = -1, overlaps = false, cross = 0;
+
+      if (dir === "ArrowRight") {
+        if (r.left < fr.right - tol) continue;
+        gap = Math.max(0, r.left - fr.right);
+        overlaps = r.bottom > fr.top + tol && r.top < fr.bottom - tol;
+        cross = Math.abs(cy - fy);
+      } else if (dir === "ArrowLeft") {
+        if (r.right > fr.left + tol) continue;
+        gap = Math.max(0, fr.left - r.right);
+        overlaps = r.bottom > fr.top + tol && r.top < fr.bottom - tol;
+        cross = Math.abs(cy - fy);
+      } else if (dir === "ArrowDown") {
+        if (r.top < fr.bottom - tol) continue;
+        gap = Math.max(0, r.top - fr.bottom);
+        overlaps = r.right > fr.left + tol && r.left < fr.right - tol;
+        cross = Math.abs(cx - fx);
+      } else if (dir === "ArrowUp") {
+        if (r.bottom > fr.top + tol) continue;
+        gap = Math.max(0, fr.top - r.bottom);
+        overlaps = r.right > fr.left + tol && r.left < fr.right - tol;
+        cross = Math.abs(cx - fx);
+      }
+
+      if (overlaps) {
+        if (gap < bestAlignedGap - 2 || (Math.abs(gap - bestAlignedGap) <= 2 && cross < bestAlignedCross)) {
+          bestAligned = el; bestAlignedGap = gap; bestAlignedCross = cross;
+        }
+      } else {
+        const s = gap + cross * 2.2;
+        if (s < bestFallbackScore) { bestFallbackScore = s; bestFallback = el; }
+      }
     }
-    return best;
+    return bestAligned || bestFallback;
   }
   function initDpad(opts = {}) {
     if (opts.onBack) onBackHandler = opts.onBack;
     document.addEventListener("keydown", (e) => {
-      const key = e.key, tag = (e.target && e.target.tagName || "").toUpperCase();
-      const typing = tag === "TEXTAREA" || (tag === "INPUT" && ["text", "number", "search"].includes(e.target.type));
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const key = e.key;
+      const target = (typeof e.composedPath === "function" && e.composedPath()[0]) || e.target;
+      const tag = (target && target.tagName || "").toUpperCase();
+      const typing = tag === "TEXTAREA" || (tag === "INPUT" && ["text", "number", "search", "email", "tel"].includes(target.type));
+
       if (key === "Escape" || (key === "Backspace" && !typing)) {
-        if (typing) e.target.blur();
+        if (typing && target.blur) target.blur();
         const m = topModal();
         if (m) { e.preventDefault(); Sound.back(); closeModal(m); return; }
         if (onBackHandler) { e.preventDefault(); onBackHandler(); return; }
@@ -553,15 +719,18 @@
       if (typing && (key === "ArrowLeft" || key === "ArrowRight")) return;
       if (tag === "SELECT" && (key === "ArrowUp" || key === "ArrowDown")) return;
       if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
-        e.preventDefault();
         const scope = topModal() || document.body;
         const list = getFocusables(scope);
         if (!list.length) return;
-        if (!currentFocus || !list.includes(currentFocus)) { setFocus(list[0]); return; }
+        if (!currentFocus || !list.includes(currentFocus)) {
+          e.preventDefault(); setFocus(list[0]); return;
+        }
         const n = moveSpatial(key, list);
-        if (n) { setFocus(n); Sound.navTick(); }
+        if (n) {
+          e.preventDefault(); setFocus(n); Sound.navTick();
+        }
       }
-      if ((key === "Enter" || key === "OK") && currentFocus && (currentFocus.tagName === "BUTTON" || currentFocus.tagName === "A") && document.activeElement !== currentFocus) {
+      if (((key === "OK") || (key === "Enter" && document.activeElement !== currentFocus)) && currentFocus && (currentFocus.tagName === "BUTTON" || currentFocus.tagName === "A")) {
         e.preventDefault(); Sound.confirm(); currentFocus.click();
       }
     });
@@ -575,19 +744,24 @@
   }
 
   /* ---- Wire common header controls ---- */
+  function syncSoundButtons() {
+    document.querySelectorAll("[data-sf-sound]").forEach((b) => {
+      const ico = iconHtml(prefs.sound ? "sound" : "soundOff");
+      b.innerHTML = `${ico}<span>${prefs.sound ? "Sound" : "Muted"}</span>`;
+      b.classList.toggle("active", prefs.sound);
+    });
+  }
   function wireSharedControls() {
     document.querySelectorAll("[data-sf-crest]").forEach((el) => { el.innerHTML = crestSvg(el.dataset.sfCrest || "compact"); });
-    const syncSound = () => {
-      document.querySelectorAll("[data-sf-sound]").forEach((b) => {
-        b.textContent = prefs.sound ? "🔊 Sound" : "🔇 Muted";
-        b.classList.toggle("active", prefs.sound);
-      });
-    };
     document.querySelectorAll("[data-sf-theme-open]").forEach((b) => b.addEventListener("click", openThemeModal));
     document.querySelectorAll("[data-sf-sound]").forEach((b) => b.addEventListener("click", () => {
-      Sound.toggle(); syncSound();
+      Sound.toggle(); syncSoundButtons(); renderSettingsDrawer();
     }));
-    syncSound();
+    document.querySelectorAll("[data-sf-menu-open]").forEach((b) => {
+      b.dataset.sfMenuBound = "1";
+      b.addEventListener("click", openSettingsDrawer);
+    });
+    syncSoundButtons();
   }
 
   /* ---- Shared Game Night Roster (localStorage: sf_game_night_roster_v1) ---- */
@@ -814,30 +988,31 @@
       modal.id = "sf-leave-modal";
       modal.className = "modal-backdrop hidden";
       modal.innerHTML = `
-        <div class="modal-card" style="max-width: 420px; text-align: center;">
-          <h2 style="margin-top:0;">Leave game?</h2>
-          <p class="muted" style="margin-bottom: 1.25rem;">Your current round progress may be lost.</p>
-          <div style="display:flex; gap:0.75rem; justify-content:center;">
-            <button type="button" class="btn btn-gold" id="sf-leave-stay">Stay</button>
-            <button type="button" class="btn btn-ghost" id="sf-leave-go">Leave</button>
+        <div class="modal-card compact" style="max-width: 420px; text-align: center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 8px;">Return to Hub?</h2>
+          <p style="color:var(--text-muted); margin:0 0 18px;">Your current round progress may be lost.</p>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-gold" id="sf-leave-stay">Stay in Game</button>
+            <button type="button" class="btn btn-outline" id="sf-leave-go">Back to Hub</button>
           </div>
         </div>`;
       document.body.appendChild(modal);
-      modal.querySelector("#sf-leave-stay").addEventListener("click", () => {
-        modal.classList.add("hidden");
-      });
+      modal.querySelector("#sf-leave-stay").addEventListener("click", () => closeModal(modal));
       modal.querySelector("#sf-leave-go").addEventListener("click", () => {
         window.location.replace(targetUrl);
       });
     }
+    lastFocused = currentFocus;
     modal.classList.remove("hidden");
     const stayBtn = modal.querySelector("#sf-leave-stay");
-    if (stayBtn) stayBtn.focus();
+    if (stayBtn) setTimeout(() => setFocus(stayBtn), 20);
   }
 
   window.SF = {
     THEMES, AVATARS, prefs, Sound, Roster, escapeHtml, crestSvg, toast, launchConfetti,
     applyTheme, openThemeModal, initDpad, setFocus, closeModal, topModal,
-    savePrefs, confirmLeaveGame
+    savePrefs, confirmLeaveGame,
+    createSettingsDrawer, openSettingsDrawer, closeSettingsDrawer, refreshSettingsDrawer: renderSettingsDrawer,
+    mountTvLegend
   };
 })();

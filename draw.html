@@ -2,71 +2,72 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Draw &amp; Guess — Smith Family Game Night</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
-    .draw-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: start; }
+    .draw-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .draw-layout { display: grid; grid-template-columns: 1fr 290px; gap: 16px; align-items: stretch; flex: 1; min-height: 0; }
     .draw-layout > .panel-card { gap: 10px; }
     @media (max-width: 900px) { .draw-layout { grid-template-columns: 1fr; } }
-    .tv-canvas-wrap { background: #fffdf7; border: 4px solid var(--gold-bright); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow-lg), var(--shadow-gold); position: relative; }
+    .tv-canvas-wrap { background: #fffdf7; border: 2px solid var(--border-strong); border-radius: 18px; overflow: hidden; position: relative; }
     #tv-canvas, #phone-canvas, #couch-canvas { display: block; width: 100%; height: auto; touch-action: none; background: #fffdf7; cursor: crosshair; }
-    .guess-feed { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
-    .guess-item { background: rgba(0,0,0,0.28); border: 1px solid rgba(223,192,117,0.3); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 0.92rem; }
-    .guess-item.win { background: rgba(46,168,107,0.35); border-color: #3ce68d; color: #fff; }
-    .color-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
-    .color-dot { width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.45); cursor: pointer; }
-    .color-dot.active { border-color: #000; outline: 3px solid var(--gold-bright); box-shadow: 0 0 10px rgba(248,225,162,0.55); }
-    .hint-pill { font-family: ui-monospace, monospace; font-size: 1.5rem; font-weight: 900; letter-spacing: 0.16em; color: var(--gold-bright); background: rgba(0,0,0,0.38); border: 2px solid var(--gold); border-radius: 14px; padding: 8px 18px; text-align: center; }
-      @media (orientation: landscape) and (max-height: 760px) {
-      #host-view { flex: 1; min-height: 0; gap: clamp(5px, 0.9vh, 10px); }
-      .hint-pill { font-size: clamp(0.95rem, 2.4vh, 1.4rem); padding: 4px 14px; border-radius: 10px; }
-      .draw-layout {
-        flex: 1; min-height: 0;
-        grid-template-columns: minmax(0, 1fr) clamp(210px, 24vw, 285px);
-        gap: clamp(8px, 1.3vw, 14px); align-items: stretch;
-      }
-      .tv-canvas-wrap { height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 16px; border-width: 3px; }
+    .guess-feed { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; flex: 1; }
+    .guess-item { background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 0.92rem; }
+    .guess-item.win { background: rgba(56, 217, 137, 0.24); border-color: var(--state-live); color: #fff; }
+    .color-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    .color-dot { width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); cursor: pointer; }
+    .color-dot.active { border-color: var(--accent-bright); box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-bright); }
+    .hint-pill { font-family: ui-monospace, monospace; font-size: 1.45rem; font-weight: 800; letter-spacing: 0.16em; color: var(--accent-bright); background: rgba(0, 0, 0, 0.34); border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 7px 16px; text-align: center; }
+
+    @media (orientation: landscape) and (max-height: 760px) {
+      .draw-stage { gap: clamp(5px, 0.9vh, 10px); }
+      .hint-pill { font-size: clamp(0.95rem, 2.3vh, 1.35rem); padding: 4px 14px; border-radius: 10px; }
+      .draw-layout { grid-template-columns: minmax(0, 1fr) clamp(210px, 24vw, 285px); gap: clamp(8px, 1.3vw, 14px); }
+      .tv-canvas-wrap { height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px; }
       #tv-canvas { width: 100%; height: 100%; max-height: 100%; object-fit: contain; }
       .draw-layout > .panel-card { height: 100%; min-height: 0; padding: clamp(8px, 1.3vh, 14px); gap: 6px; }
-      .guess-feed { flex: 1; min-height: 0; max-height: none; }
-      .guess-item { padding: 5px 10px; font-size: clamp(0.74rem, 1.55vh, 0.9rem); }
+      .guess-feed { max-height: none; }
+      .guess-item { padding: 5px 10px; font-size: clamp(0.76rem, 1.55vh, 0.9rem); }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- TV HOST VIEW (Header isolated inside #host-view so phones never render it) -->
+  <div id="host-view" class="app-shell">
     <header class="tv-header">
       <div class="tv-brand">
-        <div class="sf-crest-svg sm" data-sf-crest="compact"></div>
-        <div><h1>Draw &amp; Guess</h1><div class="sub">Live Holiday Sketching • Phone &amp; Couch Mode</div></div>
+        <a class="btn btn-outline btn-sm" href="index.html"><span data-sf-icon="back"></span><span>Hub</span></a>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+        <div>
+          <h1>Draw &amp; Guess</h1>
+          <div class="sub">Live Holiday Sketching · Phone &amp; Couch Mode</div>
+        </div>
       </div>
       <div class="tv-controls">
-        <button id="btn-room" class="room-pill" type="button"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="player-count">0</span></span></button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
-        <a class="btn btn-gold btn-sm" href="index.html">🏠 Hub</a>
+        <button id="btn-room" class="room-pill" type="button" title="Open Room QR Code"><span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span class="tnum" style="opacity:0.85;">· <span id="player-count">0</span></span></button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-menu-open><span data-sf-icon="menu"></span><span>Menu</span></button>
       </div>
     </header>
 
-    <main id="host-view" style="flex:1; display:flex; flex-direction:column; gap:12px;">
+    <main class="draw-stage">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <span id="round-status" class="sf-ribbon">Waiting for Drawer...</span>
         <div id="word-hint" class="hint-pill">_ _ _ _ _</div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <span id="draw-timer" class="sf-ribbon" style="background:rgba(0,0,0,0.4);">60s</span>
-          <button id="btn-start-round" class="btn btn-gold btn-sm" type="button">▶ New Round</button>
-          <button id="btn-couch-mode" class="btn btn-outline btn-sm" type="button">Couch Draw Mode</button>
-          <button id="btn-reveal-word" class="btn btn-crimson btn-sm" type="button">Reveal Word</button>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="draw-timer" class="sf-ribbon tnum">60s</span>
+          <button id="btn-start-round" class="btn btn-gold btn-sm" type="button"><span data-sf-icon="play"></span><span>New Round</span></button>
+          <button id="btn-couch-mode" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="tv"></span><span>Couch Draw</span></button>
+          <button id="btn-reveal-word" class="btn btn-crimson btn-sm" type="button"><span data-sf-icon="eye"></span><span>Reveal Word</span></button>
         </div>
       </div>
       <div class="draw-layout">
@@ -74,51 +75,94 @@
           <canvas id="tv-canvas" width="900" height="520"></canvas>
         </div>
         <div class="panel-card" style="display:flex; flex-direction:column;">
-          <div style="font-family:var(--font-display); color:var(--gold-bright); font-weight:900; font-size:1.2rem;">Live Guesses</div>
-          <div id="guess-feed" class="guess-feed"><div style="color:var(--cream-muted); font-size:0.9rem;">Connect phones or select Couch Draw Mode to sketch right on the screen!</div></div>
-          <div id="scores-box" style="border-top:1px solid rgba(223,192,117,0.3); padding-top:8px; font-size:0.92rem;"></div>
+          <div style="font-family:var(--font-display); color:var(--accent-bright); font-weight:800; font-size:1.2rem;">Live Guesses</div>
+          <div id="guess-feed" class="guess-feed"><div style="color:var(--text-muted); font-size:0.9rem;">Connect phones or select Couch Draw to sketch right on the screen.</div></div>
+          <div id="scores-box" class="tnum" style="border-top:1px solid var(--border-subtle); padding-top:8px; font-size:0.92rem;"></div>
         </div>
-      </div>
-    </main>
-
-    <!-- Phone Controller -->
-    <main id="phone-view" class="phone-wrap hidden">
-      <div id="p-join" class="panel-card">
-        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 12px; text-align:center;">Join Draw &amp; Guess</h2>
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:900; letter-spacing:0.16em;" />
-          <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" />
-          <div id="p-avatars"></div>
-          <div id="p-status" style="color:var(--gold-bright); text-align:center; min-height:18px;"></div>
-          <button id="btn-p-join" class="btn btn-gold btn-lg" type="button">Join Game 🎨</button>
-        </div>
-      </div>
-      <div id="p-wait" class="panel-card hidden" style="text-align:center;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-          <span id="p-hud-wait" style="font-weight:800; color:var(--gold-bright);"></span>
-          <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.7rem;">Change Name</button>
-        </div>
-        <h3 id="p-wait-title" style="color:var(--gold-bright); margin:0 0 8px;">Connected!</h3>
-        <p style="color:var(--cream-muted); margin:0;">Waiting for the host to start the next drawing round on the TV.</p>
-      </div>
-      <div id="p-draw" class="panel-card hidden" style="text-align:center;">
-        <div id="p-word-choices" style="margin-bottom:10px;"></div>
-        <div class="tv-canvas-wrap"><canvas id="phone-canvas" width="420" height="320"></canvas></div>
-        <div id="p-colors" class="color-row"></div>
-        <div style="display:flex; justify-content:center; gap:8px;">
-          <button id="btn-p-undo" class="btn btn-outline btn-sm" type="button">↩ Undo</button>
-          <button id="btn-p-clear" class="btn btn-crimson btn-sm" type="button">🗑 Clear</button>
-        </div>
-      </div>
-      <div id="p-guess" class="panel-card hidden" style="text-align:center;">
-        <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
-        <div style="font-weight:800; color:var(--gold-bright); margin-bottom:8px;">Guess the Holiday Drawing!</div>
-        <div id="p-guess-hint" class="hint-pill" style="font-size:1.15rem; margin-bottom:10px;">_ _ _ _</div>
-        <input id="p-guess-input" class="text-input" placeholder="Type your guess..." />
-        <button id="btn-p-guess" class="btn btn-gold btn-lg" type="button" style="width:100%; margin-top:10px;">Submit Guess</button>
       </div>
     </main>
   </div>
+
+  <!-- 3-ZONE MOBILE PHONE CONTROLLER VIEW (?room=XXXX) -->
+  <main id="phone-view" class="phone-app hidden">
+    <div id="p-join" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span class="phone-room-chip">Draw</span>
+          <span class="phone-player-label">Sketch &amp; Guess</span>
+        </div>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+      </header>
+      <div class="phone-stage">
+        <div style="text-align:center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.55rem;">Join Draw &amp; Guess</h2>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Sketch holiday prompts live to the TV or race to guess!</p>
+        </div>
+        <input id="p-room" class="text-input" placeholder="ROOM CODE" style="text-transform:uppercase; text-align:center; font-weight:800; letter-spacing:0.16em;" />
+        <input id="p-name" class="text-input" placeholder="Your Name" maxlength="16" autocomplete="given-name" />
+        <div id="p-avatars"></div>
+        <div id="p-status" style="color:var(--accent-bright); text-align:center; min-height:1.2em; font-size:0.9rem;"></div>
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">Join Game →</button>
+      </div>
+    </div>
+
+    <div id="p-wait" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span id="p-hud-wait" class="phone-player-label" style="color:var(--accent-bright);"></span>
+        </div>
+        <div class="phone-top-actions">
+          <button id="btn-p-leave" class="phone-icon-btn" type="button" aria-label="Change Name"><span data-sf-icon="edit"></span></button>
+        </div>
+      </header>
+      <div class="phone-stage" style="justify-content:center; text-align:center;">
+        <div class="panel-card">
+          <h3 id="p-wait-title" style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 8px; font-size:1.45rem;">Connected!</h3>
+          <p style="color:var(--text-muted); margin:0; line-height:1.45;">Waiting for the host to start the next drawing round on the TV.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-draw" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span class="phone-room-chip">Drawer</span>
+          <span class="phone-player-label">Sketch on Pad</span>
+        </div>
+      </header>
+      <div class="phone-stage">
+        <div id="p-word-choices"></div>
+        <div class="tv-canvas-wrap"><canvas id="phone-canvas" width="420" height="320"></canvas></div>
+        <div id="p-colors" class="color-row"></div>
+      </div>
+      <div class="phone-dock">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button id="btn-p-undo" class="btn btn-outline" type="button"><span data-sf-icon="undo"></span><span>Undo</span></button>
+          <button id="btn-p-clear" class="btn btn-crimson" type="button"><span data-sf-icon="trash"></span><span>Clear</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="p-guess" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span class="phone-room-chip">Guess</span>
+          <span class="phone-player-label">Watch the TV!</span>
+        </div>
+      </header>
+      <div class="phone-stage" style="justify-content:center; text-align:center;">
+        <div id="p-turn-banner" class="turn-lock-banner hidden"></div>
+        <div style="font-weight:800; color:var(--accent-bright); font-size:1.1rem;">Guess the Holiday Drawing</div>
+        <div id="p-guess-hint" class="hint-pill" style="font-size:1.25rem;">_ _ _ _</div>
+        <input id="p-guess-input" class="text-input" placeholder="Type your guess..." />
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-guess" class="btn btn-gold btn-lg" type="button" style="width:100%;">Submit Guess →</button>
+      </div>
+    </div>
+  </main>
 
   <!-- Room Modal -->
   <div id="lobby-modal" class="modal-backdrop hidden">
@@ -471,6 +515,18 @@
         document.getElementById("word-hint").textContent = currentWord.toUpperCase();
         SF.Sound.chime();
       });
+      SF.createSettingsDrawer({
+        title: "Draw & Guess Menu",
+        subtitle: "Theme, audio & sketching round controls",
+        items: [
+          { label: "Start New Phone Round", icon: "play", closeOnClick: true, onClick: () => document.getElementById("btn-start-round").click() },
+          { label: "Start Couch Draw Mode", icon: "tv", closeOnClick: true, onClick: () => document.getElementById("btn-couch-mode").click() },
+          { label: "Show Room QR Code", icon: "qr", closeOnClick: true, onClick: () => document.getElementById("btn-room").click() },
+          { divider: true },
+          { label: "Return to Game Night Hub", icon: "hub", closeOnClick: true, onClick: () => SF.confirmLeaveGame() }
+        ]
+      });
+      SF.mountTvLegend(document.getElementById("host-view"), "Live Sketch Stream · Phone & Couch Mode");
       setTimeout(() => SF.setFocus(document.getElementById("btn-start-round")), 80);
     });
   </script>

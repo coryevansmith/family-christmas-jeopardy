@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>The Price Is Right</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23061c14' stroke='%23dfc075' stroke-width='4'/%3E%3Ctext x='32' y='42' font-family='serif' font-size='28' font-weight='bold' fill='%23fbf5e6' text-anchor='middle'%3ESF%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" />
-  <link rel="stylesheet" href="shared.css?v=20261222a" />
+  <link rel="stylesheet" href="shared.css?v=20261223a" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="shared-icons.js?v=20261221e" defer></script>
-  <script src="shared-ui.js?v=20261221e" defer></script>
-  <script src="shared-room.js?v=20261221e" defer></script>
+  <script src="shared-icons.js?v=20261223a" defer></script>
+  <script src="shared-ui.js?v=20261223a" defer></script>
+  <script src="shared-room.js?v=20261223a" defer></script>
   <style>
     .test-badge {
       display: inline-flex; align-items: center; justify-content: center;
@@ -304,6 +304,7 @@
       .bundle-photo-box { height: clamp(54px, 10vh, 76px); }
     }
 
+    #p-controller:has(#p-bid-form.hidden) .phone-dock { display: none; }
   </style>
 </head>
 <body>
@@ -311,52 +312,50 @@
   <div id="host-view" class="app-shell">
     <header class="tv-header">
       <div class="tv-brand">
+        <a class="btn btn-outline btn-sm" href="index.html"><span data-sf-icon="back"></span><span>Hub</span></a>
         <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
         <div>
           <h1>The Price Is Right</h1>
-          <div class="sub">Christmas Gift Edition • Closest Without Going Over</div>
+          <div class="sub">Christmas Gift Edition · Closest Without Going Over</div>
         </div>
       </div>
       <div class="tv-controls">
-        <a class="btn btn-outline btn-sm" href="index.html">← Hub</a>
-        <button id="btn-couch" class="btn btn-outline btn-sm" type="button">⌨ Couch Bid</button>
-        <button id="btn-lobby" class="room-pill" type="button">
-          <span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span><span data-sf-icon="phone"></span> <span id="player-count">0</span></span>
+        <button id="btn-couch" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="tv"></span><span>Couch Bid</span></button>
+        <button id="btn-lobby" class="room-pill" type="button" title="Open Room QR Code">
+          <span id="conn-dot" class="status-dot"></span><span>Room</span><span id="room-code" class="code">----</span><span class="tnum" style="opacity:0.85;">· <span id="player-count">0</span></span>
         </button>
-        <button class="btn btn-outline btn-sm" type="button" data-sf-theme-open><span data-sf-icon="theme"></span> Theme</button>
-        <button class="btn btn-outline btn-sm active" type="button" data-sf-sound><span data-sf-icon="sound"></span> Sound</button>
+        <button class="btn btn-outline btn-sm" type="button" data-sf-menu-open><span data-sf-icon="menu"></span><span>Menu</span></button>
       </div>
     </header>
 
     <main class="price-layout">
       <section class="stage-card" id="stage-card">
         <div class="stage-top">
-          <span id="round-pill" class="round-pill">Round 1 of 6</span>
-          <span id="timer-pill" class="timer-pill">⏱ Ready</span>
+          <span id="round-pill" class="round-pill tnum">Round 1 of 6</span>
+          <span id="timer-pill" class="timer-pill tnum">Ready</span>
         </div>
 
-        <div class="stage-candy-trim" aria-hidden="true"></div>
         <div id="stage-body" class="product-hero"></div>
 
         <div id="over-banner" class="over-banner hidden">
           <strong>Everyone went over!</strong> Re-bid this item or award the closest overall guess.
           <div style="display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap;">
-            <button id="btn-rebid" class="btn btn-outline btn-sm" type="button">↺ Re-Bid</button>
-            <button id="btn-closest-overall" class="btn btn-gold btn-sm" type="button">🏆 Closest Overall</button>
+            <button id="btn-rebid" class="btn btn-outline btn-sm" type="button"><span data-sf-icon="refresh"></span><span>Re-Bid</span></button>
+            <button id="btn-closest-overall" class="btn btn-gold btn-sm" type="button"><span data-sf-icon="trophy"></span><span>Closest Overall</span></button>
           </div>
         </div>
 
         <div class="stage-actions">
-          <button id="btn-timer" class="btn btn-outline" type="button">⏱ 30s Timer</button>
-          <button id="btn-reveal" class="btn btn-gold btn-lg" type="button">✨ Reveal Price</button>
+          <button id="btn-timer" class="btn btn-outline" type="button"><span data-sf-icon="clock"></span><span>30s Timer</span></button>
+          <button id="btn-reveal" class="btn btn-gold btn-lg" type="button"><span data-sf-icon="sparkle"></span><span>Reveal Price</span></button>
           <button id="btn-next" class="btn btn-crimson btn-lg hidden" type="button">Next Item →</button>
-          <button id="btn-new-game" class="btn btn-outline hidden" type="button">🔄 Play Again</button>
+          <button id="btn-new-game" class="btn btn-outline hidden" type="button"><span data-sf-icon="refresh"></span><span>Play Again</span></button>
         </div>
       </section>
 
       <aside class="side-panel">
         <div class="panel-box" style="flex:1; min-height:0;">
-          <h3 class="panel-title"><span>Live Bids</span><span id="bid-count-lbl">0 locked</span></h3>
+          <h3 class="panel-title"><span>Live Bids</span><span id="bid-count-lbl" class="tnum">0 locked</span></h3>
           <div id="bid-list" class="bid-list"></div>
         </div>
 
@@ -373,60 +372,77 @@
     </main>
   </div>
 
-  <!-- MOBILE PHONE CONTROLLER VIEW (?room=XXXX) -->
-  <div id="phone-view" class="phone-shell hidden">
-    <div class="phone-card">
-      <div class="sf-crest-svg sm" data-sf-crest="compact" style="margin:0 auto 6px;" aria-hidden="true"></div>
-      <div id="p-room-badge" class="round-pill" style="margin-bottom:8px;">Room ----</div>
-
-      <div id="p-join">
-        <h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 4px;">Join Price Is Right</h2>
-        <p style="margin:0 0 10px; color:var(--cream-muted); font-size:0.88rem;">Enter your name to submit your price bids straight to the TV!</p>
-        <input id="p-name" class="text-input" placeholder="Your first name..." maxlength="16" style="width:100%; margin-bottom:10px; text-align:center;" />
-        <div id="p-avatars" style="margin-bottom:10px;"></div>
-        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">💰 Join Bidding!</button>
-        <div id="p-status" style="margin-top:8px; font-size:0.85rem; color:#ff9ea8; min-height:1.1em;"></div>
-      </div>
-
-      <div id="p-controller" class="hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
-          <span id="p-identity" style="font-weight:800; font-size:0.88rem; color:var(--gold-bright);"></span>
-          <button id="btn-p-leave" class="btn btn-outline btn-sm" type="button" style="padding:3px 8px; font-size:0.72rem;">Change</button>
+  <!-- 3-ZONE MOBILE PHONE CONTROLLER VIEW (?room=XXXX) -->
+  <div id="phone-view" class="phone-app hidden">
+    <div id="p-join" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span id="p-room-badge" class="phone-room-chip">Room ----</span>
+          <span class="phone-player-label">Price Is Right</span>
         </div>
+        <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
+      </header>
+      <div class="phone-stage">
+        <div style="text-align:center;">
+          <h2 style="font-family:var(--font-display); color:var(--accent-bright); margin:0 0 4px; font-size:1.55rem;">Join Price Is Right</h2>
+          <p style="margin:0; color:var(--text-muted); font-size:0.9rem;">Submit private gift bids straight to the TV stage.</p>
+        </div>
+        <input id="p-name" class="text-input" placeholder="Your first name..." maxlength="16" autocomplete="given-name" />
+        <div id="p-avatars"></div>
+        <div id="p-status" style="font-size:0.88rem; color:#ff9ea8; text-align:center; min-height:1.2em;"></div>
+      </div>
+      <div class="phone-dock">
+        <button id="btn-p-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">Join Bidding →</button>
+      </div>
+    </div>
 
-        <div id="p-round-info" style="background:rgba(0,0,0,0.3); border:1.5px solid rgba(223,192,117,0.4); border-radius:14px; padding:10px; margin-bottom:10px;">
+    <div id="p-controller" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+      <header class="phone-topbar">
+        <div class="phone-id-group">
+          <span id="p-identity" class="phone-player-label" style="color:var(--accent-bright);"></span>
+        </div>
+        <div class="phone-top-actions">
+          <button id="btn-p-leave" class="phone-icon-btn" type="button" aria-label="Change Name"><span data-sf-icon="edit"></span></button>
+        </div>
+      </header>
+
+      <div class="phone-stage">
+        <div id="p-round-info" class="panel-card" style="padding:14px; text-align:center;">
           <div id="p-cat" class="cat-badge" style="margin-bottom:6px; display:inline-block;">Waiting</div>
           <div id="p-photo-wrap" class="phone-photo-wrap hidden">
             <img id="p-item-img" referrerpolicy="no-referrer" alt="" />
             <span id="p-item-fb" class="p-emo-fb hidden"></span>
           </div>
-          <div id="p-item-title" style="font-family:var(--font-display); color:var(--gold-bright); font-size:1.15rem; margin-bottom:4px;">Waiting for TV round...</div>
-          <div id="p-item-clue" style="font-size:0.84rem; color:var(--cream-muted);">Look up at the TV screen for the mystery item.</div>
+          <div id="p-item-title" style="font-family:var(--font-display); color:var(--accent-bright); font-size:1.18rem; margin-bottom:4px;">Waiting for TV round...</div>
+          <div id="p-item-clue" style="font-size:0.86rem; color:var(--text-muted);">Look up at the TV screen for the mystery item.</div>
         </div>
 
-        <div id="p-bid-form">
-          <div style="font-size:0.76rem; font-weight:800; color:var(--cream-muted); text-transform:uppercase; letter-spacing:0.06em;">Your Guess (Closest Without Going Over)</div>
-          <input id="p-bid-input" class="phone-bid-input" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$0.00" />
+        <div id="p-bid-form" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:0.78rem; font-weight:800; color:var(--text-muted); text-align:center;">Your Guess (Closest Without Going Over)</div>
+          <input id="p-bid-input" class="phone-bid-input tnum" type="number" inputmode="decimal" step="0.01" min="0" placeholder="$0.00" />
           <div class="nudge-row">
             <button class="btn btn-outline btn-sm" type="button" data-nudge="1">+$1</button>
             <button class="btn btn-outline btn-sm" type="button" data-nudge="5">+$5</button>
             <button class="btn btn-outline btn-sm" type="button" data-nudge="10">+$10</button>
             <button class="btn btn-outline btn-sm" type="button" data-nudge="25">+$25</button>
           </div>
-          <button id="btn-p-lock" class="btn btn-gold btn-lg" type="button" style="width:100%;">🔒 Lock In Bid</button>
         </div>
 
-        <div id="p-locked-box" class="hidden" style="background:rgba(46,168,107,0.22); border:2px solid #6ef7ae; border-radius:14px; padding:12px; margin-top:8px;">
-          <div style="font-weight:900; color:#c8ffe0; font-size:1.05rem;">✓ Bid Locked In!</div>
-          <div id="p-locked-val" style="font-family:var(--font-display); font-size:1.8rem; color:var(--gold-bright); margin:4px 0;">$0.00</div>
-          <div style="font-size:0.82rem; color:var(--cream-muted);">Waiting for host to reveal the price...</div>
+        <div id="p-locked-box" class="hidden" style="background:rgba(56,217,137,0.16); border:1.5px solid var(--state-live); border-radius:14px; padding:14px; text-align:center;">
+          <div style="font-weight:800; color:var(--state-live); font-size:1.05rem;">Bid Locked In</div>
+          <div id="p-locked-val" class="tnum" style="font-family:var(--font-display); font-size:2rem; color:var(--accent-bright); margin:4px 0;">$0.00</div>
+          <div style="font-size:0.84rem; color:var(--text-muted);">Waiting for host to reveal the price...</div>
         </div>
 
-        <div id="p-result-box" class="hidden" style="margin-top:10px; border-radius:14px; padding:12px; border:2px solid var(--gold-bright); background:rgba(0,0,0,0.38);">
-          <div id="p-result-badge" style="font-weight:900; font-size:1.08rem; margin-bottom:4px;"></div>
-          <div id="p-result-price" style="font-family:var(--font-display); font-size:1.55rem; color:#6ef7ae;"></div>
+        <div id="p-result-box" class="hidden" style="border-radius:14px; padding:14px; border:1.5px solid var(--accent-bright); background:var(--surface-card); text-align:center;">
+          <div id="p-result-badge" style="font-weight:800; font-size:1.08rem; margin-bottom:4px;"></div>
+          <div id="p-result-price" class="tnum" style="font-family:var(--font-display); font-size:1.6rem; color:var(--state-live);"></div>
           <a id="p-result-link" class="walmart-link hidden" target="_blank" rel="noopener noreferrer" style="margin-top:6px;">Check on Walmart ↗</a>
         </div>
+      </div>
+
+      <div class="phone-dock">
+        <button id="btn-p-lock" class="btn btn-gold btn-lg" type="button" style="width:100%;"><span data-sf-icon="lock"></span><span>Lock In Bid</span></button>
       </div>
     </div>
   </div>
@@ -1045,6 +1061,39 @@
       });
       document.getElementById("btn-new-game").addEventListener("click", initGame);
 
+      SF.createSettingsDrawer({
+        title: "Price Is Right Menu",
+        subtitle: "Theme, audio, couch bidding & new showcase",
+        items: [
+          {
+            label: "Couch / Keyboard Bidding",
+            icon: "tv",
+            getValue: () => (couchVisible ? "Shown" : "Hidden"),
+            onClick: () => document.getElementById("btn-couch").click()
+          },
+          {
+            label: "Show Room QR Code",
+            icon: "qr",
+            closeOnClick: true,
+            onClick: () => document.getElementById("btn-lobby").click()
+          },
+          { divider: true },
+          {
+            label: "Start Fresh Showcase Game",
+            icon: "refresh",
+            tone: "danger",
+            closeOnClick: true,
+            onClick: () => initGame()
+          },
+          {
+            label: "Return to Game Night Hub",
+            icon: "hub",
+            closeOnClick: true,
+            onClick: () => SF.confirmLeaveGame()
+          }
+        ]
+      });
+      SF.mountTvLegend(document.getElementById("host-view"), "Closest Without Going Over");
       initGame();
       setTimeout(() => SF.setFocus(document.getElementById("btn-reveal")), 100);
     });
