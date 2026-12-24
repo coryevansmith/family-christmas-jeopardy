@@ -127,7 +127,7 @@
         <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
         <div>
           <h1>Christmas Jeopardy</h1>
-          <div class="sub">6 Categories · 30 Clues · Daily Doubles &amp; Final Jeopardy</div>
+          <div class="sub">3 Holiday Boards · 90 Clues · Daily Doubles &amp; Final Jeopardy</div>
         </div>
       </div>
       <div class="tv-controls">
@@ -139,7 +139,8 @@
     <main class="board-stage">
       <div class="board-meta-row">
         <div id="board-ctrl-bar" class="board-ctrl-bar">Board Control: Team Smith Elves</div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button id="btn-next-board" class="btn btn-outline btn-sm" type="button">Board 1/3: Classic</button>
           <span id="left-lbl" class="tnum" style="font-size:0.88rem; color:var(--accent-bright); font-weight:700;">30 clues left</span>
           <button id="btn-add-team" class="btn btn-outline btn-sm" type="button">+ Add Team</button>
         </div>
@@ -268,67 +269,189 @@
   <div id="avatar-modal" class="modal-backdrop hidden"><div class="modal-card compact" style="text-align:center;"><h2 style="font-family:var(--font-display); color:var(--gold-bright); margin:0 0 8px;">Pick Team Avatar</h2><div id="team-av-grid"></div><button id="btn-close-av" class="btn btn-gold" type="button" style="margin-top:12px;">Done</button></div></div>
 
   <script>
-    let CATEGORIES = [
-      { id: "movies", title: "Christmas Movies", clues: [
-        { value: 100, q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?", a: "Kevin (McCallister)", correctChoice: "Kevin", choices: ["Kevin", "Buddy", "Ralphie", "Charlie"] },
-        { value: 200, q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?", a: "Candy, candy canes, candy corns, and syrup", correctChoice: "Candy, candy canes, candy corns, and syrup", choices: ["Cookies, cocoa, frosting, and sugar", "Candy, candy canes, candy corns, and syrup", "Peppermint, waffles, fudge, and milk", "Gingerbread, gumdrops, pie, and honey"] },
-        { value: 300, q: "In 'How the Grinch Stole Christmas,' what is the name of the Grinch's loyal dog?", a: "Max", correctChoice: "Max", choices: ["Zero", "Snoopy", "Max", "Buddy"] },
-        { value: 400, q: "In 'The Polar Express,' what is the 'first gift of Christmas' chosen by the boy?", a: "A silver sleigh bell", correctChoice: "A silver sleigh bell", choices: ["A golden ticket", "A silver sleigh bell", "A wooden train", "A snow globe"] },
-        { value: 500, q: "In the 1983 classic 'A Christmas Story,' what famous brand of BB gun does Ralphie desperately want for Christmas?", a: "Red Ryder (Carbine-Action 200-Shot Range Model Air Rifle)", correctChoice: "Red Ryder", choices: ["Daisy Buckhorn", "Red Ryder", "Winchester Scout", "Crossman Ranger"] }
-      ]},
-      { id: "myths", title: "True or False: Holiday Myths", clues: [
-        { value: 100, q: "True or False: Rudolph was one of the original reindeer listed in the 1823 poem 'Twas the Night Before Christmas.'", a: "False! Rudolph was created in 1939 by Robert L. May for Montgomery Ward.", correctChoice: "False", choices: ["True", "False"] },
-        { value: 200, q: "True or False: The classic song 'Jingle Bells' was originally written for Thanksgiving, not Christmas.", a: "True! Written in 1857 by James Lord Pierpont as 'The One Horse Open Sleigh' for a Thanksgiving program.", correctChoice: "True", choices: ["True", "False"] },
-        { value: 300, dailyDouble: true, q: "True or False: The bright red part of a poinsettia plant is actually its flower petals.", a: "False! Those colorful red parts are modified leaves called bracts.", correctChoice: "False", choices: ["True", "False"] },
-        { value: 400, q: "True or False: Poinsettias are native to Mexico and named after Joel Roberts Poinsett, the first U.S. minister to Mexico.", a: "True! In Mexico, it is called Flor de Nochebuena ('Christmas Eve flower').", correctChoice: "True", choices: ["True", "False"] },
-        { value: 500, q: "True or False: Unlike most other deer species, both male AND female reindeer grow antlers.", a: "True! Males shed theirs in late fall while females keep them through winter.", correctChoice: "True", choices: ["True", "False"] }
-      ]},
-      { id: "disney", title: "Disney & Animated Favorites", clues: [
-        { value: 100, q: "In Disney's 'Frozen,' what is the name of the friendly snowman who loves warm hugs?", a: "Olaf", correctChoice: "Olaf", choices: ["Sven", "Olaf", "Kristoff", "Marshmallow"] },
-        { value: 200, q: "In Pixar's 'Toy Story,' what famous space-ranger catchphrase does Buzz Lightyear shout?", a: "\"To infinity... and beyond!\"", correctChoice: "\"To infinity... and beyond!\"", choices: ["\"May the Force be with you!\"", "\"To infinity... and beyond!\"", "\"There's a snake in my boot!\"", "\"Just keep swimming!\""] },
-        { value: 300, q: "In 'A Charlie Brown Christmas,' what kind of tree does Charlie Brown bring back for the Christmas play?", a: "A tiny, scraggly real pine tree", correctChoice: "A tiny, scraggly real pine tree", choices: ["A giant silver aluminum tree", "A pink plastic tree", "A tiny, scraggly real pine tree", "A potted palm tree"] },
-        { value: 400, q: "In Disney's 'The Lion King,' what Swahili phrase do Timon and Pumbaa sing that means 'no worries'?", a: "Hakuna Matata", correctChoice: "Hakuna Matata", choices: ["Asante Sana", "Hakuna Matata", "Jambo Rafiki", "Simba Mufasa"] },
-        { value: 500, q: "In Pixar's 'Inside Out,' which group correctly lists all FIVE original emotions inside Riley's head?", a: "Joy, Sadness, Anger, Fear, and Disgust", correctChoice: "Joy, Sadness, Anger, Fear, and Disgust", choices: ["Joy, Worry, Anger, Surprise, and Pride", "Joy, Sadness, Anger, Fear, and Disgust", "Happiness, Gloom, Rage, Courage, and Envy", "Joy, Sadness, Anxiety, Envy, and Fear"] }
-      ]},
-      { id: "songs", title: "Holiday Songs & Lyrics", clues: [
-        { value: 100, q: "Finish this famous lyric: 'Dasher and Dancer and Prancer and Vixen, Comet and Cupid and Donner and...'", a: "Blitzen", correctChoice: "Blitzen", choices: ["Rudolph", "Blitzen", "Olive", "Dash"] },
-        { value: 200, q: "In 'The Twelve Days of Christmas,' what shiny gift is given on the 5th day?", a: "Five golden rings", correctChoice: "Five golden rings", choices: ["Five turtle doves", "Five French hens", "Five golden rings", "Five leaping lords"] },
-        { value: 300, q: "Finish the lyric from 'Frosty the Snowman': 'With a corncob pipe and a button nose, and two eyes made out of...'", a: "Coal", correctChoice: "Coal", choices: ["Buttons", "Coal", "Stones", "Beads"] },
-        { value: 400, q: "Which superstar singer released the modern holiday smash 'All I Want for Christmas Is You' in 1994?", a: "Mariah Carey", correctChoice: "Mariah Carey", choices: ["Whitney Houston", "Celine Dion", "Mariah Carey", "Taylor Swift"] },
-        { value: 500, q: "In Brenda Lee's 'Rockin' Around the Christmas Tree,' what seasonal pie will everyone have some of later?", a: "Pumpkin pie", correctChoice: "Pumpkin pie", choices: ["Apple pie", "Pecan pie", "Cherry pie", "Pumpkin pie"] }
-      ]},
-      { id: "toys", title: "Classic Toys & Games", clues: [
-        { value: 100, q: "In this blocky hit video game, you mine diamonds, craft pickaxes, and watch out for hissing green Creepers.", a: "Minecraft", correctChoice: "Minecraft", choices: ["Roblox", "Minecraft", "Terraria", "Fortnite"] },
-        { value: 200, q: "In classic 'Monopoly,' how much money do you collect every time you pass or land on 'GO'?", a: "$200", correctChoice: "$200", choices: ["$100", "$200", "$500", "$50"] },
-        { value: 300, q: "In Nintendo's 'Super Mario' games, what is the name of Mario's taller, green-capped brother?", a: "Luigi", correctChoice: "Luigi", choices: ["Wario", "Toad", "Luigi", "Yoshi"] },
-        { value: 400, q: "The world-famous toy brand LEGO got its name by combining two Danish words—'leg godt'—meaning what?", a: "\"Play well\"", correctChoice: "\"Play well\"", choices: ["\"Build tall\"", "\"Play well\"", "\"Snap tight\"", "\"Little brick\""] },
-        { value: 500, q: "Invented in 1974 by Ernő Rubik, this colorful 3D twisty puzzle has sold over 500 million units worldwide.", a: "The Rubik's Cube", correctChoice: "The Rubik's Cube", choices: ["Simon", "The Rubik's Cube", "Etch A Sketch", "Slinky"] }
-      ]},
-      { id: "texas", title: "Texas Winter & Holidays", clues: [
-        { value: 100, q: "What bright blue wildflower is the official state flower of Texas (even though it blooms in spring, not winter)?", a: "The bluebonnet", correctChoice: "The bluebonnet", choices: ["The sunflower", "The bluebonnet", "The rose", "The marigold"] },
-        { value: 200, q: "Every December, more than 100,000 twinkling holiday lights drape the cypress trees along the famous River Walk in which Texas city?", a: "San Antonio", correctChoice: "San Antonio", choices: ["Houston", "Austin", "San Antonio", "El Paso"] },
-        { value: 300, q: "What delicious corn-masa dish wrapped in corn husks is a beloved Christmas Eve tradition across Texas?", a: "Tamales", correctChoice: "Tamales", choices: ["Empanadas", "Tamales", "Hush puppies", "Biscuits"] },
-        { value: 400, dailyDouble: true, q: "Which Dallas–Fort Worth city was officially designated the 'Christmas Capital of Texas' by the Texas State Senate in 2009?", a: "Grapevine", correctChoice: "Grapevine", choices: ["Frisco", "Grapevine", "Round Rock", "Denton"] },
-        { value: 500, q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?", a: "The pecan tree", correctChoice: "The pecan tree", choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"] }
-      ]}
+    let BOARDS = [
+      {
+        name: "Classic Christmas",
+        categories: [
+          { id: "movies", title: "Christmas Movies", clues: [
+            { value: 100, q: "In 'Home Alone,' what is the first name of the clever kid accidentally left behind when his family flies to Paris?", a: "Kevin (McCallister)", correctChoice: "Kevin", choices: ["Kevin", "Buddy", "Ralphie", "Charlie"] },
+            { value: 200, q: "In 'Elf,' what are the four main food groups according to Buddy the Elf?", a: "Candy, candy canes, candy corns, and syrup", correctChoice: "Candy, candy canes, candy corns, and syrup", choices: ["Cookies, cocoa, frosting, and sugar", "Candy, candy canes, candy corns, and syrup", "Peppermint, waffles, fudge, and milk", "Gingerbread, gumdrops, pie, and honey"] },
+            { value: 300, q: "In 'How the Grinch Stole Christmas,' what is the name of the Grinch's loyal dog?", a: "Max", correctChoice: "Max", choices: ["Zero", "Snoopy", "Max", "Buddy"] },
+            { value: 400, q: "In 'The Polar Express,' what is the 'first gift of Christmas' chosen by the boy?", a: "A silver sleigh bell", correctChoice: "A silver sleigh bell", choices: ["A golden ticket", "A silver sleigh bell", "A wooden train", "A snow globe"] },
+            { value: 500, q: "In the 1983 classic 'A Christmas Story,' what famous brand of BB gun does Ralphie desperately want for Christmas?", a: "Red Ryder (Carbine-Action 200-Shot Range Model Air Rifle)", correctChoice: "Red Ryder", choices: ["Daisy Buckhorn", "Red Ryder", "Winchester Scout", "Crossman Ranger"] }
+          ]},
+          { id: "myths", title: "True or False: Holiday Myths", clues: [
+            { value: 100, q: "True or False: Rudolph was one of the original reindeer listed in the 1823 poem 'Twas the Night Before Christmas.'", a: "False! Rudolph was created in 1939 by Robert L. May for Montgomery Ward.", correctChoice: "False", choices: ["True", "False"] },
+            { value: 200, q: "True or False: 'Jingle Bells' was originally copyrighted in 1857 under the title 'One Horse Open Sleigh.'", a: "True! Written by James Lord Pierpont, it didn't even mention Christmas in its original lyrics.", correctChoice: "True", choices: ["True", "False"] },
+            { value: 300, dailyDouble: true, q: "True or False: The bright red part of a poinsettia plant is actually its flower petals.", a: "False! Those colorful red parts are modified leaves called bracts.", correctChoice: "False", choices: ["True", "False"] },
+            { value: 400, q: "True or False: Poinsettias are native to Mexico and named after Joel Roberts Poinsett, the first U.S. minister to Mexico.", a: "True! In Mexico, it is called Flor de Nochebuena ('Christmas Eve flower').", correctChoice: "True", choices: ["True", "False"] },
+            { value: 500, q: "True or False: Unlike most other deer species, both male AND female reindeer grow antlers.", a: "True! Males shed theirs in late fall while females keep them through winter.", correctChoice: "True", choices: ["True", "False"] }
+          ]},
+          { id: "world", title: "Christmas Around the World", clues: [
+            { value: 100, q: "What popular two-word Spanish greeting means 'Merry Christmas'?", a: "Feliz Navidad", correctChoice: "Feliz Navidad", choices: ["Buon Natale", "Feliz Navidad", "Joyeux Noël", "Frohe Weihnachten"] },
+            { value: 200, q: "In the classic carol 'O Tannenbaum,' what does the German word 'Tannenbaum' mean?", a: "Fir tree (Christmas tree)", correctChoice: "Fir tree", choices: ["Snowman", "Fir tree", "Candlelight", "Starlight"] },
+            { value: 300, q: "In Japan, millions of families have a modern Christmas Eve tradition of ordering a holiday bucket from which U.S. fast-food chain?", a: "KFC (Kentucky Fried Chicken)", correctChoice: "KFC", choices: ["McDonald's", "KFC", "Wendy's", "Subway"] },
+            { value: 400, q: "In Italian folklore, what is the name of the kind old woman who rides a broomstick delivering sweets to children on Epiphany Eve?", a: "La Befana", correctChoice: "La Befana", choices: ["La Befana", "Baboushka", "Frau Holle", "St. Lucia"] },
+            { value: 500, q: "Because Australia sits in the Southern Hemisphere, which season is it there on Christmas Day?", a: "Summer", correctChoice: "Summer", choices: ["Winter", "Spring", "Summer", "Autumn"] }
+          ]},
+          { id: "songs", title: "Holiday Songs & Lyrics", clues: [
+            { value: 100, q: "Finish this famous lyric: 'Dasher and Dancer and Prancer and Vixen, Comet and Cupid and Donner and...'", a: "Blitzen", correctChoice: "Blitzen", choices: ["Rudolph", "Blitzen", "Olive", "Dash"] },
+            { value: 200, q: "In 'The Twelve Days of Christmas,' what shiny gift is given on the 5th day?", a: "Five golden rings", correctChoice: "Five golden rings", choices: ["Five turtle doves", "Five French hens", "Five golden rings", "Five leaping lords"] },
+            { value: 300, q: "Finish the lyric from 'Frosty the Snowman': 'With a corncob pipe and a button nose, and two eyes made out of...'", a: "Coal", correctChoice: "Coal", choices: ["Buttons", "Coal", "Stones", "Beads"] },
+            { value: 400, q: "Which superstar singer released the modern holiday smash 'All I Want for Christmas Is You' in 1994?", a: "Mariah Carey", correctChoice: "Mariah Carey", choices: ["Whitney Houston", "Celine Dion", "Mariah Carey", "Taylor Swift"] },
+            { value: 500, q: "In Brenda Lee's 'Rockin' Around the Christmas Tree,' what seasonal pie will everyone have some of later?", a: "Pumpkin pie", correctChoice: "Pumpkin pie", choices: ["Apple pie", "Pecan pie", "Cherry pie", "Pumpkin pie"] }
+          ]},
+          { id: "science", title: "Winter & Santa Science", clues: [
+            { value: 100, q: "Because of how water molecules bond when freezing, how many points or sides does a classic ice-crystal snowflake have?", a: "Six", correctChoice: "Six", choices: ["Four", "Five", "Six", "Eight"] },
+            { value: 200, q: "At what temperature in degrees Fahrenheit does pure water freeze to turn into ice and snow?", a: "32°F", correctChoice: "32°F", choices: ["0°F", "16°F", "32°F", "40°F"] },
+            { value: 300, q: "What dazzling natural light display—often seen shimmering green and purple near the Arctic Circle—is also called the Northern Lights?", a: "Aurora borealis", correctChoice: "Aurora borealis", choices: ["Solar flare", "Aurora borealis", "Coriolis glow", "Jet stream"] },
+            { value: 400, q: "A polar bear's fur looks white to blend into snow, but what color is the skin underneath?", a: "Black", correctChoice: "Black", choices: ["Pink", "White", "Black", "Light gray"] },
+            { value: 500, q: "What is the official name of the shortest day of the year in the Northern Hemisphere, usually around December 21?", a: "The winter solstice", correctChoice: "The winter solstice", choices: ["The vernal equinox", "The winter solstice", "The polar nadir", "The solstice eclipse"] }
+          ]},
+          { id: "texas", title: "Texas Winter & Holidays", clues: [
+            { value: 100, q: "Every December, which Austin park transforms into a beloved holiday tradition known as the 'Trail of Lights'?", a: "Zilker Park", correctChoice: "Zilker Park", choices: ["Barton Springs", "Zilker Park", "Lady Bird Park", "McKinney Falls"] },
+            { value: 200, q: "Every December, more than 100,000 twinkling holiday lights drape the cypress trees along the famous River Walk in which Texas city?", a: "San Antonio", correctChoice: "San Antonio", choices: ["Houston", "Austin", "San Antonio", "El Paso"] },
+            { value: 300, q: "What delicious corn-masa dish wrapped in corn husks is a beloved Christmas Eve tradition across Texas?", a: "Tamales", correctChoice: "Tamales", choices: ["Empanadas", "Tamales", "Hush puppies", "Biscuits"] },
+            { value: 400, dailyDouble: true, q: "Which Dallas–Fort Worth city was officially designated the 'Christmas Capital of Texas' by the Texas State Senate in 2009?", a: "Grapevine", correctChoice: "Grapevine", choices: ["Frisco", "Grapevine", "Round Rock", "Denton"] },
+            { value: 500, q: "What is the official state tree of Texas—whose nuts are also the star ingredient in a favorite holiday pie?", a: "The pecan tree", correctChoice: "The pecan tree", choices: ["The live oak", "The pecan tree", "The cedar elm", "The mesquite"] }
+          ]}
+        ],
+        finalJeopardy: { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" }
+      },
+      {
+        name: "Carols & Traditions",
+        categories: [
+          { id: "specials", title: "Animated Holiday Specials", clues: [
+            { value: 100, q: "In 'A Charlie Brown Christmas,' what kind of tree does Charlie Brown bring back for the Christmas play?", a: "A tiny, scraggly real pine tree", correctChoice: "A tiny, scraggly real pine tree", choices: ["A giant silver aluminum tree", "A pink plastic tree", "A tiny, scraggly real pine tree", "A potted palm tree"] },
+            { value: 200, q: "In the 1964 stop-motion special 'Rudolph the Red-Nosed Reindeer,' what job does Hermey the Elf dream of having instead of making toys?", a: "Dentist", correctChoice: "Dentist", choices: ["Baker", "Dentist", "Train conductor", "Astronaut"] },
+            { value: 300, q: "What piece of clothing brings Frosty the Snowman to life in the classic 1969 animated TV special?", a: "An old silk hat", correctChoice: "An old silk hat", choices: ["A wool scarf", "An old silk hat", "Red mittens", "A corncob pipe"] },
+            { value: 400, q: "In 'The Nightmare Before Christmas,' what is the name of the Pumpkin King of Halloween Town?", a: "Jack Skellington", correctChoice: "Jack Skellington", choices: ["Victor Van Dort", "Jack Skellington", "Oogie Boogie", "Ichabod Crane"] },
+            { value: 500, q: "In Disney's 'Frozen,' what is the name of the friendly snowman who loves warm hugs?", a: "Olaf", correctChoice: "Olaf", choices: ["Sven", "Olaf", "Kristoff", "Marshmallow"] }
+          ]},
+          { id: "treats", title: "Sweet Holiday Treats", clues: [
+            { value: 100, q: "What classic red-and-white striped holiday candy is traditionally flavored with peppermint?", a: "Candy cane", correctChoice: "Candy cane", choices: ["Butterscotch", "Candy cane", "Taffy", "Gumdrop"] },
+            { value: 200, q: "What creamy, spiced holiday drink is traditionally made with milk, cream, sugar, and beaten eggs?", a: "Eggnog", correctChoice: "Eggnog", choices: ["Apple cider", "Eggnog", "Horchata", "Mulled wine"] },
+            { value: 300, dailyDouble: true, q: "In France, what rolled chocolate Christmas cake is decorated with frosting and meringue mushrooms to look like a fireplace log?", a: "Bûche de Noël (Yule log cake)", correctChoice: "Bûche de Noël (Yule log cake)", choices: ["Croquembouche", "Bûche de Noël (Yule log cake)", "Tarte Tatin", "Clafoutis"] },
+            { value: 400, q: "What tall, dome-shaped Italian sweet bread studded with candied fruit and raisins is a Christmas favorite?", a: "Panettone", correctChoice: "Panettone", choices: ["Focaccia", "Brioche", "Panettone", "Ciabatta"] },
+            { value: 500, q: "What dense, spiced cake loaded with candied fruit and nuts has been the butt of holiday 'regifting' jokes for decades?", a: "Fruitcake", correctChoice: "Fruitcake", choices: ["Pound cake", "Fruitcake", "Ginger cake", "Angel food cake"] }
+          ]},
+          { id: "carols", title: "Classic Christmas Carols", clues: [
+            { value: 100, q: "According to the carol 'We Wish You a Merry Christmas,' what dessert do the carolers refuse to leave without?", a: "Figgy pudding", correctChoice: "Figgy pudding", choices: ["Apple pie", "Figgy pudding", "Plum cake", "Sugar cookies"] },
+            { value: 200, q: "In the holiday song 'Silver Bells,' where is it 'Christmas time'?", a: "In the city", correctChoice: "In the city", choices: ["By the fireside", "In the city", "On the mountain", "At the North Pole"] },
+            { value: 300, q: "'Silent Night' ('Stille Nacht') was first performed on Christmas Eve 1818 in which European country?", a: "Austria", correctChoice: "Austria", choices: ["Germany", "Austria", "Switzerland", "England"] },
+            { value: 400, q: "In 'Deck the Halls,' what seasonal greenery are we told to hang around the house?", a: "Boughs of holly", correctChoice: "Boughs of holly", choices: ["Sprigs of ivy", "Boughs of holly", "Pine cones", "Mistletoe vines"] },
+            { value: 500, q: "In 'Winter Wonderland,' what name do the singers give to the snowman they build in the meadow?", a: "Parson Brown", correctChoice: "Parson Brown", choices: ["Frosty", "Parson Brown", "Jack Frost", "Old Saint Nick"] }
+          ]},
+          { id: "santa", title: "Santa & His Workshop", clues: [
+            { value: 100, q: "At which geographic point on Earth does Santa Claus famously live and run his toy workshop?", a: "The North Pole", correctChoice: "The North Pole", choices: ["The South Pole", "The North Pole", "The Equator", "Mount Everest"] },
+            { value: 200, q: "In 'Santa Claus Is Comin' to Town,' why is Santa making a list and checking it twice?", a: "To find out who's naughty or nice", correctChoice: "To find out who's naughty or nice", choices: ["To count his reindeer", "To find out who's naughty or nice", "To check the weather", "To pack enough cookies"] },
+            { value: 300, q: "According to legend, what do kids who end up on Santa's Naughty List receive in their stockings?", a: "Coal", correctChoice: "Coal", choices: ["Pinecones", "Coal", "Sticks", "Turnips"] },
+            { value: 400, q: "In 'Twas the Night Before Christmas,' which reindeer name literally means 'thunder' in German?", a: "Donner", correctChoice: "Donner", choices: ["Prancer", "Donner", "Comet", "Vixen"] },
+            { value: 500, q: "Which reindeer name in 'Twas the Night Before Christmas' comes from the German word for 'lightning'?", a: "Blitzen", correctChoice: "Blitzen", choices: ["Cupid", "Dancer", "Blitzen", "Dasher"] }
+          ]},
+          { id: "toys", title: "Holiday Toys & Gifts", clues: [
+            { value: 100, q: "The world-famous toy brand LEGO got its name by combining two Danish words—'leg godt'—meaning what?", a: "\"Play well\"", correctChoice: "\"Play well\"", choices: ["\"Build tall\"", "\"Play well\"", "\"Snap tight\"", "\"Little brick\""] },
+            { value: 200, q: "Which iconic stuffed animal was named after President Theodore Roosevelt following a 1902 hunting trip?", a: "The teddy bear", correctChoice: "The teddy bear", choices: ["Sock monkey", "The teddy bear", "Raggedy Ann", "Beanie Baby"] },
+            { value: 300, q: "What bouncy metal coil toy was accidentally invented in 1943 by naval engineer Richard James when a spring fell off a shelf?", a: "The Slinky", correctChoice: "The Slinky", choices: ["Yo-yo", "The Slinky", "Pogo stick", "Jack-in-the-box"] },
+            { value: 400, q: "In what year did Ruth Handler debut the Barbie doll at the American International Toy Fair in New York?", a: "1959", correctChoice: "1959", choices: ["1949", "1959", "1968", "1974"] },
+            { value: 500, q: "Invented in 1974 by Ernő Rubik, this colorful 3D twisty puzzle has sold over 500 million units worldwide.", a: "The Rubik's Cube", correctChoice: "The Rubik's Cube", choices: ["Simon", "The Rubik's Cube", "Etch A Sketch", "Slinky"] }
+          ]},
+          { id: "flicks", title: "Name That Holiday Movie", clues: [
+            { value: 100, q: "In 'It's a Wonderful Life,' what happens every time a bell rings?", a: "An angel gets his wings", correctChoice: "An angel gets his wings", choices: ["It starts to snow", "An angel gets his wings", "Santa leaves a gift", "A wish comes true"] },
+            { value: 200, q: "In the 1994 comedy 'The Santa Clause,' who plays Scott Calvin, the dad who accidentally becomes Santa?", a: "Tim Allen", correctChoice: "Tim Allen", choices: ["Will Ferrell", "Tim Allen", "Jim Carrey", "Chevy Chase"] },
+            { value: 300, q: "Who is the overly enthusiastic dad determined to cover his house in 25,000 twinkling lights in 'Christmas Vacation'?", a: "Clark Griswold", correctChoice: "Clark Griswold", choices: ["George Bailey", "Clark Griswold", "Buddy Hobbs", "Kevin McCallister"] },
+            { value: 400, dailyDouble: true, q: "In the 1992 film 'The Muppet Christmas Carol,' which Muppet plays Bob Cratchit opposite Michael Caine's Scrooge?", a: "Kermit the Frog", correctChoice: "Kermit the Frog", choices: ["Fozzie Bear", "Gonzo", "Kermit the Frog", "Rowlf the Dog"] },
+            { value: 500, q: "In the debated holiday action classic 'Die Hard,' what skyscraper does John McClane defend on Christmas Eve?", a: "Nakatomi Plaza", correctChoice: "Nakatomi Plaza", choices: ["Empire State Building", "Nakatomi Plaza", "Sears Tower", "Chrysler Building"] }
+          ]}
+        ],
+        finalJeopardy: { category: "Classic Holiday Literature", clue: "Published on December 19, 1843, this beloved novella by Charles Dickens introduced Ebenezer Scrooge, Tiny Tim, and three visiting ghosts—helping popularize the phrase 'Merry Christmas.'", answer: "A Christmas Carol" }
+      },
+      {
+        name: "Family Showdown",
+        categories: [
+          { id: "twelve", title: "12 Days of Christmas", clues: [
+            { value: 100, q: "In 'The Twelve Days of Christmas,' what gift is given on the very first day?", a: "A partridge in a pear tree", correctChoice: "A partridge in a pear tree", choices: ["A golden ring", "A partridge in a pear tree", "A turtle dove", "A French hen"] },
+            { value: 200, q: "What pair of gentle birds is given on the 2nd day of Christmas?", a: "Two turtle doves", correctChoice: "Two turtle doves", choices: ["Two swans", "Two turtle doves", "Two geese", "Two calling birds"] },
+            { value: 300, q: "On the 4th day of Christmas, what noisy feathered quartet does my true love send?", a: "Four calling birds", correctChoice: "Four calling birds", choices: ["Four French hens", "Four calling birds", "Four geese a-laying", "Four swans a-swimming"] },
+            { value: 400, q: "On the 8th day of Christmas, how many maids are a-milking?", a: "Eight", correctChoice: "Eight", choices: ["Six", "Seven", "Eight", "Nine"] },
+            { value: 500, q: "If you add up EVERY gift mentioned across all 12 verses (including repeats each day), how many total gifts are given?", a: "364", correctChoice: "364", choices: ["78", "144", "364", "365"] }
+          ]},
+          { id: "dates", title: "Christmas Eve & Day Facts", clues: [
+            { value: 100, q: "On what calendar date is Christmas Day celebrated each year in the United States?", a: "December 25", correctChoice: "December 25", choices: ["December 24", "December 25", "December 26", "January 1"] },
+            { value: 200, q: "What holiday celebrated in Canada, the U.K., and Australia falls on December 26?", a: "Boxing Day", correctChoice: "Boxing Day", choices: ["Twelfth Night", "Boxing Day", "St. Stephen's Eve", "Hogmanay"] },
+            { value: 300, q: "Which seven-day celebration of African heritage begins every year on December 26?", a: "Kwanzaa", correctChoice: "Kwanzaa", choices: ["Diwali", "Kwanzaa", "Epiphany", "Solstice"] },
+            { value: 400, q: "In what year did New York City's famous Times Square New Year's Eve ball drop for the very first time?", a: "1907", correctChoice: "1907", choices: ["1899", "1907", "1929", "1952"] },
+            { value: 500, dailyDouble: true, q: "In 1955, a misprinted department-store phone number accidentally launched which beloved radar-tracking holiday program?", a: "NORAD Tracks Santa", correctChoice: "NORAD Tracks Santa", choices: ["Santa's Weather Line", "NORAD Tracks Santa", "NASA Sleigh Watch", "North Pole Radio"] }
+          ]},
+          { id: "winter_tf", title: "True or False: Winter Facts", clues: [
+            { value: 100, q: "True or False: Wild polar bears and wild penguins live together in the same polar region.", a: "False! Polar bears live in the Arctic (north) and penguins live in the Southern Hemisphere.", correctChoice: "False", choices: ["True", "False"] },
+            { value: 200, q: "True or False: Most evergreen trees keep their green needles all year round instead of dropping them in fall.", a: "True! Evergreen means 'always green.'", correctChoice: "True", choices: ["True", "False"] },
+            { value: 300, q: "True or False: Individual snow crystals are actually translucent (clear), not solid white.", a: "True! Snow looks white because ice crystals reflect all colors of light equally.", correctChoice: "True", choices: ["True", "False"] },
+            { value: 400, q: "True or False: Christmas Day became an official U.S. federal holiday in 1870.", a: "True! President Ulysses S. Grant signed the law on June 28, 1870.", correctChoice: "True", choices: ["True", "False"] },
+            { value: 500, q: "True or False: 'Black ice' on winter roads is actually colored black with road dirt.", a: "False! It is a thin, transparent glaze of ice that lets the dark asphalt show through.", correctChoice: "False", choices: ["True", "False"] }
+          ]},
+          { id: "lit", title: "Christmas Stories & Poems", clues: [
+            { value: 100, q: "Which Dr. Seuss character lives north of Whoville and tries to steal Christmas in a 1957 classic book?", a: "The Grinch", correctChoice: "The Grinch", choices: ["The Lorax", "The Grinch", "Horton", "The Cat in the Hat"] },
+            { value: 200, q: "Which famous 1823 poem opens with the line, ''Twas the night before Christmas, when all through the house...'?", a: "A Visit from St. Nicholas", correctChoice: "A Visit from St. Nicholas", choices: ["Winter's Tale", "A Visit from St. Nicholas", "Old Saint Nick", "The Snowman's Song"] },
+            { value: 300, q: "Who composed the enchanting music for the classic holiday ballet 'The Nutcracker'?", a: "Pyotr Ilyich Tchaikovsky", correctChoice: "Tchaikovsky", choices: ["Mozart", "Beethoven", "Tchaikovsky", "Vivaldi"] },
+            { value: 400, q: "Which author and illustrator wrote and painted the 1985 Caldecott-winning book 'The Polar Express'?", a: "Chris Van Allsburg", correctChoice: "Chris Van Allsburg", choices: ["Maurice Sendak", "Chris Van Allsburg", "Jan Brett", "Dr. Seuss"] },
+            { value: 500, q: "In O. Henry's classic story 'The Gift of the Magi,' what treasured item does Jim sell to buy Della combs for her hair?", a: "His gold pocket watch", correctChoice: "His gold pocket watch", choices: ["His winter coat", "His gold pocket watch", "His silver cufflinks", "His violin"] }
+          ]},
+          { id: "weather", title: "Winter Weather & Wonders", clues: [
+            { value: 100, q: "What word describes a severe winter storm with strong winds, heavy blowing snow, and very low visibility?", a: "A blizzard", correctChoice: "A blizzard", choices: ["A squall", "A blizzard", "A cyclone", "A drought"] },
+            { value: 200, q: "What long-term winter sleep state do animals like groundhogs and bats enter to conserve energy?", a: "Hibernation", correctChoice: "Hibernation", choices: ["Migration", "Hibernation", "Photosynthesis", "Estivation"] },
+            { value: 300, q: "What tapered spike of frozen water hangs down from roofs when melting snow refreezes as it drips?", a: "An icicle", correctChoice: "An icicle", choices: ["A stalagmite", "An icicle", "A frost tuft", "A hailstone"] },
+            { value: 400, q: "What term describes the feeling of how much colder windy winter air feels on your skin than the actual thermometer reading?", a: "Wind chill", correctChoice: "Wind chill", choices: ["Dew point", "Wind chill", "Heat index", "Frost line"] },
+            { value: 500, q: "What type of winter precipitation falls as liquid rain and freezes the instant it hits cold surfaces like trees and power lines?", a: "Freezing rain", correctChoice: "Freezing rain", choices: ["Sleet", "Freezing rain", "Graupel", "Snow"] }
+          ]},
+          { id: "txsouth", title: "Texas & Southern Holidays", clues: [
+            { value: 100, q: "What sweet nutty pie—a staple on Texas holiday tables—is the official state pie of Texas?", a: "Pecan pie", correctChoice: "Pecan pie", choices: ["Sweet potato pie", "Pecan pie", "Pumpkin pie", "Key lime pie"] },
+            { value: 200, q: "What iconic Texas ice cream brand, headquartered in Brenham, releases a beloved seasonal Peppermint flavor every winter?", a: "Blue Bell", correctChoice: "Blue Bell", choices: ["Amy's", "Blue Bell", "Borden", "H-E-B Creamy Creations"] },
+            { value: 300, q: "In Texas and the Southwest, what glowing paper bags weighted with sand and lit by candles line walkways on Christmas Eve?", a: "Luminarias (or farolitos)", correctChoice: "Luminarias", choices: ["Luminarias", "Pinatas", "Tiki torches", "Sky lanterns"] },
+            { value: 400, dailyDouble: true, q: "Which German-heritage Hill Country town in Texas celebrates the season with a giant 26-foot wooden Christmas Pyramid?", a: "Fredericksburg", correctChoice: "Fredericksburg", choices: ["Wimberley", "Fredericksburg", "Bandera", "New Braunfels"] },
+            { value: 500, q: "What hearty, warming bowl of beef and spices—often cooked for chilly Texas winter nights—is the official state dish of Texas?", a: "Chili", correctChoice: "Chili", choices: ["Gumbo", "Chili", "Brisket", "Chicken fried steak"] }
+          ]}
+        ],
+        finalJeopardy: { category: "World History", clue: "During World War I in December 1914, soldiers along the Western Front famously laid down their weapons to sing carols and greet each other in No Man's Land—an event known by this two-word name.", answer: "The Christmas Truce" }
+      }
     ];
-    let FJ = { category: "Holiday Traditions Around the World", clue: "Originally invented in 19th-century Germany, this cozy edible holiday structure—made of spiced cookies, icing, and candy—became famous worldwide after the Brothers Grimm published 'Hansel and Gretel.'", answer: "A gingerbread house" };
+    let boardIdx = 0;
+    let CATEGORIES = BOARDS[0].categories;
+    let FJ = BOARDS[0].finalJeopardy;
     let STORE_KEY = "smith_family_jeopardy_hub_v1";
     const money = (n) => (n < 0 ? `-$${Math.abs(Math.round(n))}` : `$${Math.round(n)}`);
     const safeWager = (value) => { const n = Number(value); return Number.isFinite(n) ? Math.max(0, n) : 0; };
-    let used = {}, mcOn = false, readSec = 4, boardControllerId = null, activeClue = null, fjActive = false, fjTimerId = null, readTimerId = null, readFlashTimer = null, host = null;
+    let usedByBoard = [{}, {}, {}];
+    let used = usedByBoard[0], mcOn = false, readSec = 4, boardControllerId = null, activeClue = null, fjActive = false, fjTimerId = null, readTimerId = null, readFlashTimer = null, host = null;
     let fjWagerOpen = false, fjScored = new Set();
     const READ_SEC_OPTIONS = [4, 5, 0, 3];
     let players = [{ id: "t1", name: "Team Smith Elves", avatar: "🧝", score: 0, fjWager: 0, fjAns: "" }, { id: "t2", name: "Team Smith Reindeer", avatar: "🦌", score: 0, fjWager: 0, fjAns: "" }];
 
-    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ used, mcOn, readSec, boardControllerId, players: players.filter((p) => !p.isPhone) })); } catch (_) {} }
+    function syncActiveBoard() {
+      const b = BOARDS[boardIdx] || BOARDS[0];
+      CATEGORIES = b.categories;
+      FJ = b.finalJeopardy;
+      if (!usedByBoard[boardIdx] || typeof usedByBoard[boardIdx] !== "object") usedByBoard[boardIdx] = {};
+      used = usedByBoard[boardIdx];
+      const btn = document.getElementById("btn-next-board");
+      if (btn) {
+        btn.classList.toggle("hidden", BOARDS.length <= 1);
+        btn.textContent = `Board ${boardIdx + 1}/${BOARDS.length}: ${b.name}`;
+      }
+    }
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify({ boardIdx, used, usedByBoard, mcOn, readSec, boardControllerId, players: players.filter((p) => !p.isPhone) })); } catch (_) {} }
     function seedFromRoster() { if (window.SF && SF.Roster) { players = SF.Roster.getEntries().map((e) => ({ id: e.id, name: e.name, avatar: e.avatar, score: 0, fjWager: 0, fjAns: "" })); } }
     function load() {
       seedFromRoster();
       try {
         const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
         if (s) {
-          if (s.used && typeof s.used === "object" && !Array.isArray(s.used)) used = s.used;
+          if (Number.isInteger(s.boardIdx) && s.boardIdx >= 0 && s.boardIdx < BOARDS.length) boardIdx = s.boardIdx;
+          if (Array.isArray(s.usedByBoard)) {
+            usedByBoard = BOARDS.map((_, i) => (s.usedByBoard[i] && typeof s.usedByBoard[i] === "object" && !Array.isArray(s.usedByBoard[i]) ? s.usedByBoard[i] : {}));
+          } else if (s.used && typeof s.used === "object" && !Array.isArray(s.used)) {
+            usedByBoard[0] = s.used;
+          }
           if (typeof s.mcOn === "boolean") mcOn = s.mcOn;
           if (Number.isFinite(s.readSec)) readSec = s.readSec;
           if (s.boardControllerId) boardControllerId = s.boardControllerId;
@@ -341,6 +464,7 @@
           });
         }
       } catch (_) {}
+      syncActiveBoard();
     }
     function getBoardController() {
       if (boardControllerId) {
@@ -601,8 +725,10 @@
     }
     window.addEventListener("DOMContentLoaded", () => {
       if (SF.IS_TEST_MODE && window.SFTestData && SFTestData.jeopardy) {
-        CATEGORIES = SFTestData.jeopardy.categories;
-        FJ = SFTestData.jeopardy.finalJeopardy;
+        BOARDS = [{ name: "Practice Board", categories: SFTestData.jeopardy.categories, finalJeopardy: SFTestData.jeopardy.finalJeopardy }];
+        boardIdx = 0;
+        usedByBoard = [{}];
+        syncActiveBoard();
         STORE_KEY = SF.TEST_PREFIX + STORE_KEY;
       }
       SF.initDpad({ onBack: () => SF.confirmLeaveGame() });
@@ -865,12 +991,21 @@
         }
         SF.toast(readSec === 0 ? "Read-first timer disabled" : `Read-first timer set to ${readSec}s`);
       };
+      const switchBoard = () => {
+        if (BOARDS.length <= 1) return;
+        clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal"));
+        fjActive = false; fjWagerOpen = false; fjRevealed = false; clearInterval(fjTimerId); fjTimerId = null; SF.closeModal(document.getElementById("fj-modal"));
+        boardIdx = (boardIdx + 1) % BOARDS.length;
+        syncActiveBoard();
+        save(); renderBoard(); renderScores(); broadcast();
+        SF.toast(`Switched to Board ${boardIdx + 1}: ${BOARDS[boardIdx].name}`);
+      };
       const startNewGame = () => {
         clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal"));
         fjActive = false; fjWagerOpen = false; fjRevealed = false; clearInterval(fjTimerId); fjTimerId = null; SF.closeModal(document.getElementById("fj-modal"));
-        used = {}; fjScored.clear(); boardControllerId = players[0] ? players[0].id : null;
+        usedByBoard[boardIdx] = {}; used = usedByBoard[boardIdx]; fjScored.clear(); boardControllerId = players[0] ? players[0].id : null;
         players.forEach((p) => { p.score = 0; p.fjWager = 0; p.fjAns = ""; });
-        save(); renderBoard(); renderScores(); broadcast(); SF.toast("New Jeopardy board ready!");
+        save(); renderBoard(); renderScores(); broadcast(); SF.toast(`New Board ${boardIdx + 1} (${BOARDS[boardIdx].name}) ready!`);
       };
       const openFinalJeopardy = () => {
         clearReadTimer(); activeClue = null; SF.closeModal(document.getElementById("clue-modal"));
@@ -883,21 +1018,23 @@
         document.querySelectorAll("[data-fw]").forEach((i) => i.addEventListener("change", () => { const p = players.find((x) => x.id === i.dataset.fw); if (p) { p.fjWager = safeWager(i.value); i.value = p.fjWager; } }));
         broadcast();
       };
+      document.getElementById("btn-next-board").addEventListener("click", switchBoard);
       document.getElementById("btn-c-mc").addEventListener("click", togMC);
       SF.createSettingsDrawer({
         title: "Jeopardy Menu",
-        subtitle: "Read timer, Multiple Choice, Final Jeopardy & reset",
+        subtitle: "Switch holiday boards, read timer, MC mode & reset",
         items: [
+          { label: "Switch Holiday Board", icon: "grid", getValue: () => `${boardIdx + 1}/${BOARDS.length}`, onClick: switchBoard },
           { label: "Read-First Buzzer Lock", icon: "clock", getValue: () => (readSec === 0 ? "Off" : `${readSec}s`), onClick: cycleReadSec },
           { label: "Multiple Choice Mode", icon: "grid", getValue: () => (mcOn ? "On" : "Off"), onClick: togMC },
           { label: "Show Room QR Code", icon: "qr", closeOnClick: true, onClick: () => document.getElementById("btn-room").click() },
           { divider: true },
           { label: "Launch Final Jeopardy", icon: "star", tone: "highlight", closeOnClick: true, onClick: openFinalJeopardy },
-          { label: "New Jeopardy Board", icon: "refresh", tone: "danger", closeOnClick: true, onClick: startNewGame },
+          { label: "Reset Current Board", icon: "refresh", tone: "danger", closeOnClick: true, onClick: startNewGame },
           { label: "Return to Game Night Hub", icon: "hub", closeOnClick: true, onClick: () => SF.confirmLeaveGame() }
         ]
       });
-      SF.mountTvLegend(document.getElementById("host-view"), "Jeopardy · 30 Clues & Phone Buzzers");
+      SF.mountTvLegend(document.getElementById("host-view"), "Jeopardy · 3 Boards · 90 Clues & Phone Buzzers");
       document.getElementById("c-read-wrap").addEventListener("click", openBuzzEarly);
       document.getElementById("btn-dd-go").addEventListener("click", () => { if (!activeClue || !activeClue.ddWait) return; activeClue.wager = Math.min(1000, safeWager(document.getElementById("dd-wager").value)); activeClue.ddPid = document.getElementById("dd-player").value; activeClue.ddWait = false; document.getElementById("dd-phase").classList.add("hidden"); document.getElementById("clue-phase").classList.remove("hidden"); renderClue(); broadcast(); });
       document.getElementById("btn-c-reveal").addEventListener("click", () => { if (activeClue) { clearReadTimer(); activeClue.buzzOpensAt = 0; activeClue.rev = true; renderClue(); broadcast(); } });

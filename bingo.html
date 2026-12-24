@@ -29,15 +29,15 @@
     }
     .caller-orb .emo { font-size: 4.2rem; line-height: 1; }
     .caller-orb .lbl { font-family: var(--font-display); font-weight: 800; font-size: 1.12rem; color: var(--accent-bright); padding: 0 10px; }
-    .caller-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; flex: 1; }
-    @media (max-width: 560px) { .caller-grid { gap: 6px; } }
+    .caller-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; flex: 1; }
+    @media (max-width: 900px) { .caller-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } }
     .call-cell {
       background: rgba(0, 0, 0, 0.28); border: 1.5px solid var(--border-subtle); border-radius: 12px;
-      padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 4px; text-align: center; opacity: 0.42; transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
-    .call-cell .emo { font-size: 1.85rem; line-height: 1; }
-    .call-cell .lbl { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); }
+    .call-cell .emo { font-size: 1.65rem; line-height: 1; }
+    .call-cell .lbl { font-size: 0.72rem; font-weight: 700; color: var(--text-primary); }
     .call-cell.called { opacity: 1; background: linear-gradient(145deg, var(--accent-bright), var(--accent-primary)); color: var(--text-on-accent); border-color: #fff; }
     .call-cell.called .lbl { color: var(--text-on-accent); }
 
@@ -58,15 +58,15 @@
     @media (orientation: landscape) and (max-height: 760px) {
       .bingo-stage { gap: 6px; }
       .bingo-banner { padding: 6px 14px; font-size: clamp(0.9rem, 2vh, 1.12rem); flex-shrink: 0; }
-      .bingo-layout { grid-template-columns: clamp(210px, 25vw, 290px) minmax(0, 1fr); gap: clamp(8px, 1.3vw, 14px); }
+      .bingo-layout { grid-template-columns: clamp(205px, 23vw, 275px) minmax(0, 1fr); gap: clamp(8px, 1.3vw, 14px); }
       .caller-box { gap: clamp(4px, 0.9vh, 8px); padding: clamp(8px, 1.4vh, 14px); }
       .caller-orb { width: clamp(104px, 26vh, 170px); height: clamp(104px, 26vh, 170px); border-width: 3px; gap: 2px; }
       .caller-orb .emo { font-size: clamp(2.4rem, 7.8vh, 4rem); }
       .caller-orb .lbl { font-size: clamp(0.84rem, 2vh, 1.06rem); }
-      .caller-grid { grid-template-rows: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 0.9vh, 8px); }
-      .call-cell { min-height: 0; padding: clamp(2px, 0.5vh, 6px) 3px; gap: 2px; border-radius: 10px; overflow: hidden; }
-      .call-cell .emo { font-size: clamp(1.15rem, 4vh, 1.9rem); }
-      .call-cell .lbl { font-size: clamp(0.62rem, 1.4vh, 0.78rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+      .caller-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 0.8vh, 7px); }
+      .call-cell { min-height: 0; padding: clamp(2px, 0.45vh, 5px) 2px; gap: 2px; border-radius: 10px; overflow: hidden; }
+      .call-cell .emo { font-size: clamp(1.1rem, 3.6vh, 1.75rem); }
+      .call-cell .lbl { font-size: clamp(0.56rem, 1.25vh, 0.72rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     }
   </style>
 </head>
@@ -79,7 +79,7 @@
         <div class="sf-crest-svg sm" data-sf-crest="compact" aria-hidden="true"></div>
         <div>
           <h1>Christmas Bingo</h1>
-          <div class="sub">25 Holiday Icons · Unique 5×5 Phone Cards</div>
+          <div class="sub">40 Holiday Icons · Unique 5×5 Phone Cards</div>
         </div>
       </div>
       <div class="tv-controls">
@@ -93,7 +93,7 @@
       <div class="bingo-layout">
         <div class="panel-card caller-box">
           <div id="caller-orb" class="caller-orb"><span class="emo">🎄</span><span class="lbl">Ready!</span></div>
-          <div id="drawn-count" class="tnum" style="font-weight:800; color:var(--accent-bright);">0 / 25 Called</div>
+          <div id="drawn-count" class="tnum" style="font-weight:800; color:var(--accent-bright);">0 / 40 Called</div>
           <button id="btn-draw" class="btn btn-gold btn-lg" type="button" style="width:100%;"><span data-sf-icon="star"></span><span>Draw Next Square</span></button>
           <button id="btn-couch-card" class="btn btn-outline btn-sm" type="button" style="width:100%;"><span data-sf-icon="grid"></span><span>Couch Card Preview</span></button>
           <button id="btn-reset" class="btn btn-crimson btn-sm" type="button" style="width:100%;"><span data-sf-icon="refresh"></span><span>New Bingo Game</span></button>
@@ -188,7 +188,14 @@
       { id: "bear", emo: "🐻‍❄️", lbl: "Polar Bear" }, { id: "scarf", emo: "🧣", lbl: "Scarf" },
       { id: "gloves", emo: "🧤", lbl: "Mittens" }, { id: "music", emo: "🎶", lbl: "Carols" },
       { id: "sparkle", emo: "✨", lbl: "Lights" }, { id: "fire", emo: "🔥", lbl: "Fireplace" },
-      { id: "pie", emo: "🥧", lbl: "Holiday Pie" }
+      { id: "pie", emo: "🥧", lbl: "Pecan Pie" }, { id: "milk", emo: "🥛", lbl: "Milk" },
+      { id: "carrot", emo: "🥕", lbl: "Carrot" }, { id: "evergreen", emo: "🌲", lbl: "Pine Tree" },
+      { id: "hat", emo: "🎩", lbl: "Top Hat" }, { id: "skates", emo: "⛸️", lbl: "Ice Skates" },
+      { id: "house", emo: "🏠", lbl: "Ginger House" }, { id: "train", emo: "🚂", lbl: "Polar Train" },
+      { id: "tamale", emo: "🫔", lbl: "Tamales" }, { id: "boots", emo: "👢", lbl: "TX Boots" },
+      { id: "pajamas", emo: "👕", lbl: "Sweater" }, { id: "milkshake", emo: "🍫", lbl: "Chocolate" },
+      { id: "popcorn", emo: "🍿", lbl: "Popcorn" }, { id: "mountain", emo: "🏔️", lbl: "North Pole" },
+      { id: "angel", emo: "👼", lbl: "Angel" }, { id: "turtle", emo: "🐢", lbl: "Turtle Dove" }
     ];
     let called = [], host = null, winners = new Set();
 
@@ -207,7 +214,7 @@
       return false;
     }
     function renderCaller() {
-      document.getElementById("drawn-count").textContent = `${called.length} / 25 Called`;
+      document.getElementById("drawn-count").textContent = `${called.length} / ${ITEMS.length} Called`;
       const g = document.getElementById("caller-grid");
       g.innerHTML = ITEMS.map((it) => `<div class="call-cell ${called.includes(it.id) ? "called" : ""}"><span class="emo">${it.emo}</span><span class="lbl">${it.lbl}</span></div>`).join("");
     }
@@ -291,7 +298,7 @@
               calledSet = new Set(["FREE", ...(Array.isArray(m.called) ? m.called : [])]);
               // Drop any stamped squares that aren't called in this room
               Array.from(marked).forEach((id) => { if (!calledSet.has(id)) marked.delete(id); });
-              document.getElementById("p-last").textContent = m.last ? `Last: ${m.last.emo} ${m.last.lbl} (${(m.called || []).length}/25)` : "Waiting for first call...";
+              document.getElementById("p-last").textContent = m.last ? `Last: ${m.last.emo} ${m.last.lbl} (${(m.called || []).length}/${ITEMS.length})` : "Waiting for first call...";
               renderLocalCard(document.getElementById("p-card-grid"), myCard, marked, calledSet);
               return;
             }
@@ -394,7 +401,7 @@
       document.getElementById("btn-draw").addEventListener("click", () => {
         SF.Sound.unlock();
         const left = ITEMS.filter((i) => !called.includes(i.id));
-        if (!left.length) return SF.toast("All 25 squares called!");
+        if (!left.length) return SF.toast(`All ${ITEMS.length} squares called!`);
         const pick = left[Math.floor(Math.random() * left.length)];
         called.push(pick.id);
         const orb = document.getElementById("caller-orb");
@@ -428,7 +435,7 @@
           { label: "Return to Game Night Hub", icon: "hub", closeOnClick: true, onClick: () => SF.confirmLeaveGame() }
         ]
       });
-      SF.mountTvLegend(document.getElementById("host-view"), "25 Holiday Icons · Synced Phone Cards");
+      SF.mountTvLegend(document.getElementById("host-view"), `${ITEMS.length} Holiday Icons · Synced Phone Cards`);
       renderCaller();
       setTimeout(() => SF.setFocus(document.getElementById("btn-draw")), 80);
     });

@@ -7,12 +7,12 @@
 
 ## Core Surfaces
 1. **Game Night Hub (`index.html`):** Launches 6 playable games + Cozy Fireplace intermission, manages the shared Game Night Roster (Teams or Individual Players), and displays the Room QR code.
-2. **Christmas Jeopardy (`jeopardy.html`):** 6×5 trivia board, Daily Doubles, 4s read-first buzzer lock, Final Jeopardy wagers, optional phone MC mode.
-3. **Christmas Family Feud (`feud.html`):** 12 holiday surveys, flipping answer slots, 3-strike X overlay, Face-Off phone buzzers, Host Phone spoiler-free control deck.
-4. **Holiday Wheel of Fortune (`wheel.html`):** Spinning prize wheel + full-width puzzle board, A–Z D-pad picker, phone Spin / Buy Vowel / Solve & Host controls.
-5. **The Price Is Right (`price.html`):** Holiday gift pricing showcase, live bids board, Closest-Without-Going-Over scoring, phone numeric bid pad.
-6. **Christmas Bingo (`bingo.html`):** TV 25-icon caller display + unique tappable 5×5 phone cards with BINGO verification.
-7. **Draw & Guess (`draw.html`):** Jackbox-style live sketching from one phone streamed to TV while other phones submit guesses.
+2. **Christmas Jeopardy (`jeopardy.html`):** 3 holiday 6×5 trivia boards (90 clues), Daily Doubles, 4s read-first buzzer lock, 3 Final Jeopardy wagers, optional phone MC mode.
+3. **Christmas Family Feud (`feud.html`):** 36 holiday surveys, flipping answer slots, 3-strike X overlay, Face-Off phone buzzers, Host Phone spoiler-free control deck.
+4. **Holiday Wheel of Fortune (`wheel.html`):** 50 holiday puzzles, spinning prize wheel + full-width puzzle board, A–Z D-pad picker, phone Spin / Buy Vowel / Solve & Host controls.
+5. **The Price Is Right (`price.html`):** 30 holiday gift items, live bids board, Closest-Without-Going-Over scoring, phone numeric bid pad.
+6. **Christmas Bingo (`bingo.html`):** TV 40-icon caller display (8×5 grid) + unique tappable 5×5 phone cards with BINGO verification.
+7. **Draw & Guess (`draw.html`):** 90 holiday drawing prompts, Jackbox-style live sketching from one phone streamed to TV while other phones submit guesses.
 8. **Cozy Fireplace Intermission (`fireplace.html`):** Ambient holiday hearth screen between games.
 
 ## Hard Constraints
